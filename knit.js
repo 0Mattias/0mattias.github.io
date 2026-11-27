@@ -184,10 +184,15 @@
    draws it at two px to the CSS px at most, as it sizes the canvases, so
    that on a denser screen tile and canvas are scaled alike.
 
-   Words are not knitted. They are embroidered over the knitting: padded
-   satin stitch, floss laid aslant over a low dome, a tight thread of a
-   second colour couched round the edge, and the shadow all of it casts
-   on the cloth beneath. Two things make them. The mask is a 2D canvas
+   Words are not knitted. They are embroidered through the knitting:
+   padded satin stitch, floss laid aslant over a low dome, and, where a
+   caller asks for one, a tight thread of a second colour couched round
+   the edge. The floss is sewn into the very stitches the loom knits under
+   it: it rides up over every leg and dips between them, takes the cloth's
+   light and shade as it goes, and draws the cloth down round it into a
+   crease, under the short shadow all of it casts. Fine lettering is a
+   single thread to a stroke, round as a thread is, wrapped stitch by
+   stitch, its ends going down into the cloth. Two things make them. The mask is a 2D canvas
    as large, in device px, as the picture that is wanted; Knit.ink paints
    the lettering on it. The thread is a program on a WebGL2 context the
    caller owns (a small one of its own will do); it reads the mask and
@@ -195,8 +200,8 @@
 
    Knit.reach(size)           how far past the ink of its glyphs lettering
                               of that size can fall, shadow and all, in
-                              CSS px: what to leave free round it (5.8 at
-                              19 px, 8.2 at 38, 12.5 at 72).
+                              CSS px: what to leave free round it (4.9 at
+                              19 px, 6.4 at 38, 9.2 at 72).
    Knit.ink(ctx, runs, o)     paints the mask on ctx's canvas, all of it,
                               and leaves the context as it found it.
        runs                   [{ text, x, y, font, size, spacing }], CSS
@@ -217,6 +222,10 @@
                               reach and n CSS px more: an underline that
                               stops short of every letter it crosses
        o.px                   device px to a CSS px
+       o.rim                  false for lettering sewn without an edge
+                              thread: its silhouette, and so its shadow
+                              and the way an underline cuts round it, is
+                              then the floss's own
                               Gives back { left, top, right, bottom }, the
                               box in the mask's CSS px that the lettering
                               and its shadow keep within (null where the
@@ -262,12 +271,25 @@
                               thread.
        o.thread, o.edge       [r, g, b], display sRGB 0..1: the floss and
                               the edge thread. Lit floss comes back the
-                              colour given.
+                              colour given. Without o.edge (or over a
+                              mask inked with rim: false) no edge thread
+                              is couched round: the floss ends in the
+                              cloth, thread by thread.
+       o.shade                [r, g, b], display sRGB 0..1: the cloth in
+                              the lettering's shade, for the crease and
+                              the shadow (a deep blue-black if left out)
+       o.tile                 [n, m]: the tile the cloth under the
+                              lettering is laid with, as for a loom's
+                              draw(), so that the floss follows those
+                              very stitches
+       o.cloth                false to sew over no cloth at all: the
+                              floss then follows no relief
        o.look, o.time, o.still, o.point
                               as for a loom's draw(): the same light
-       o.x, o.y               the picture's top-left corner on the page.
-                              The light is one light over the whole page,
-                              so today they change nothing.
+       o.x, o.y               the picture's top-left corner on the page,
+                              CSS px: where on the page's lattice the
+                              lettering lies, and so which stitches it is
+                              sewn into. Left out, it follows no relief.
    t.forget(mask)             gives back the texture of a mask that will
                               not be drawn again
    t.free()                   deletes all it made; safe twice, before it
@@ -554,6 +576,38 @@ void main() {
   o = vec4(sqrt(max(c, 0.0)), float(n >> 24u) / 255.0);
 }`;
 
+/* What the fabric and the floss share: the legs' measures, and the
+   height of the fabric over a point, so that a thread sewn over the cloth
+   can be laid on the very stitches the loom knits there. */
+var LEGS = `const float EB = 0.18, ET = 0.42, LEN = 1.60;
+const float AB = 0.09, AT = 0.40;
+const float RAD = 0.225;
+const float ZA = 0.21, ZB = 0.17, ZH = -0.10;
+const float ZFLOOR = -0.22;
+`;
+
+var RELIEF = `/* the height of the fabric over p, for the two walks: the same legs, their
+   backs parabolas instead of circles. A round back is upright at its edge,
+   and a ray that grazes one would jump as the light swings; these slope
+   no more than two in one anywhere, so every step is steady. */
+float relief(vec2 p, float rho, float fat) {
+  float a = abs(fract(p.x) - 0.5);
+  float f = fract(p.y);
+  float jn = f < 0.38 ? -1.0 : 1.0;
+  float h = ZFLOOR;
+  for (int k = 0; k < 2; k++) {
+    float t = (float(k) * jn + 1.0 + EB - f) / LEN;
+    float tc = clamp(t, 0.0, 1.0);
+    float u = tc * (1.0 - tc);
+    float m = (AT - AB) * 6.0 * u / (LEN * rho);
+    float dx = a - mix(AB, AT, tc * tc * (3.0 - 2.0 * tc));
+    float dy = (t - tc) * LEN * rho;
+    float rad = RAD * fat * (0.70 + 1.20 * u);
+    h = max(h, ZH + ZB * (1.0 - tc) + 4.0 * ZA * u + (4.0 * ZA * (1.0 - 2.0 * tc) - ZB) * (t - tc) + rad - (dx * dx / (1.0 + m * m) + dy * dy) / rad);
+  }
+  return h;
+}`;
+
 /* The fabric. Units: stitch widths across, rows down (a row is RHO
    widths), heights in widths, z toward the eye.
 
@@ -596,11 +650,7 @@ uniform vec2 TRIM;      /* the exposure a fine gauge needs: over all, and more a
 uniform float SETTLE;   /* over how many rows the cloth comes to rest above the ground below it */
 out vec4 o;
 
-const float EB = 0.18, ET = 0.42, LEN = 1.60;
-const float AB = 0.09, AT = 0.40;
-const float RAD = 0.225;
-const float ZA = 0.21, ZB = 0.17, ZH = -0.10;
-const float ZTOP = 0.45, ZFLOOR = -0.22, ZREF = 0.30;
+${LEGS}const float ZTOP = 0.45, ZREF = 0.30;
 const float TWL = 0.40;   /* a ply's ridge comes round this often along the yarn */
 const float TWK = 2.7;    /* and this far round across it */
 
@@ -621,28 +671,7 @@ float strand(float a, float t, float rho, float fat, out vec4 g, out vec2 zz) {
   return zc + sqrt(max(c, 1e-8)) + min(c, 0.0) * 6.0;
 }
 
-/* the height of the fabric over p, for the two walks: the same legs, their
-   backs parabolas instead of circles. A round back is upright at its edge,
-   and a ray that grazes one would jump as the light swings; these slope
-   no more than two in one anywhere, so every step is steady. */
-float relief(vec2 p, float rho, float fat) {
-  float a = abs(fract(p.x) - 0.5);
-  float f = fract(p.y);
-  float jn = f < 0.38 ? -1.0 : 1.0;
-  float h = ZFLOOR;
-  for (int k = 0; k < 2; k++) {
-    float t = (float(k) * jn + 1.0 + EB - f) / LEN;
-    float tc = clamp(t, 0.0, 1.0);
-    float u = tc * (1.0 - tc);
-    float m = (AT - AB) * 6.0 * u / (LEN * rho);
-    float dx = a - mix(AB, AT, tc * tc * (3.0 - 2.0 * tc));
-    float dy = (t - tc) * LEN * rho;
-    float rad = RAD * fat * (0.70 + 1.20 * u);
-    h = max(h, ZH + ZB * (1.0 - tc) + 4.0 * ZA * u + (4.0 * ZA * (1.0 - 2.0 * tc) - ZB) * (t - tc) + rad - (dx * dx / (1.0 + m * m) + dy * dy) / rad);
-  }
-  return h;
-}
-
+${RELIEF}
 void main() {
   float sw = GAUGE.y, rho = GAUGE.z;
   float pxw = 1.0 / sw;
@@ -905,6 +934,21 @@ var FAR = 1 << 30;
 /* the hand's wander: how fast each of its waves turns, across and down */
 var WAVES = { x: [0.23, 0.53, 2.39, 1.37], y: [0.71, 0.37, 1.13, 2.71] };
 
+/* the wander's frequencies for a tile [n, m]: what repeats, repeats in
+   whole turns of every wave. Without a tile, the waves as they are */
+function waves(tile) {
+  var wx = WAVES.x.slice(), wy = WAVES.y.slice(), nx = 1 << 20, ny = 1 << 20;
+  if (tile && tile[0] >= 1 && tile[1] >= 1) {
+    nx = Math.min(Math.round(tile[0]), 4096);
+    ny = Math.min(Math.round(tile[1]), 4096);
+    for (var i = 0; i < 4; i++) {
+      wx[i] = 2 * Math.PI * Math.round(wx[i] * nx / (2 * Math.PI)) / nx;
+      wy[i] = 2 * Math.PI * Math.round(wy[i] * ny / (2 * Math.PI)) / ny;
+    }
+  }
+  return { x: wx, y: wy, nx: nx, ny: ny };
+}
+
 /* the pointer a draw call is to use: the one it was given, or the
    page's, at rest */
 function aimed(o) {
@@ -1130,16 +1174,7 @@ function pass(gl) {
     var fade = edges.indexOf('b') < 0 ? 0 : clamp(+o.fade || 0, 0, cssH) / kh;
 
     /* what repeats, repeats in whole turns of every wave */
-    var nx = 1 << 20, ny = 1 << 20;
-    var wx = WAVES.x.slice(), wy = WAVES.y.slice();
-    if (o.tile && o.tile[0] >= 1 && o.tile[1] >= 1) {
-      nx = Math.min(Math.round(o.tile[0]), 4096);
-      ny = Math.min(Math.round(o.tile[1]), 4096);
-      for (var i = 0; i < 4; i++) {
-        wx[i] = 2 * Math.PI * Math.round(wx[i] * nx / (2 * Math.PI)) / nx;
-        wy[i] = 2 * Math.PI * Math.round(wy[i] * ny / (2 * Math.PI)) / ny;
-      }
-    }
+    var wv = waves(o.tile), nx = wv.nx, ny = wv.ny, wx = wv.x, wy = wv.y;
 
     gl.bindVertexArray(vao);
     gl.disable(gl.BLEND);
@@ -1237,25 +1272,29 @@ function pass(gl) {
 }
 
 /* ------------------------------------------------------- the embroidery */
-/* Words are sewn over the knitting, not knitted into it: padded satin
+/* Words are sewn through the knitting, not knitted into it: padded satin
    stitch, the way a name is worked on a sweater. The letters are padded
    out into a low dome; floss is laid across them side by side, aslant,
-   and rides up over the padding; and a tight thread of another colour is
-   couched round the edge, over the ends of the floss, so that pale
-   letters keep their outline on a pale ground and dark ones on a dark.
-   Everything is cut from the lettering's own size and the screen's
-   pixels, nothing from the stitch. */
+   and rides up over the padding; and, where the caller names one, a
+   tight thread of another colour is couched round the edge, over the
+   ends of the floss, so that pale letters keep their outline on a pale
+   ground. The floss, the padding, the edge thread and the shadow are
+   cut from the lettering's own size and the screen's pixels; where the
+   floss lies is read from the stitch: the cloth's own relief under every
+   pixel of it (RELIEF, the fabric's), so that the thread rises and falls
+   with the knitting it is sewn into. */
 
 /* every length the mask and the floss share, in CSS px: how far a glyph
    is plumped so that a hairline can carry thread, the width of the edge
    thread, how soft the copy is that the padding is raised from, how soft
-   the shadow's and how far that is cast, and how far past a glyph's own
-   ink the last of it can fall */
+   the shadow's and how far that is cast (close and short: the lettering
+   lies in the cloth, not over it), and how far past a glyph's own ink
+   the last of it can fall */
 function cut(size, px) {
   size = clamp(+size || 16, 4, 512);
   px = clamp(+px || 1, 0.5, 8);
   var plump = 0.012 * size + 0.1, cord = 0.012 * size + 0.55;
-  var soft = 0.05 * size, dim = 0.02 * size + 0.2, cast = 0.05 * size + 0.25;
+  var soft = 0.05 * size, dim = 0.012 * size + 0.18, cast = 0.026 * size + 0.22;
   return {
     size: size, px: px, plump: plump, cord: cord, soft: soft, dim: dim, cast: cast,
     reach: plump + cord + cast + 2.6 * dim + 2 / px
@@ -1286,6 +1325,8 @@ var stamp = 0;
    less its own width, which keeps the kerning. */
 function ink(ctx, runs, o) {
   var c = ctx.canvas, px = clamp(+(o && o.px) || 1, 0.5, 8);
+  /* sewn without an edge thread, the silhouette is the floss's own */
+  var rim = !(o && o.rim === false);
   var spaced = typeof ctx.letterSpacing === 'string';
   var box = [1e9, 1e9, -1e9, -1e9], blind = false, most = 0, far = 0;
   runs = runs || [];
@@ -1307,11 +1348,11 @@ function ink(ctx, runs, o) {
   for (var r = 0; r < runs.length; r++) {
     var run = runs[r], text = String(run.text === undefined ? '' : run.text);
     var g = cut(run.size, px), gap = +run.spacing || 0, y = +run.y || 0;
-    var bits = [], i;
+    var bits = [], i, cord = rim ? g.cord : 0;
     if (run.line || run.dot || run.ring) {
       most = Math.max(most, g.size);
       far = Math.max(far, g.reach);
-      shape(ctx, run, g, box);
+      shape(ctx, run, g, box, cord);
       continue;
     }
     ctx.font = run.font;
@@ -1331,7 +1372,7 @@ function ink(ctx, runs, o) {
     if (run.clear) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2 * (g.plump + g.cord + Math.max(+run.clear || 0, 0));
+      ctx.lineWidth = 2 * (g.plump + cord + Math.max(+run.clear || 0, 0));
       for (i = 0; i < bits.length; i++) {
         ctx.strokeText(bits[i][0], bits[i][1], y);
         ctx.fillText(bits[i][0], bits[i][1], y);
@@ -1352,7 +1393,7 @@ function ink(ctx, runs, o) {
         box[3] = Math.max(box[3], y + m.actualBoundingBoxDescent + hair);
       }
     }
-    var rounds = [['#f00', 2 * g.plump], ['#0f0', 0], ['#00f', 2 * (g.plump + g.cord)]];
+    var rounds = [['#f00', 2 * g.plump], ['#0f0', 0], ['#00f', 2 * (g.plump + cord)]];
     for (var k = 0; k < 3; k++) {
       ctx.fillStyle = ctx.strokeStyle = rounds[k][0];
       ctx.lineWidth = rounds[k][1];
@@ -1366,7 +1407,7 @@ function ink(ctx, runs, o) {
   if (box[0] > box[2]) box = [0, 0, 0, 0];
   else box = [box[0] - far, box[1] - far, box[2] + far, box[3] + far];
   if (blind) box = null;
-  inked.set(c, { n: ++stamp, box: box, size: most || 16, px: px });
+  inked.set(c, { n: ++stamp, box: box, size: most || 16, px: px, rim: rim });
   return box ? { left: box[0], top: box[1], right: box[2], bottom: box[3] } : null;
 }
 
@@ -1375,8 +1416,8 @@ function ink(ctx, runs, o) {
    whole or in running stitches, with round ends; a padded dot; a ring.
    Lengths in CSS px, the run's size cutting the plump and the edge as a
    font size does */
-function shape(ctx, run, g, box) {
-  var rounds = [['#f00', 2 * g.plump], ['#0f0', 0], ['#00f', 2 * (g.plump + g.cord)]], k, v, w;
+function shape(ctx, run, g, box, cord) {
+  var rounds = [['#f00', 2 * g.plump], ['#0f0', 0], ['#00f', 2 * (g.plump + cord)]], k, v, w;
   var dash = run.dash && run.dash.length === 2 && run.dash[0] > 0 && run.dash[1] > 0 ? [+run.dash[0], +run.dash[1]] : [];
   for (k = 0; k < 3; k++) {
     ctx.fillStyle = ctx.strokeStyle = rounds[k][0];
@@ -1476,8 +1517,19 @@ void main() {
 
    The light is the fabric's, and the exposure is set from outside so
    that a flat stretch of lit floss comes back the colour it was given;
-   past that a shoulder rolls off toward white, keeping the hue. */
-var SEW = { rib: 0.40, groove: 0.6, amb: 1.0, sheen: 0.55, knee: 0.7, flat: 0.93, bow: 1.3 };
+   past that a shoulder rolls off toward white, keeping the hue.
+
+   SEW: rib and groove, the threads' roundness and the dark between them;
+   ride, how far the floss follows the slope of the cloth under it, and
+   sink, how much darker it lies in the cloth's hollows (both less under
+   padded lettering, which stands off the cloth); hug, the crease the
+   cloth is drawn into all round; bite, how much of a fine thread the
+   cloth closes over where it goes down between two legs; fine, the
+   roundness of the threads in fine lettering, and cord, the roundness of
+   its one thread to a stroke; gloss, the white in a dark thread's sheen
+   (a pale one has little need of it); pitch, the narrowest a thread is
+   drawn, in device px. */
+var SEW = { rib: 0.40, groove: 0.6, amb: 1.0, sheen: 0.55, knee: 0.7, flat: 0.93, bow: 1.3, ride: 0.5, sink: 0.26, hug: 0.34, bite: 0.5, fine: 0.8, cord: 0.36, gloss: 0.11, pitch: 4.4 };
 
 var FLOSS = `#version 300 es
 precision highp float;
@@ -1493,11 +1545,18 @@ uniform vec4 THREAD;    /* rgb: the floss, exposed; a: the white in its sheen */
 uniform vec4 EDGE;      /* the edge thread, likewise */
 uniform vec3 KEY;       /* the key light's colour */
 uniform vec3 FILL;      /* the fill's */
+uniform vec4 GRID;      /* xy: where on the page's lattice the picture's corner lies, in stitches and rows; zw: stitches and rows to a device px */
+uniform vec4 CLOTH;     /* x: a row's height in stitch widths; y: device px to a stitch; z: how far the thread follows the cloth's relief; w: how far it sinks in its hollows */
+uniform vec4 WX;        /* the hand's wander, as the fabric has it: its frequencies across */
+uniform vec4 WY;        /* and down */
+uniform vec4 LAY;       /* x: 1 where an edge thread is couched round, 0 where the floss ends in the cloth; y: the crease all round, how deep; z: how much of the floss's weight a hollow takes; w: spare */
+uniform vec3 SHADE;     /* the cloth in the lettering's shade */
 out vec4 o;
 
 const vec2 TD = vec2(0.9397, -0.3420);    /* the floss runs this way */
 const vec2 TN = vec2(0.3420, 0.9397);     /* and is counted this way */
-const vec3 SHADE = vec3(0.045, 0.04, 0.06);
+${LEGS}
+${RELIEF}
 const float RIB = ${SEW.rib.toFixed(4)}, GROOVE = ${SEW.groove.toFixed(4)}, AMB = ${SEW.amb.toFixed(4)}, SHEEN = ${SEW.sheen.toFixed(4)}, KNEE = ${SEW.knee.toFixed(4)}, BOW = ${SEW.bow.toFixed(4)};
 
 void main() {
@@ -1508,13 +1567,32 @@ void main() {
   vec2 uv = p * DIM.xy;
   vec4 m = textureLod(MASK, uv, 0.0);
 
-  /* the shadow on what lies beneath, cast away from the light: tight, and
-     nowhere on the lit side, so no halo stands round the lettering */
-  float sh = CAST.z * smoothstep(0.1, 0.9, textureLod(MASK, uv + CAST.xy, 0.0).a);
+  /* what the lettering does to the cloth it is sewn into. A thread
+     drawn tight pulls the cloth down with it, so a crease runs all round
+     the lettering, close in and deepest at its very edge; and over that
+     the shadow it casts away from the light, short, for the floss stands
+     no higher than a thread or two */
+  float hug = LAY.y * smoothstep(0.04, 0.62, m.a);
+  float sh = 1.0 - (1.0 - CAST.z * smoothstep(0.1, 0.9, textureLod(MASK, uv + CAST.xy, 0.0).a)) * (1.0 - hug);
   if (m.b <= 0.0) {
     o = vec4(SHADE * sh, sh);
     return;
   }
+
+  /* the cloth under this pixel, the very stitch the loom knits there: its
+     height, 0 in a hollow and 1 on a leg's back, and its slope. The floss
+     is sewn through it, so it rides up over every leg and dips between
+     them, and takes the cloth's light and shade as it goes */
+  vec2 st = GRID.xy + p * GRID.zw;
+  float w1 = sin(st.x * WX.x + st.y * WY.x);
+  float w2 = sin(st.x * WX.y - st.y * WY.y + 1.3 * w1);
+  vec2 jit = sin(vec2(st.x * WX.z + st.y * WY.z + 2.0 * w2, st.x * WX.w - st.y * WY.w + 1.0));
+  st += vec2(0.034 * w1, 0.030 * w2) + 0.016 * jit;
+  float fat = 1.0 + 0.045 * jit.x * jit.y;
+  float k0 = relief(st, CLOTH.x, fat);
+  vec2 dk = vec2(relief(st + vec2(GRID.z, 0.0), CLOTH.x, fat), relief(st + vec2(0.0, GRID.w), CLOTH.x, fat)) - k0;
+  dk = clamp(dk * CLOTH.y, -1.5, 1.5) * CLOTH.z;
+  float hollow = 1.0 - smoothstep(0.08, 0.62, (k0 - ZFLOOR) / 0.62);
 
   vec2 e = DIM.w * DIM.xy;
   vec3 ta = textureLod(MASK, uv - e, 0.0).rgb;
@@ -1558,14 +1636,14 @@ void main() {
   float own = mix(float(n.x >> 24u), float(n.y >> 24u), next) / 255.0;
   float other = mix(float((n.x >> 12u) & 255u), float((n.y >> 12u) & 255u), next) / 255.0;
 
-  vec3 nf = normalize(vec3(fq * (lp * lean * RIB) - rise, 1.0));
+  vec3 nf = normalize(vec3(fq * (lp * lean * RIB) - rise - dk, 1.0));
   float ndl = dot(nf, LIGHT);
   float wrap = clamp((ndl + 0.2) / 1.2, 0.0, 1.0);
   float dif = wrap * wrap * (3.0 - 2.0 * wrap);
-  float ao = (1.0 + GROOVE * crown) * (1.0 - 0.30 * CAST.w * (1.0 - h));
+  float ao = (1.0 + GROOVE * crown) * (1.0 - 0.30 * CAST.w * (1.0 - h)) * (1.0 - CLOTH.w * hollow);
   /* the sheen runs along the thread: brightest where the thread, climbing
      the padding, lies square to the light's half-way */
-  float lift = dot(rise, TD) + 0.12 * CAST.w * (other - 0.5);
+  float lift = dot(rise + dk, TD) + 0.12 * CAST.w * (other - 0.5);
   float th = (dot(TD, HALF.xy) + lift * HALF.z) * inversesqrt(1.0 + lift * lift);
   float sn = max(1.0 - th * th, 0.0);
   sn *= sn;
@@ -1582,14 +1660,14 @@ void main() {
   /* the edge thread: a ridge between the silhouette's edge and the floss's */
   float ridge = avg.b * (1.0 - avg.r);
   vec2 dr = vec2(gx.b, gy.b) * (1.0 - avg.r) - avg.b * vec2(gx.r, gy.r);
-  vec3 nc = normalize(vec3(-dr * PAD.y, 1.0));
+  vec3 nc = normalize(vec3(-dr * PAD.y - dk, 1.0));
   float cw = clamp((dot(nc, LIGHT) + 0.2) / 1.2, 0.0, 1.0);
   float glint = max(dot(nc, HALF), 0.0);
   glint *= glint;
   glint *= glint;
   glint *= glint;
   glint *= glint;
-  vec3 cord = EDGE.rgb * (FILL * (AMB * (0.7 + 0.3 * ridge)) + KEY * (cw * cw * (3.0 - 2.0 * cw)))
+  vec3 cord = EDGE.rgb * (1.0 - CLOTH.w * hollow) * (FILL * (AMB * (0.7 + 0.3 * ridge)) + KEY * (cw * cw * (3.0 - 2.0 * cw)))
     + KEY * (EDGE.rgb * 1.2 + EDGE.a) * (glint * 0.5);
 
   /* where the floss gives way to the edge thread: its ends are scalloped,
@@ -1600,11 +1678,18 @@ void main() {
   float ce = cos(6.2832 * (fract(dot(p, TN) * PAD.z + BOW * h) - 0.5));
   float end = 0.4053 * (a1 * ce - 0.25 * a2 * (2.0 * ce * ce - 1.0));
   float cf = clamp((mix(m.r, avg.r, 0.5 * CAST.w) - 0.5 + 0.6 * end) * (1.0 + 1.4 * CAST.w) + 0.5, 0.0, 1.0);
-  vec3 col = mix(cord, face, cf);
+  vec3 col = mix(face, mix(cord, face, cf), LAY.x);
+  /* the lettering's whole silhouette: out to the edge thread, or, sewn
+     without one, the floss's own scalloped ends, each going down into the
+     cloth */
+  float body = mix(cf, m.b, LAY.x);
   float pk = max(max(col.r, col.g), col.b);
   col *= (pk > KNEE ? 1.0 - (1.0 - KNEE) * exp(-(pk - KNEE) / (1.0 - KNEE)) : pk) / max(pk, 1e-4);
   col = sqrt(max(col, 0.0));
-  o = vec4(col * m.b + SHADE * (sh * (1.0 - m.b)), m.b + sh * (1.0 - m.b));
+  /* a thread is thinnest where it goes down between two legs: the cloth
+     closes over a little of it there */
+  body *= 1.0 - LAY.z * hollow * (1.0 - m.g);
+  o = vec4(col * body + SHADE * (sh * (1.0 - body)), body + sh * (1.0 - body));
 }`;
 
 /* what a flat stretch of floss sends back under this light, thread by
@@ -1641,7 +1726,7 @@ function expose(col, flat, k) {
   }
   var want = Math.min(pk, 0.97), knee = SEW.knee;
   var gain = k * (want > knee ? knee - (1 - knee) * Math.log((1 - want) / (1 - knee)) : want) / pk;
-  return [lin[0] * gain / flat[0], lin[1] * gain / flat[1], lin[2] * gain / flat[2], 0.012 * gain * 3 / (flat[0] + flat[1] + flat[2])];
+  return [lin[0] * gain / flat[0], lin[1] * gain / flat[1], lin[2] * gain / flat[2], (0.012 + SEW.gloss * (1 - pk) * (1 - pk)) * gain * 3 / (flat[0] + flat[1] + flat[2])];
 }
 
 /* ----------------------------------------------------------- a thread */
@@ -1651,7 +1736,7 @@ function thread(gl) {
 
   var PSC = gl.getExtension('KHR_parallel_shader_compile');
   var soften = program(gl, SOFTEN, ['SRC', 'BOX', 'STEP', 'HOW']);
-  var sewn = program(gl, FLOSS, ['MASK', 'BOX', 'DIM', 'PAD', 'LIGHT', 'HALF', 'CAST', 'THREAD', 'EDGE', 'KEY', 'FILL']);
+  var sewn = program(gl, FLOSS, ['MASK', 'BOX', 'DIM', 'PAD', 'LIGHT', 'HALF', 'CAST', 'THREAD', 'EDGE', 'KEY', 'FILL', 'GRID', 'CLOTH', 'WX', 'WY', 'LAY', 'SHADE']);
   var vao = gl.createVertexArray(), frame = gl.createFramebuffer();
   if (!soften || !sewn || !vao || !frame) {
     scrap(gl, PSC, [soften, sewn]);
@@ -1803,12 +1888,21 @@ function thread(gl) {
     /* a thread is this many device px across: as fine as the pixels can
        show, coarser as the lettering grows; and lettering too small to
        show threads at all is sewn flat */
-    var pitch = Math.max(0.032 * S, 3.2), round = ramp(14, 30, g.size), dome = ramp(12, 46, g.size);
+    var pitch = Math.max(0.032 * S, SEW.pitch), round = Math.max(ramp(14, 30, g.size), SEW.fine), dome = ramp(12, 46, g.size);
+    /* fine lettering is one thread to a stroke: it has a thread's own roundness, if no padding under it */
+    var lift = Math.max(dome, SEW.cord);
     var flat = level(light, half, c, round * ramp(2.4, 4.4, pitch), round * ramp(4, 7, pitch));
     /* a dome's lit side stands above its flat top, so the top is set a
        little under the colour given; flat lettering is given it outright */
     var floss = expose(o.thread || [0.965, 0.953, 0.925], flat.floss, 1 - (1 - SEW.flat) * dome);
-    var edge = expose(o.edge || [0.15, 0.17, 0.25], flat.cord, 1);
+    var edge = expose(o.edge || o.thread || [0.15, 0.17, 0.25], flat.cord, 1);
+    /* the cloth it is sewn into: where the picture lies on the page's
+       lattice, if the caller says where, and the stitch there. Fine thread
+       lies close on the cloth and follows it; padded lettering stands off
+       it and follows it less */
+    var on = o.x !== undefined && o.y !== undefined && o.cloth !== false;
+    var kw = gauge().w, kh = gauge().h, wv = waves(o.tile);
+    var shade = o.shade || [0.045, 0.04, 0.06];
     var cord = g.cord * px;
     var bx = note.box, bs = note.px || px;
 
@@ -1834,7 +1928,7 @@ function thread(gl) {
     gl.uniform4f(sewn.u.DIM, 1 / w, 1 / h, h, clamp(0.3 * cord, 0.75, 1.5));
     /* small lettering lies flat; the pointer tilts the cloth, and the
        threads bow the more over the padding the more it is seen from the side */
-    gl.uniform4f(sewn.u.PAD, 0.05 * S * dome, 2.0 * cord, 1 / pitch, SEW.bow * (1 + 0.15 * pt[0] + 0.4 * pt[1]));
+    gl.uniform4f(sewn.u.PAD, 0.05 * S * lift, 2.0 * cord, 1 / pitch, SEW.bow * (1 + 0.15 * pt[0] + 0.4 * pt[1]));
     gl.uniform3f(sewn.u.LIGHT, light[0], light[1], light[2]);
     gl.uniform3f(sewn.u.HALF, half[0], half[1], half[2]);
     gl.uniform4f(sewn.u.CAST, light[0] / 0.905 * g.cast * px / w, light[1] / 0.905 * g.cast * px / h, 0.36 + 0.14 * round, round);
@@ -1842,6 +1936,12 @@ function thread(gl) {
     gl.uniform4f(sewn.u.EDGE, edge[0], edge[1], edge[2], edge[3]);
     gl.uniform3f(sewn.u.KEY, c.key[0], c.key[1], c.key[2]);
     gl.uniform3f(sewn.u.FILL, c.fill[0], c.fill[1], c.fill[2]);
+    gl.uniform4f(sewn.u.GRID, (+o.x || 0) / kw, (+o.y || 0) / kh, 1 / (kw * px), 1 / (kh * px));
+    gl.uniform4f(sewn.u.CLOTH, clamp(kh / kw, 0.5, 1.2), kw * px, on ? SEW.ride * (1 - 0.6 * dome) : 0, on ? SEW.sink * (1 - 0.35 * dome) : 0);
+    gl.uniform4f(sewn.u.WX, wv.x[0], wv.x[1], wv.x[2], wv.x[3]);
+    gl.uniform4f(sewn.u.WY, wv.y[0], wv.y[1], wv.y[2], wv.y[3]);
+    gl.uniform4f(sewn.u.LAY, o.edge && note.rim !== false ? 1 : 0, SEW.hug * (0.35 + 0.65 * dome), on ? SEW.bite * (1 - dome) : 0, 0);
+    gl.uniform3f(sewn.u.SHADE, clamp(+shade[0] || 0, 0, 1), clamp(+shade[1] || 0, 0, 1), clamp(+shade[2] || 0, 0, 1));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.bindTexture(gl.TEXTURE_2D, null);

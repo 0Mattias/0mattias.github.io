@@ -20,6 +20,20 @@ tile for each look, written to stills/paper-day.webp and
 stills/paper-dusk.webp. Laid from the page's corner they are the stitches
 the hero's ground is knitted in, so the picture runs on into them.
 
+The sweater's band the hero's picture ends in is knitted ahead of time
+too, for the picture that stands in while the meadow is made and for
+good where it never is (style.css, .yoke): the band's sixteen rows from
+its foot up to the row under the picture's teeth, one repeat of its
+snowflake and its tree (18 stitches), in each look's paper and yarns, as
+stills/yoke-day.webp and yoke-dusk.webp; and the teeth, one repeat (8
+stitches) of the four rows over which the picture gives way and the row
+of ground under them, the paper's yarn where the ground is and clear
+where the picture shows, as stills/teeth-day.webp and teeth-dusk.webp.
+They are knitted at kw 10, where a row is a whole 16 px and both come
+out on whole px, each with a tile as wide as itself so that it repeats
+without a seam, and laid by the stylesheet on the page's lattice where
+the loom will knit the band.
+
 It is written to stills/knit.webp: WebP, as the stills are. The relief
 is fine and busy (its grey runs 30 to 220) and will not pack: a PNG of
 it is 500 KB and lossless WebP 300 KB, where lossy WebP at quality 75
@@ -51,6 +65,9 @@ from playwright.sync_api import sync_playwright
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "stills" / "knit.webp"
 PAPERS = {"day": ([0xF6, 0xF3, 0xEC], [1, 0, 0]), "dusk": ([0x23, 0x1E, 0x22], [0, 1, 0])}
+# the sweater's two yarns in each look, as style.css gives them (--yarn-a, --yarn-b)
+YARNS = {"day": ([0xA3, 0x26, 0x2C], [0x2C, 0x5A, 0x39]), "dusk": ([0xEA, 0xDF, 0xD1], [0xB8, 0x44, 0x4A])}
+YOKE_KW = 10
 KW = 11
 TILE = (24, 30)
 DPR = 2
@@ -65,9 +82,9 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <script>
-document.documentElement.style.setProperty('--kw', '%dpx');
+document.documentElement.style.setProperty('--kw', (+new URLSearchParams(location.search).get('kw') || %d) + 'px');
 document.documentElement.style.setProperty('--kh', 'calc(var(--kw) * 0.8)');
-window.knit = function (n, m, tile, flat, look) {
+window.knit = function (n, m, tile, flat, look, yarns) {
   var g = Knit.gauge(), w = n * g.w, h = m * g.h, size = Knit.fit(w, h);
   var c = document.createElement('canvas');
   c.width = size[0];
@@ -79,7 +96,14 @@ window.knit = function (n, m, tile, flat, look) {
     (function poll() {
       if (k.failed) return fail(new Error('the loom did not link'));
       if (!k.ready()) return requestAnimationFrame(poll);
-      if (!k.draw({ flat: flat || [0.5, 0.5, 0.5], look: look || [1, 0, 0], tile: tile || [n, m], still: true, cssW: w, cssH: h })) return fail(new Error('the loom did not draw'));
+      var o = { flat: flat || [0.5, 0.5, 0.5], look: look || [1, 0, 0], tile: tile || [n, m], still: true, cssW: w, cssH: h };
+      /* a sweater's band at the canvas's foot, in the flat colour's own yarn */
+      if (yarns) {
+        o.ground = o.flat;
+        o.sides = 'b';
+        o.sweater = { yarns: yarns, mid: 4.5 * g.w };
+      }
+      if (!k.draw(o)) return fail(new Error('the loom did not draw'));
       done({ gauge: [g.w, g.h], css: [w, h], size: size, dpr: devicePixelRatio, png: c.toDataURL('image/png') });
     })();
   });
@@ -110,11 +134,45 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
 
-def knit(page, n, m, tile=None, flat=None, look=None):
-    page.goto("/__fabric")
-    r = page.evaluate("([n, m, tile, flat, look]) => knit(n, m, tile, flat, look)", [n, m, tile, flat, look])
+def knit(page, n, m, tile=None, flat=None, look=None, yarns=None, kw=KW):
+    page.goto("/__fabric?kw=%d" % kw)
+    r = page.evaluate("([n, m, tile, flat, look, yarns]) => knit(n, m, tile, flat, look, yarns)", [n, m, tile, flat, look, yarns])
     img = Image.open(io.BytesIO(base64.b64decode(r["png"].split(",", 1)[1]))).convert("RGB")
     return r, img
+
+
+def yoke(page):
+    """The band and its teeth, each look's, at YOKE_KW.
+
+    The band: a canvas of 18 stitches by 17 rows ends in the loom's band,
+    whose lowest row is the canvas's last but one; its top 16 rows are the
+    band from the row under the teeth down to its foot. The teeth: the
+    paper alone, 8 stitches by 5 rows, cleared stitch by stitch where the
+    loom lets the picture through (a stitch at the tip, two more each row
+    up), the fifth row all ground."""
+    sw, sh = YOKE_KW * DPR, round(YOKE_KW * 0.8 * DPR)
+    for look, (rgb, weights) in PAPERS.items():
+        flat = [c / 255 for c in rgb]
+        yarns = [[c / 255 for c in y] for y in YARNS[look]]
+        r, band = knit(page, 18, 17, [18, 30], flat, weights, yarns, YOKE_KW)
+        if r["size"] != [18 * sw, 17 * sh]:
+            raise SystemExit("the loom did not knit the band at the gauge asked for")
+        band = band.crop((0, 0, 18 * sw, 16 * sh))
+        path = REPO / "stills" / ("yoke-%s.webp" % look)
+        band.save(path, "WEBP", quality=QUALITY + 7, method=6)
+        print("wrote %s: %d bytes, %dx%d" % (path, path.stat().st_size, band.width, band.height))
+        r, teeth = knit(page, 8, 5, [8, 30], flat, weights, None, YOKE_KW)
+        teeth = teeth.convert("RGBA")
+        alpha = Image.new("L", teeth.size, 255)
+        for row in range(4):
+            reach = 3 - row
+            for q in range(8):
+                if abs(q - 4) <= reach:
+                    alpha.paste(0, (q * sw, row * sh, (q + 1) * sw, (row + 1) * sh))
+        teeth.putalpha(alpha)
+        path = REPO / "stills" / ("teeth-%s.webp" % look)
+        teeth.save(path, "WEBP", quality=QUALITY + 7, method=6, exact=False)
+        print("wrote %s: %d bytes, %dx%d" % (path, path.stat().st_size, teeth.width, teeth.height))
 
 
 def main():
@@ -123,7 +181,7 @@ def main():
     a.add_argument("--out", default=str(OUT))
     a.add_argument("--check", action="store_true")
     a.add_argument("--png", help="also write the loom's picture, lossless, there")
-    a.add_argument("--what", default="all", choices=["all", "relief", "paper"], help="the relief, the paper tiles, or both")
+    a.add_argument("--what", default="all", choices=["all", "relief", "paper", "yoke"], help="the relief, the paper tiles, the sweater's band, or all")
     o = a.parse_args()
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(REPO)))
@@ -132,6 +190,12 @@ def main():
         browser = p.webkit.launch() if o.browser == "webkit" else p.chromium.launch(channel="chrome")
         page = browser.new_page(base_url="http://127.0.0.1:%d" % server.server_address[1],
                                 viewport={"width": 1600, "height": 1000}, device_scale_factor=DPR)
+        if o.what in ("all", "yoke"):
+            yoke(page)
+            if o.what == "yoke":
+                browser.close()
+                server.shutdown()
+                return
         if o.what in ("all", "paper"):
             for look, (rgb, weights) in PAPERS.items():
                 rp, tile = knit(page, TILE[0], TILE[1], None, [c / 255 for c in rgb], weights)

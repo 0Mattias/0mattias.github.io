@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-NExrqaUykCJQk/wLDgj8OIM+G3PmgjTUhuPQq14ORZI='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-iEc/psjGmoyE7988UrSS5LeWgs8Zk/eVQlYAhtP5YhY='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -48,7 +48,17 @@
             var src = ev.target && ev.target.src || '';
             if (/\/sky\.js/.test(src)) d.classList.add('still');
             if (/\/cloth\.js/.test(src)) d.classList.add('clothed');
+            if (/\/sew\.js/.test(src)) d.classList.add('worded');
         }, true);
+        /* the sweater's band the picture ends in is let in once both its
+           pieces have come, so it is never laid half made */
+        var n = 0, band = function () { if (++n === 2) d.classList.add('yoked'); };
+        ['yoke', 'teeth'].forEach(function (name) {
+            var im = new Image();
+            im.src = '/stills/' + name + '-' + look + '.webp?v=20261127a';
+            if (im.decode) im.decode().then(band, band);
+            else im.onload = im.onerror = band;
+        });
         var w = innerWidth, h = innerHeight, a = w / Math.max(h, 480);
         if (a <= 4) {
             var still = new Image(), on = function () { d.classList.add('pic'); };
@@ -59,9 +69,9 @@
         }
     })();
     </script>
-    <link rel="stylesheet" href="/style.css?v=20261119c">
-    <script src="/knit.js?v=20261119b" defer></script>
-    <script src="/sew.js?v=20261119a" defer></script>
+    <link rel="stylesheet" href="/style.css?v=20261127a">
+    <script src="/knit.js?v=20261127a" defer></script>
+    <script src="/sew.js?v=20261127a" defer></script>
     <script src="/cloth.js?v=20261119b" defer></script>
     <script src="/sky.js?v=20261119c" defer></script>
 
@@ -94,7 +104,7 @@
     <a class="skip" href="#main">skip to content</a>
 
     <header class="letterhead">
-        <div class="scene" aria-hidden="true"><canvas id="sky"></canvas></div>
+        <div class="scene" aria-hidden="true"><i class="yoke"></i><canvas id="sky"></canvas></div>
         <div class="words">
             <h1 class="name" data-sew>Mattias Rask</h1>
             <p class="dateline" data-sew><span>Applied AI,</span> <span>Cybersecurity,</span> <span>Networking</span></p>
@@ -111,12 +121,12 @@
             <h2 data-sew="still">now</h2>
 
             <div class="entry" data-sew="still">
-                <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3> <span class="annot">Private</span>
+                <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
                 <p><span class="whole">Open-source</span> AI research group.</p>
             </div>
 
             <div class="entry" data-sew="still">
-                <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3> <span class="annot">v9.0.0rc18 &middot; MIT</span>
+                <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
                 <p><span class="whole">Open-source</span> coding agent memory.</p>
             </div>
         </section>
@@ -125,7 +135,7 @@
             <h2 data-sew="still">previously</h2>
 
             <div class="entry" data-sew="still">
-                <h3><a href="https://github.com/cabaletta/baritone/pull/5117" target="_blank" rel="noopener noreferrer">Baritone</a></h3> <span class="annot">#5117 &middot; merged</span>
+                <h3><a href="https://github.com/cabaletta/baritone/pull/5117" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
                 <p>Ported its native nether pathfinder to Java.</p>
             </div>
         </section>

@@ -53,6 +53,8 @@
     --cloth-dusk: url(/stills/paper-dusk.webp?v=20261118a);
     --cloth: var(--cloth-day);
     --was: var(--cloth-dusk);
+    --yoke: url(/stills/yoke-day.webp?v=20261127a);
+    --teeth: url(/stills/teeth-day.webp?v=20261127a);
     transition-property: --paper, --ink, --quiet, --underline, --accent, --wash, --sky, --yarn-a, --yarn-b;
     transition-duration: var(--turn, 0s);
     transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
@@ -79,6 +81,8 @@
     --poster: url(/stills/dusk-wide.webp);
     --cloth: var(--cloth-dusk);
     --was: var(--cloth-day);
+    --yoke: url(/stills/yoke-dusk.webp?v=20261127a);
+    --teeth: url(/stills/teeth-dusk.webp?v=20261127a);
 }
 
 @media (min-width: 725px) { :root { --kw-w: 8px; } }
@@ -380,8 +384,67 @@ html:not(.live) #sky { filter: blur(var(--soft)); }
 }
 
 html.afar .scene::before,
-html.afar .scene::after {
+html.afar .scene::after,
+html.afar .yoke {
     visibility: hidden;
+}
+
+/* The sweater's band the picture ends in stands at its foot from the
+   first: knitted ahead of time (tools/fabric.py) and laid where the loom
+   will knit it, on the page's lattice, its lowest row the last whole one
+   the hero holds and a snowflake on the wale under the middle of the
+   name; as soft as the picture is while that comes, so the band is in
+   the picture that comes into focus and is not added to it after. Where
+   the meadow never comes it stands sharp, with the still. It is as wide
+   as the picture and as far again past either side as the picture's own
+   stand-ins reach, so its blur has no edge in sight; the band itself lies
+   in a strip inside it, begun a whole number of its repeats to the left
+   of the middle wale. The head's script lets it in once it has come, and
+   the loom's canvas covers it. */
+.yoke { display: none; }
+
+@supports (width: round(down, 1px, 1px)) {
+    .yoke {
+        --bleed: round(8vh, 1px);
+        display: block;
+        position: absolute;
+        z-index: 1;
+        left: calc(-1 * var(--bleed));
+        right: calc(-1 * var(--bleed));
+        top: calc(round(down, 100% - var(--kh) * 0.38, var(--kh)) - var(--kh) * 20);
+        height: calc(var(--kh) * 20);
+        overflow: hidden;
+        opacity: 0;
+        filter: blur(var(--soft));
+        transition: opacity 0.5s ease, filter 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .yoke::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(round(down, 50% - var(--bleed), var(--kw)) + var(--bleed) - var(--kw) * 580);
+        width: calc(var(--kw) * 1152);
+        background:
+            var(--teeth) 0 0 / calc(var(--kw) * 8) calc(var(--kh) * 5) repeat-x,
+            var(--yoke) 0 100% / calc(var(--kw) * 18) calc(var(--kh) * 16) repeat-x;
+    }
+
+    html.yoked .yoke,
+    html:not(.js) .yoke {
+        opacity: 1;
+    }
+
+    html.still .yoke,
+    html:not(.js) .yoke {
+        filter: none;
+    }
+
+    .scene:has(#sky.drawn) .yoke {
+        visibility: hidden;
+        transition: visibility 0s 1.4s;
+    }
 }
 
 .under.on { opacity: 1; }
@@ -391,12 +454,28 @@ html.afar .scene::after {
     top: -4vh;
 }
 
+/* The name and the line under it rise already sewn: they hold, unseen,
+   at the foot of their rise until the thread has sewn them (sew.js marks
+   the page worded), or has given up, and rise then. Should no word of
+   either ever come they are shown as they are, printed, after a while.
+   The bar under them waits with them. */
 .letterhead .name,
 .letterhead .dateline {
-    animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both, show 0.6s ease 2.6s forwards;
 }
 
-.letterhead .dateline { animation-delay: 0.14s; }
+.letterhead .dateline { animation-delay: 0.14s, 2.6s; }
+
+html.js:not(.worded) .letterhead .name,
+html.js:not(.worded) .letterhead .dateline {
+    animation-play-state: paused, running;
+}
+
+html.js:not(.worded) .load { animation-play-state: paused; }
+
+@keyframes show {
+    to { opacity: 1; transform: none; }
+}
 
 @keyframes rise {
     from { opacity: 0; transform: translateY(12px); }
@@ -668,14 +747,6 @@ p:last-child { margin-bottom: 0; }
 .entry h3 a { text-decoration: none; }
 .entry h3 a:hover { color: var(--accent); }
 
-.annot {
-    font: 400 14px/1.7 var(--serif);
-    color: var(--quiet);
-    white-space: nowrap;
-}
-
-.entry > .annot { margin-left: 8px; }
-
 .entry p { margin: 5px 0 0; }
 
 .mail-big { font: 400 22px/1.5 var(--serif); }
@@ -738,7 +809,6 @@ p:last-child { margin-bottom: 0; }
     body { font-size: 16px; }
     main { padding-left: 20px; padding-right: 20px; }
     .letterhead { padding: 0 20px; }
-    .annot { white-space: normal; }
 }
 
 @media (max-width: 310px) {

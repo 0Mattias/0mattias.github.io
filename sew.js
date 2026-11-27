@@ -11,8 +11,12 @@
 
    Every word on the page is sewn so, each in its own colour: the
    stylesheet's colour for the words, or the thread it names in
-   --sew-thread and --sew-edge, and a colour it gives part transparent is
-   the colour that shows over the paper. Each link is a strand of its own,
+   --sew-thread, and a colour it gives part transparent is the colour
+   that shows over the paper. Where the stylesheet names an edge thread
+   (--sew-edge) one is couched round the lettering; elsewhere the floss
+   ends in the cloth. The thread is told where each piece lies on the
+   page and the tile the cloth is laid with, so it is sewn into the
+   stitches that are under it. Each link is a strand of its own,
    so the pointer can turn its colour alone, and its underline is a running
    stitch (in --sew-under) that stops short of the letters it crosses. An
    element marked data-sew-dot is sewn as a padded dot, and ringed while it
@@ -33,16 +37,23 @@
 
 var root = document.documentElement;
 var Knit = window.Knit;
-if (!Knit || !Knit.thread || !Knit.ink || !Knit.reach || !document.querySelector('[data-sew]')) return;
+/* words the stylesheet holds unseen for their stitches are let go where
+   there will be none */
+if (!Knit || !Knit.thread || !Knit.ink || !Knit.reach || !document.querySelector('[data-sew]')) {
+  root.classList.add('worded');
+  return;
+}
 
 var reduced = matchMedia('(prefers-reduced-motion: reduce)');
 var forced = matchMedia('(forced-colors: active)');
 var LOOKS = { day: [1, 0, 0], dusk: [0, 1, 0] };
+/* the tile the page's cloth is laid with (cloth.js, sky.js) */
+var TILE = [24, 30];
 
 /* how long words nobody has seen yet wait, unseen, for their first
    stitches before they are let rise as they are; and how long words
    already seen take to turn into stitches (the stylesheet's .basting) */
-var WAIT = 500;
+var WAIT = 700;
 var TURN = 600;
 
 /* what a piece of lettering wants: to be read off the page again (and
@@ -215,15 +226,6 @@ function dyed(c, under) {
   if (!c) return undefined;
   var a = c[3] === undefined ? 1 : c[3];
   return [0, 1, 2].map(function (i) { return c[i] * a + under[i] * (1 - a); });
-}
-
-/* the thread couched round a letter's edge, where the stylesheet names
-   none: the floss's own colour gone part of the way toward the paper, so
-   small lettering keeps its weight and its outline is the floss's own */
-var EDGE = 0.7;
-
-function edged(c, under) {
-  return [0, 1, 2].map(function (i) { return c[i] + (under[i] - c[i]) * EDGE; });
 }
 
 /* --------------------------------------------------------- the lettering */
@@ -553,7 +555,9 @@ function place(p) {
     });
     s.x = sx;
     s.y = sy;
-    var key = JSON.stringify([w, h, px, runs, m.kerning]);
+    /* an edge thread is couched round only where the stylesheet names one */
+    var rim = m.kind !== 'under' && m.kind !== 'ring' && !!colour(getComputedStyle(m.host).getPropertyValue('--sew-edge'));
+    var key = JSON.stringify([w, h, px, runs, m.kerning, rim]);
     if (key !== s.key) {
       s.key = key;
       if (s.mask.width !== w || s.mask.height !== h) {
@@ -563,7 +567,7 @@ function place(p) {
       s.w = w;
       s.h = h;
       if ('fontKerning' in s.mx) s.mx.fontKerning = m.kerning === 'none' ? 'none' : m.kerning === 'normal' ? 'normal' : 'auto';
-      Knit.ink(s.mx, runs, { px: px });
+      Knit.ink(s.mx, runs, { px: px, rim: rim });
       p.want |= SEW;
     }
     return s;
@@ -586,7 +590,9 @@ function dye(p) {
     else if (s.kind === 'ring') c = dyed(colour(cs.getPropertyValue('--sew-ring')) || colour(cs.color), under);
     else c = dyed(own || colour(cs.color), under);
     s.thread = c || [under[0], under[1], under[2]];
-    s.edge = s.kind !== 'under' && s.kind !== 'ring' && rim ? dyed(rim, under) : edged(s.thread, under);
+    /* an edge thread only where the stylesheet names one; the rest ends
+       in the cloth */
+    s.edge = s.kind !== 'under' && s.kind !== 'ring' && rim ? dyed(rim, under) : null;
   });
 }
 
@@ -594,6 +600,7 @@ function dye(p) {
    laid into its own corner of the piece's canvas */
 function sew(p, now, look) {
   dye(p);
+  var under = paper();
   var mw = 1, mh = 1;
   p.strands.forEach(function (s) {
     mw = Math.max(mw, s.w);
@@ -610,7 +617,8 @@ function sew(p, now, look) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     var ok = t.draw({
       mask: s.mask, w: s.w, h: s.h, px: p.px, size: s.size,
-      thread: s.thread, edge: s.edge,
+      thread: s.thread, edge: s.edge, tile: TILE,
+      shade: p.still ? [0.3 * under[0], 0.29 * under[1], 0.3 * under[2]] : null,
       look: look, time: now / 1000, still: reduced.matches || p.still,
       x: p.at[0] + s.x / p.px, y: p.at[1] + s.y / p.px
     });
@@ -621,52 +629,35 @@ function sew(p, now, look) {
 }
 
 /* ------------------------------------------------------- showing them */
-/* Words nobody has seen yet (the script has run before the page's first
-   paint, and their rise has not begun) are made clear at once, and they
-   and the words beside them hold their rise until the first stitches
-   are up, so that the name rises already sewn. If the stitches are not
-   up within WAIT ms the words are let rise as they are. Words already
-   seen are turned into stitches when those come: the canvas fades in
-   over them, and then their own letters are made clear. */
+/* Words nobody has seen yet (the stylesheet holds the name and its line
+   clear at the foot of their rise, and the dots until the picture is up)
+   are made clear at once, and are sewn before they are shown: the page
+   is marked worded once the first stitches are up, and the stylesheet
+   lets the name rise then, already sewn. If the stitches are not up
+   within WAIT ms the words are let rise as they are. Words already seen
+   are turned into stitches when those come: the canvas fades in over
+   them, and then their own letters are made clear; those out of sight
+   are simply sewn, with nobody to fade them for. */
 
-var held = [], waiting = 0;
+var waiting = 0;
 
 function unseen(el) {
+  if (root.classList.contains('worded')) return false;
   try {
-    if (performance.getEntriesByType('paint').length) return false;
+    return getComputedStyle(el).opacity === '0';
   } catch (err) {}
-  var a = el.getAnimations ? el.getAnimations() : [];
-  for (var i = 0; i < a.length; i++) {
-    var c = a[i].effect && a[i].effect.getComputedTiming ? a[i].effect.getComputedTiming() : null;
-    if (c && c.progress > 0.01) return false;
-  }
-  return true;
-}
-
-function hold(el) {
-  var list = [];
-  Array.prototype.forEach.call(el.parentElement ? el.parentElement.children : [el], function (c) {
-    if (c.getAnimations) list = list.concat(c.getAnimations());
-  });
-  list.forEach(function (a) {
-    var c = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
-    if (held.indexOf(a) >= 0 || (c && c.progress > 0.01)) return;
-    try {
-      a.pause();
-      held.push(a);
-    } catch (err) {}
-  });
+  return false;
 }
 
 function release() {
   clearTimeout(waiting);
   waiting = 0;
-  held.forEach(function (a) {
-    try {
-      a.play();
-    } catch (err) {}
-  });
-  held = [];
+  root.classList.add('worded');
+}
+
+function insight(el) {
+  var b = el.getBoundingClientRect();
+  return b.bottom > 0 && b.top < (window.innerHeight || 0) && b.right > 0 && b.left < (window.innerWidth || 0);
 }
 
 function shown(p) {
@@ -674,6 +665,10 @@ function shown(p) {
   p.shown = true;
   var el = p.el;
   if (el.classList.contains('sewn')) return;
+  if (!insight(el)) {
+    el.classList.add('sewn');
+    return;
+  }
   var done = function () {
     if (!el.classList.contains('basting')) return;
     el.classList.remove('basting');
@@ -822,7 +817,7 @@ function frame(now) {
      be seen has them: from the next frame, since a browser whose thread
      linked in this one, holding it up, would start the rise from when
      this one began and show it already half risen */
-  if (held.length && pieces.every(function (q) { return q.shown || !q.w; })) requestAnimationFrame(release);
+  if (!root.classList.contains('worded') && pieces.every(function (q) { return q.shown || !q.w; })) requestAnimationFrame(release);
   if (turning || warm || (any && !reduced.matches && Knit.moving())) wake();
 }
 
@@ -951,6 +946,7 @@ listen(forced, function () {
 
 if (!make()) {
   over = true;
+  release();
   return;
 }
 
@@ -960,13 +956,11 @@ function begin() {
   if (begun || over) return;
   begun = true;
   scan(true);
-  if (pieces.some(function (p) { return p.el.classList.contains('sewn'); })) {
-    pieces.forEach(function (p) { if (p.el.classList.contains('sewn')) hold(p.el); });
-    waiting = setTimeout(function () {
-      pieces.forEach(function (p) { if (!p.shown) p.el.classList.remove('sewn'); });
-      release();
-    }, WAIT);
-  }
+  if (over) return;
+  waiting = setTimeout(function () {
+    pieces.forEach(function (p) { if (!p.shown) p.el.classList.remove('sewn'); });
+    release();
+  }, WAIT);
 }
 
 var sheet = document.querySelector('link[rel="stylesheet"]');
