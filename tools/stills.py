@@ -39,7 +39,10 @@ from playwright.sync_api import sync_playwright
 REPO = Path(__file__).resolve().parent.parent
 LOOKS = ["day", "dusk"]
 FRAMES = {"wide": (3600, 900), "tall": (840, 1200)}
-GLIMPSE = {"wide": (120, 30), "tall": (21, 30)}
+# small, and kept exactly: the page shows a glimpse stretched over the hero
+# and blurred, where a lossy picture this small shows its chroma blocks as
+# faint rainbows in the clouds
+GLIMPSE = {"wide": (60, 15), "tall": (14, 20)}
 
 STUB = """<script>
 (function () {
@@ -127,7 +130,7 @@ def render(page, look, size):
 def glimpse(img, size):
     small = img.resize(size, Image.LANCZOS)
     buf = io.BytesIO()
-    small.save(buf, "WEBP", quality=70, method=6)
+    small.save(buf, "WEBP", lossless=True, method=6)
     return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
 
 

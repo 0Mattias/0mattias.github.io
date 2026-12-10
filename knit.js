@@ -34,10 +34,14 @@
                               give those steps too: only a stitch that is
                               a whole number of CSS px lets a tile fall on
                               whole device px (see the tile, below).
+                              Read again whenever it may have changed (a
+                              stylesheet that comes in late included);
+                              when it has, the document is sent a
+                              'gaugechange' event, its detail { w, h }.
    Knit.length(name)          a length the stylesheet gives the root in a
                               custom property ('--fade'), in CSS px; 0
                               where it gives none. Measured once, and
-                              again after the window changes size.
+                              again whenever the gauge is.
    Knit.fit(cssW, cssH, q)    [w, h]: the backing store a canvas of that
                               CSS size should have under the fabric: the
                               screen's pixels up to two per CSS px, times
@@ -322,42 +326,77 @@ function ramp(a, b, x) {
 /* --------------------------------------------------------- the gauge */
 /* The stylesheet's --kw and --kh may be any length, clamp() and vw
    included, and a custom property is handed back as it was written; so a
-   hidden box is given sixty-four stitches for a width and measured. It is
-   measured again after the window changes size.
+   hidden box is given sixty-four stitches for a width and measured.
+
+   That box stays in the page, and is watched. The gauge used to be read
+   once and kept until the window changed size; but a browser may run
+   this before the stylesheet is in (Safari does, with a stylesheet it
+   has to fetch), and the gauge read then is the rule below and not the
+   stylesheet's: every canvas on the page was then knitted at one stitch
+   and the stylesheet laid its tiles and its band at another, for the
+   whole visit, or until the window was dragged. Now whatever changes the
+   stitch, the stylesheet coming in, the window, the zoom, a bar the
+   browser shows or hides, changes the box, and the gauge is read again;
+   and where it has in truth changed, the document is sent 'gaugechange',
+   so that whoever has knitted at the old one knits again.
 
    The stitch wants to be a whole number of CSS px wide. A tile laid by a
    stylesheet repeats on the lattice only where its own size comes to a
    whole number of device px: at 10.36 px to a stitch one browser scales
    the tile soft and another snaps its period, and the paper walks off the
    lattice. So the rule the loom falls back on goes in steps, 7 px under
-   725 px of window and one more for every 250 after, 11 at most, and a
-   stylesheet that gives --kw should give those same steps. */
+   725 px of window and one more for every 250 after, 11 at most, and no
+   more than a hundred and twentieth of the window's height, as the
+   stylesheet's own does; a stylesheet that gives --kw should give those
+   same steps. */
 
-var cell = null;
+var cell = null, lengths = {}, stake = null, staked = null;
+
+/* the box, set in the page once and left there: fixed, unseen, and out
+   of everything's way */
+function probe() {
+  if (stake && stake.parentNode === root) return stake;
+  try {
+    stake = document.createElement('div');
+    var s = stake.style;
+    s.position = 'fixed';
+    s.left = s.top = s.margin = s.padding = s.borderWidth = s.minWidth = s.minHeight = '0';
+    s.maxWidth = s.maxHeight = s.transform = 'none';
+    s.boxSizing = 'content-box';
+    s.visibility = 'hidden';
+    s.pointerEvents = 'none';
+    s.zIndex = '-1';
+    s.width = 'calc(var(--kw) * 64)';
+    s.height = 'calc(var(--kh, calc(var(--kw) * 0.8)) * 64)';
+    stake.setAttribute('aria-hidden', 'true');
+    root.appendChild(stake);
+    if (typeof ResizeObserver === 'function') {
+      if (staked) staked.disconnect();
+      staked = new ResizeObserver(regauge);
+      staked.observe(stake);
+    }
+  } catch (err) {
+    stake = null;
+  }
+  return stake;
+}
 
 function measure() {
   var w = 0, h = 0;
   try {
-    if (getComputedStyle(root).getPropertyValue('--kw').trim()) {
-      var probe = document.createElement('div'), s = probe.style;
-      s.position = 'fixed';
-      s.left = s.top = s.margin = s.padding = s.borderWidth = s.minWidth = s.minHeight = '0';
-      s.maxWidth = s.maxHeight = s.transform = 'none';
-      s.boxSizing = 'content-box';
-      s.visibility = 'hidden';
-      s.pointerEvents = 'none';
-      s.width = 'calc(var(--kw) * 64)';
-      s.height = 'calc(var(--kh, calc(var(--kw) * 0.8)) * 64)';
-      root.appendChild(probe);
-      var r = probe.getBoundingClientRect();
+    var box = probe();
+    if (box && getComputedStyle(root).getPropertyValue('--kw').trim()) {
+      var r = box.getBoundingClientRect();
       /* a layout that counts in sixty-fourths of a px hands 5.6 back as
          5.59985: to the nearest thousandth */
       w = Math.round(r.width / 64 * 1000) / 1000;
       h = Math.round(r.height / 64 * 1000) / 1000;
-      root.removeChild(probe);
     }
   } catch (err) {}
-  if (!(w > 0.5)) w = clamp(Math.round(4.6 + 0.4 * (window.innerWidth || 1000) / 100), 7, 11);
+  if (!(w > 0.5)) {
+    w = clamp(Math.round(4.6 + 0.4 * (window.innerWidth || 1000) / 100), 7, 11);
+    if (window.innerHeight > 0) w = Math.max(7, Math.min(w, Math.round(window.innerHeight / 120)));
+  }
   if (!(h > 0.5)) h = 0.8 * w;
   return { w: w, h: h };
 }
@@ -367,20 +406,35 @@ function gauge() {
   return cell;
 }
 
+/* the box has changed, or the window: everything measured is measured
+   again, and the page is told if the stitch is another */
+function regauge() {
+  var was = cell;
+  cell = null;
+  lengths = {};
+  if (!was) return;
+  var now = gauge();
+  if (Math.abs(now.w - was.w) < 1e-3 && Math.abs(now.h - was.h) < 1e-3) return;
+  try {
+    document.dispatchEvent(new CustomEvent('gaugechange', { detail: { w: now.w, h: now.h } }));
+  } catch (err) {}
+}
+
 addEventListener('resize', function () { cell = null; lengths = {}; });
 
 /* any length the stylesheet gives the root as a custom property (--fade,
-   say), in CSS px, measured as the gauge is, and again after a resize */
-var lengths = {};
-
+   say), in CSS px, measured as the gauge is, and again whenever the
+   gauge is */
 function length(name) {
   name = String(name);
   if (!/^--[\w-]+$/.test(name)) return 0;
+  /* the gauge's box is staked, so that a stylesheet yet to come is seen */
+  gauge();
   if (!(name in lengths)) {
     var v = 0;
     try {
       if (getComputedStyle(root).getPropertyValue(name).trim()) {
-        var probe = document.createElement('div'), s = probe.style;
+        var box = document.createElement('div'), s = box.style;
         s.position = 'fixed';
         s.left = s.top = s.margin = s.padding = s.borderWidth = s.minHeight = '0';
         s.maxHeight = 'none';
@@ -388,9 +442,9 @@ function length(name) {
         s.visibility = 'hidden';
         s.pointerEvents = 'none';
         s.height = 'var(' + name + ')';
-        root.appendChild(probe);
-        v = probe.getBoundingClientRect().height;
-        root.removeChild(probe);
+        root.appendChild(box);
+        v = box.getBoundingClientRect().height;
+        root.removeChild(box);
       }
     } catch (err) {}
     lengths[name] = v > 0 ? v : 0;

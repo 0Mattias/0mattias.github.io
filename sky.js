@@ -177,8 +177,11 @@ function setLook(name, instant) {
   });
   var to = LOOKS[name];
   var dist = Math.max(Math.abs(to.d - wCur.d), Math.abs(to.u - wCur.u), Math.abs(to.n - wCur.n));
-  var dur = instant || reduced.matches ? 0 : 600 + 900 * dist;
-  if (!dur || !view || slow || dist < 0.002) {
+  /* a picture brought to rest (a GPU that cannot keep up) is drawn once,
+     in the new look whole; the page turns as it does, at once, rather
+     than fade for a second and a half beside a picture that has not */
+  var dur = instant || reduced.matches || slow ? 0 : 600 + 900 * dist;
+  if (!dur || !view || dist < 0.002) {
     wCur = { d: to.d, u: to.u, n: to.n };
     tr = null;
     themeColor(wCur);
@@ -190,7 +193,14 @@ function setLook(name, instant) {
      wait it out */
   clearTimeout(turning);
   root.classList.toggle('turning', dur > 0);
-  if (dur > 0) turning = setTimeout(function () { root.classList.remove('turning'); }, dur + 100);
+  /* and once the page's colours have come to rest the picture is drawn
+     once more where it is not being drawn anyway (out of sight, or held
+     still part way through the turn), so the band and the cloth under it
+     are never left in a yarn the page has since moved on from */
+  if (dur > 0) turning = setTimeout(function () {
+    root.classList.remove('turning');
+    if (gl && view && !lost && !failed && !away && !animating()) draw(performance.now());
+  }, dur + 100);
   root.style.setProperty('--turn', Math.round(dur) + 'ms');
   root.setAttribute('data-look', name);
   if (gl) wake();
@@ -2998,6 +3008,20 @@ if ('IntersectionObserver' in window && window.IntersectionObserver) {
 
 if ('ResizeObserver' in window && window.ResizeObserver) new ResizeObserver(resize).observe(hero);
 else addEventListener('resize', resize);
+
+/* the stitch has changed with no change to the hero's box (knit.js: a
+   stylesheet that came in after the loom had been asked its gauge): the
+   picture on screen is knitted again at once, at the page's stitch, and
+   one of the size that stitch wants is built behind it */
+document.addEventListener('gaugechange', function () {
+  if (lost || failed || away) return;
+  if (knit && glReady && framed && landT && view) {
+    var now = performance.now();
+    draw(now);
+    last = Math.max(last, now);
+  }
+  resize();
+});
 
 reduced.addEventListener('change', function () { sleep(); wake(); });
 

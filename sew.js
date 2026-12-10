@@ -338,28 +338,39 @@ function lines(el) {
 
 /* How far below the top of a line of this text its baseline lies: a
    probe of no size is set in after the node, and failing that before
-   it, and read on whichever of the node's own lines it falls (one set in
-   after words that end a line may wrap onto the next, which holds none
-   of them). Every line of a node is in one face, so one will do. */
+   it, and read against the node's own words as they lie while it is
+   in. Not against the lines as they were read: a probe is a place
+   where a line may break, and words that could not be parted from what
+   follows them (a link at the head of a line with a semicolon after it)
+   may go up to the line before with the probe behind them. Read against
+   the lines as they were, that put the baseline a line too high, and
+   the words were sewn out of their own strand's reach, which is to say
+   not at all. Every line of a node is in one face, so one will do. */
 function fall(host, n, set) {
-  var probe = document.createElement('span'), ps = probe.style, drop = null;
+  var probe = document.createElement('span'), ps = probe.style, drop = null, range = document.createRange();
   ps.display = 'inline-block';
   ps.width = ps.height = ps.margin = ps.padding = ps.borderWidth = '0';
   ps.verticalAlign = 'baseline';
   if (ours) ours.add(probe);
   [n.nextSibling, n].some(function (at, k) {
+    var l = set[k ? 0 : set.length - 1];
     host.insertBefore(probe, at);
     var b = probe.getBoundingClientRect().bottom;
-    host.removeChild(probe);
-    for (var i = 0; i < set.length; i++) {
-      if (b >= set[i].top - 0.5 && b <= set[i].bottom + 0.5) {
-        drop = b - set[i].top;
-        return true;
+    range.setStart(n, l.from);
+    range.setEnd(n, l.to);
+    var rs = range.getClientRects(), found = false;
+    for (var i = 0; i < rs.length && !found; i++) {
+      if (rs[i].height > 0 && b >= rs[i].top - 0.5 && b <= rs[i].bottom + 0.5) {
+        drop = b - rs[i].top;
+        found = true;
       }
     }
-    if (!k) drop = b - set[set.length - 1].top;
-    return false;
+    host.removeChild(probe);
+    return found;
   });
+  /* neither probe fell on a line of the words: where a face of this size
+     most often sets its baseline */
+  if (drop === null) drop = 0.8 * (set[0].bottom - set[0].top);
   return drop;
 }
 
@@ -874,6 +885,10 @@ var edits = ours && typeof MutationObserver === 'function' ? new MutationObserve
 }) : null;
 
 addEventListener('resize', function () { stale(MEASURE, true); });
+
+/* the stitch the words are sewn into has changed (knit.js): all of them
+   are read and sewn again */
+document.addEventListener('gaugechange', function () { stale(MEASURE | SEW, true); });
 
 /* the zoom, or a screen of another density, without a resize */
 (function dense() {
