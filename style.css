@@ -194,7 +194,8 @@ a {
     transition: color 0.14s ease, text-decoration-color 0.14s ease, --sew-under 0.14s ease;
 }
 
-a:hover {
+a:hover,
+a:active {
     color: var(--accent);
     text-decoration-color: currentColor;
     --sew-under: var(--accent);
@@ -643,6 +644,8 @@ html.placed .looks {
 
 .looks button:hover { transform: scale(1.15); }
 
+.looks button:active { transform: scale(0.96); transition-duration: 0.08s; }
+
 .looks button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--quiet); }
 
 .looks button:focus-visible {
@@ -744,8 +747,8 @@ p:last-child { margin-bottom: 0; }
     display: inline;
 }
 
-.entry h3 a { text-decoration: none; }
-.entry h3 a:hover { color: var(--accent); }
+/* a title is a link like any other on the page, and says so: where no
+   pointer hovers (a phone) its colour alone never could */
 
 .entry p { margin: 5px 0 0; }
 

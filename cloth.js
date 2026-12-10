@@ -183,6 +183,14 @@ function soon() {
 
 addEventListener('resize', soon);
 
+/* the stitch itself has changed with no word from the window (the
+   stylesheet came in after this had begun, say): the tiles and the hem
+   knitted at the old one are knitted again */
+document.addEventListener('gaugechange', function () {
+  soon();
+  hem();
+});
+
 /* the zoom, or a screen of another density, without a resize */
 (function dense() {
   var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)'), once = function () {

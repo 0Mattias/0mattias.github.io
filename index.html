@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-iEc/psjGmoyE7988UrSS5LeWgs8Zk/eVQlYAhtP5YhY='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uzH8e713Qz+tCaUofn4espH0xq8yl705gwaIoVIBJxk='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -34,11 +34,17 @@
 
     <script>
     (function () {
-        var d = document.documentElement, look = 'day', sky = { day: '#6282b6', dusk: '#495282' };
+        var d = document.documentElement, look = '', sky = { day: '#6282b6', dusk: '#495282' };
         try {
-            look = new URLSearchParams(location.search).get('look') || sessionStorage.getItem('look') || look;
+            look = new URLSearchParams(location.search).get('look') || sessionStorage.getItem('look') || '';
         } catch (err) {}
-        if (!/^(day|dusk)$/.test(look)) look = 'day';
+        /* no look asked for and none chosen on this visit: the reader's own
+           hour. Day while their sun is well up, the afternoon's from five
+           until seven the next morning */
+        if (!/^(day|dusk)$/.test(look)) {
+            var hr = new Date().getHours();
+            look = hr >= 7 && hr < 17 ? 'day' : 'dusk';
+        }
         d.setAttribute('data-look', look);
         d.className += ' js';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', sky[look]);
@@ -59,21 +65,26 @@
             if (im.decode) im.decode().then(band, band);
             else im.onload = im.onerror = band;
         });
-        var w = innerWidth, h = innerHeight, a = w / Math.max(h, 480);
+        /* the still the stylesheet will lay, asked for now: chosen by the
+           stylesheet's own question, so the one fetched is the one laid */
+        var a = innerWidth / Math.max(innerHeight, 480), tall = a <= 1.5;
+        try {
+            tall = matchMedia('(max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px)').matches;
+        } catch (err) {}
         if (a <= 4) {
             var still = new Image(), on = function () { d.classList.add('pic'); };
             still.fetchPriority = 'high';
-            still.src = '/stills/' + look + '-' + (a > 1.5 ? 'wide' : 'tall') + '.webp';
+            still.src = '/stills/' + look + '-' + (tall ? 'tall' : 'wide') + '.webp';
             if (still.decode) still.decode().then(on, function () {});
             else still.onload = on;
         }
     })();
     </script>
-    <link rel="stylesheet" href="/style.css?v=20261127a">
-    <script src="/knit.js?v=20261127a" defer></script>
-    <script src="/sew.js?v=20261127a" defer></script>
-    <script src="/cloth.js?v=20261119b" defer></script>
-    <script src="/sky.js?v=20261119c" defer></script>
+    <link rel="stylesheet" href="/style.css?v=20261210a">
+    <script src="/knit.js?v=20261210a" defer></script>
+    <script src="/sew.js?v=20261210a" defer></script>
+    <script src="/cloth.js?v=20261210a" defer></script>
+    <script src="/sky.js?v=20261210a" defer></script>
 
     <script type="application/ld+json">
     {
