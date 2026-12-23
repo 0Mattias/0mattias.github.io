@@ -7,8 +7,6 @@
 @property --wash { syntax: '<color>'; inherits: true; initial-value: #e7d8c9; }
 @property --sky { syntax: '<color>'; inherits: true; initial-value: #6282b6; }
 @property --sew-under { syntax: '<color>'; inherits: true; initial-value: transparent; }
-@property --yarn-a { syntax: '<color>'; inherits: false; initial-value: #2f5288; }
-@property --yarn-b { syntax: '<color>'; inherits: false; initial-value: #c98a2c; }
 
 :root {
     color-scheme: light;
@@ -18,15 +16,9 @@
     --quiet: rgba(33, 31, 25, 0.72);
     --underline: rgba(33, 31, 25, 0.35);
     --accent: #9a4a12;
-    /* the sections' names, sewn in the sweater's first yarn */
     --label: #2f5288;
     --wash: #e7d8c9;
     --sky: #6282b6;
-    /* the yarns of the sweater the picture ends in: its figures
-       and stripes, and their hearts. Only the picture reads them, here, so they are
-       not handed down: a turn that eases them restyles this one element */
-    --yarn-a: #2f5288;
-    --yarn-b: #c98a2c;
     --fade: calc(var(--kh) * 20);
     --soft: 1.5vh;
     --dissolve: linear-gradient(to bottom,
@@ -56,9 +48,7 @@
     --cloth-dusk: url(stills/paper-dusk.webp?v=20261118a);
     --cloth: var(--cloth-day);
     --was: var(--cloth-dusk);
-    --yoke: url(stills/yoke-cells-day.webp?v=20261223e);
-    --teeth: url(stills/teeth-day.webp?v=20261127a);
-    transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky, --yarn-a, --yarn-b;
+    transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky;
     transition-duration: var(--turn, 0s);
     transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 }
@@ -79,29 +69,10 @@
     --label: #e2b173;
     --wash: #4b3a3b;
     --sky: #495282;
-    --yarn-a: #e6dac6;
-    --yarn-b: #d9973f;
     --glimpse: var(--glimpse-dusk-wide);
     --poster: url(stills/dusk-wide.webp);
     --cloth: var(--cloth-dusk);
     --was: var(--cloth-day);
-    --yoke: url(stills/yoke-cells-dusk.webp?v=20261223e);
-    --teeth: url(stills/teeth-dusk.webp?v=20261127a);
-}
-
-/* in winter the band is a holiday sweater's: snowflakes and trees */
-:root[data-band="winter"] {
-    --label: #a3262c;
-    --yarn-a: #a3262c;
-    --yarn-b: #2c5a39;
-    --yoke: url(stills/yoke-day.webp?v=20261127a);
-}
-
-:root[data-band="winter"][data-look="dusk"] {
-    --label: #df8583;
-    --yarn-a: #eadfd1;
-    --yarn-b: #b8444a;
-    --yoke: url(stills/yoke-dusk.webp?v=20261127a);
 }
 
 @media (min-width: 725px) { :root { --kw-w: 8px; } }
@@ -111,7 +82,7 @@
 
 /* and no bigger than a hundred and twenty to the hero's height, so a wide
    screen counts as many rows down its hero as a phone does, and the
-   meadow, the band and the grass under it stand alike on both; in whole
+   meadow and the grass at its foot stand alike on both; in whole
    px, as the steps are */
 @supports (width: round(1px, 1px)) and (height: 1svh) {
     :root { --kw: max(7px, min(var(--kw-w), round(100svh / 120, 1px))); }
@@ -177,7 +148,7 @@ html.js.clothed:not(:has(.letterhead)) body::after {
    the user's own Canvas behind it */
 @media (forced-colors: active) {
     html { background-image: none; }
-    .cloth, .hem::before, .hem canvas { display: none; }
+    .cloth { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -407,67 +378,8 @@ html:not(.live) #sky { filter: blur(var(--soft)); }
 }
 
 html.afar .scene::before,
-html.afar .scene::after,
-html.afar .yoke {
+html.afar .scene::after {
     visibility: hidden;
-}
-
-/* The sweater's band the picture ends in stands at its foot from the
-   first: knitted ahead of time (tools/fabric.py) and laid where the loom
-   will knit it, on the page's lattice, its lowest row the last whole one
-   the hero holds and a cell on the wale under the middle of the
-   name; as soft as the picture is while that comes, so the band is in
-   the picture that comes into focus and is not added to it after. Where
-   the meadow never comes it stands sharp, with the still. It is as wide
-   as the picture and as far again past either side as the picture's own
-   stand-ins reach, so its blur has no edge in sight; the band itself lies
-   in a strip inside it, begun a whole number of its repeats to the left
-   of the middle wale. The head's script lets it in once it has come, and
-   the loom's canvas covers it. */
-.yoke { display: none; }
-
-@supports (width: round(down, 1px, 1px)) {
-    .yoke {
-        --bleed: round(8vh, 1px);
-        display: block;
-        position: absolute;
-        z-index: 1;
-        left: calc(-1 * var(--bleed));
-        right: calc(-1 * var(--bleed));
-        top: calc(round(down, 100% - var(--kh) * 0.38, var(--kh)) - var(--kh) * 20);
-        height: calc(var(--kh) * 20);
-        overflow: hidden;
-        opacity: 0;
-        filter: blur(var(--soft));
-        transition: opacity 0.5s ease, filter 1.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .yoke::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: calc(round(down, 50% - var(--bleed), var(--kw)) + var(--bleed) - var(--kw) * 580);
-        width: calc(var(--kw) * 1152);
-        background:
-            var(--teeth) 0 0 / calc(var(--kw) * 8) calc(var(--kh) * 5) repeat-x,
-            var(--yoke) 0 100% / calc(var(--kw) * 18) calc(var(--kh) * 16) repeat-x;
-    }
-
-    html.yoked .yoke,
-    html:not(.js) .yoke {
-        opacity: 1;
-    }
-
-    html.still .yoke,
-    html:not(.js) .yoke {
-        filter: none;
-    }
-
-    .scene:has(#sky.drawn) .yoke {
-        visibility: hidden;
-        transition: visibility 0s 1.4s;
-    }
 }
 
 .under.on { opacity: 1; }
@@ -786,8 +698,16 @@ p:last-child { margin-bottom: 0; }
    ground turn out not to come. Each stratum is a screen deep, more or
    less, its words in the middle of it; the layer under them all is
    knitted, and lies where the lattice puts it. */
+html.deep { --fade: calc(var(--kh) * 7); background: #0c1022; }
+
+/* the picture is rooted in it: only its last few rows are let go of, into
+   the green the turf is knitted over */
+html.deep .letterhead { background: linear-gradient(transparent 80%, #3f4a27 96%); }
+html.deep[data-look="dusk"] .letterhead { background: linear-gradient(transparent 80%, #2c2521 96%); }
+
 html.deep main {
     position: relative;
+    z-index: 2;
     isolation: isolate;
     max-width: none;
     padding: 0;
@@ -805,7 +725,7 @@ html.deep main {
 }
 
 /* until the first of it is knitted the words lie on plain earth */
-html.deep:not(.dug) main { background: linear-gradient(transparent, #2f1e14 60px, #2f1e14 18%, #4a2a1c 30%, #2a0f0c 50%, #161a28 70%, #10142a calc(100% - 60px), transparent); }
+html.deep:not(.dug) main { background: linear-gradient(#2f1e14, #2f1e14 18%, #4a2a1c 30%, #2a0f0c 50%, #161a28 70%, #10142a); }
 
 html.deep section { margin: 0; }
 
@@ -825,7 +745,8 @@ html.deep .stratum.now { min-height: max(700px, 108svh); }
 html.deep .stratum.memory { min-height: max(640px, 100svh); }
 html.deep .stratum.cave { min-height: max(760px, 118svh); padding-bottom: 12svh; }
 html.deep .stratum.rock { min-height: 0; padding-top: clamp(90px, 14svh, 150px); padding-bottom: clamp(70px, 10svh, 120px); }
-html.deep .stratum.sky { min-height: max(520px, 82svh); }
+/* the night has the first of the morning under it, and the mountain */
+html.deep .stratum.sky { min-height: max(640px, 104svh); padding-bottom: clamp(130px, 22svh, 210px); }
 
 html.deep .words {
     width: fit-content;
@@ -889,11 +810,14 @@ html.deep .certs li { font-size: 17px; }
     html.deep .entry p { max-width: 15em; margin-left: auto; margin-right: auto; }
 }
 
-/* its strips, each a canvas scaled to the stitch */
+/* its strips, each a canvas scaled to the stitch. They begin in the hero's
+   foot, whose grass is rooted in them, so they lie on the page itself, over
+   the picture and under the words */
 .ground {
     position: absolute;
     inset: 0;
-    z-index: 0;
+    z-index: 1;
+    overflow: hidden;
     pointer-events: none;
 }
 
@@ -915,7 +839,7 @@ html.deep .certs li { font-size: 17px; }
     left: 0;
     top: 0;
     z-index: 1;
-    overflow: visible;
+    overflow: hidden;
     pointer-events: none;
     fill: none;
     stroke-linecap: round;
@@ -923,22 +847,26 @@ html.deep .certs li { font-size: 17px; }
 
 .yarn .shade { stroke: rgba(12, 5, 4, 0.5); }
 .yarn .body { fill: #e9dcc5; }
+/* over the meadow it is the name's own white yet */
+.yarn .body .high { fill: #f6f3ec; }
 .yarn .lit { stroke: rgba(255, 254, 248, 0.75); }
 .yarn .ply { stroke: rgba(112, 78, 54, 0.42); }
 .yarn .ridge { stroke: rgba(12, 5, 4, 0.26); }
 .yarn > g:not(.needle) > path { visibility: hidden; }
 .yarn > g:not(.needle) > path.on { visibility: visible; }
-.yarn .loose { stroke: #f1e6d2; }
-.yarn .loose.dark { stroke: rgba(12, 5, 4, 0.42); }
-.yarn .loose.twist { stroke: rgba(112, 78, 54, 0.3); stroke-linecap: butt; }
 .yarn .pits { stroke: rgba(12, 5, 4, 0.5); stroke-width: 3; }
 .yarn .cast { fill: rgba(12, 5, 4, 0.5); }
 .yarn .gleam { stroke: rgba(255, 255, 255, 0.72); stroke-width: 0.9; }
 .yarn .glint { stroke: #fff; stroke-width: 2; }
 .yarn .hole { fill: #2b1c17; }
-.yarn .in { stroke: #f1e6d2; stroke-width: 2; }
+.yarn .in { stroke: #f1e6d2; stroke-width: 2.5; }
+.yarn .in.dark { stroke: rgba(12, 5, 4, 0.5); stroke-width: 3.8; }
 .yarn .over.dark { stroke: rgba(12, 5, 4, 0.34); stroke-width: 2.6; }
 .yarn .over.light { stroke: rgba(255, 236, 208, 0.16); stroke-width: 2; }
+
+/* it is drawn on out of the last letter of the name, so it waits for that */
+.yarn { opacity: 0; transition: opacity 0.5s ease; }
+.yarn.begun { opacity: 1; }
 
 html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 
@@ -969,50 +897,6 @@ html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 .gone p { margin: 0; }
 
 .gone a { color: var(--accent); }
-
-/* the page's last rows, where cloth.js knits a sweater's band into the
-   paper, its lower stripe two rows from the foot as the hero's is, and
-   its upper one as far below the last words as the hero's lower one is
-   above the first; until it is knitted, and where it cannot be, they
-   are the paper */
-.hem {
-    position: relative;
-    height: calc(var(--kh) * 20);
-    margin-top: calc(var(--gap) - var(--kh) * 3);
-    overflow: hidden;
-    pointer-events: none;
-}
-
-/* the same band knitted ahead of time, as at the hero's foot, for a page
-   whose loom has yet to come or never will; cloth.js says how far down
-   the hem the lattice puts it */
-@supports (width: round(down, 1px, 1px)) {
-    .hem::before {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        top: var(--down, calc(var(--kh) * 3.5));
-        height: calc(var(--kh) * 16);
-        left: calc(round(down, 50%, var(--kw)) - var(--kw) * 580);
-        width: calc(var(--kw) * 1152);
-        background: var(--yoke) 0 0 / calc(var(--kw) * 18) calc(var(--kh) * 16) repeat-x;
-    }
-
-    .hem.made::before { display: none; }
-}
-
-html.deep .hem { margin-top: calc(var(--kh) * -2); }
-
-.hem canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: -1;
-    display: block;
-    visibility: hidden;
-}
-
-.hem.made canvas { visibility: visible; }
 
 @media (pointer: coarse) {
     .looks { gap: 16px; }
@@ -1048,7 +932,7 @@ html.deep .hem { margin-top: calc(var(--kh) * -2); }
     body:has(.letterhead)::before { display: none; }
     main { max-width: none; padding: 0; }
     html { background: #fff; }
-    .skip, .scene, .looks, .places, .load, .thread, .cloth, .ground, .yarn, .hem { display: none !important; }
+    .skip, .scene, .looks, .places, .load, .thread, .cloth, .ground, .yarn { display: none !important; }
     body::after { display: none !important; }
     html.deep .words { -webkit-mask: none !important; mask: none !important; }
     [data-sew].sewn { -webkit-text-fill-color: currentColor; }

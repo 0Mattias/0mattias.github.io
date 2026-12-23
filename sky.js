@@ -195,8 +195,8 @@ function setLook(name, instant) {
   root.classList.toggle('turning', dur > 0);
   /* and once the page's colours have come to rest the picture is drawn
      once more where it is not being drawn anyway (out of sight, or held
-     still part way through the turn), so the band and the cloth under it
-     are never left in a yarn the page has since moved on from */
+     still part way through the turn), so the cloth under it
+     is never left in a yarn the page has since moved on from */
   if (dur > 0) turning = setTimeout(function () {
     root.classList.remove('turning');
     if (gl && view && !lost && !failed && !away && !animating()) draw(performance.now());
@@ -1811,19 +1811,6 @@ function paper(style, w) {
   return tone(style, '--paper') || [0, 1, 2].map(function (i) { return PAPER.day[i] * w.d + PAPER.dusk[i] * w.u + PAPER.night[i] * w.n; });
 }
 
-/* and the picture ends in a sweater's yoke, in the page's two yarns, a
-   cell, or in winter a snowflake, standing under the middle of the name, and the
-   band at the very foot of the picture, its ground running on into the
-   page's paper */
-var YARNS = { a: [0.184, 0.322, 0.533], b: [0.788, 0.541, 0.173] };
-function sweater(style, bx) {
-  return {
-    yarns: [tone(style, '--yarn-a') || YARNS.a, tone(style, '--yarn-b') || YARNS.b],
-    winter: root.getAttribute('data-band') === 'winter',
-    mid: bx.x + bx.w / 2
-  };
-}
-
 /* While a new size is built the picture on screen holds its last frame,
    and the canvas, which follows its box at once, may by then have
    another shape. That frame is then cropped to the new shape about its
@@ -1869,12 +1856,14 @@ function weave(bx, crop, t, still, w) {
     canvas.width = st[0];
     canvas.height = st[1];
   }
-  var style = null;
+  /* the meadow is rooted in the ground under it (ground.js), which is
+     knitted over its foot: the picture runs on to the canvas's edge there,
+     and gives way to the paper only where there is no ground */
+  var style = null, deep = root.classList.contains('deep');
   try { style = getComputedStyle(root); } catch (err) {}
   var drawn = loom.draw({
     cssW: bx.w, cssH: bx.h, x: bx.x, y: bx.y, time: t, still: still, lite: lite && !slow,
-    look: [w.d, w.u, w.n], tile: TILE, ground: paper(style, w), sides: 'b', fade: Knit.length ? Knit.length('--fade') : 0,
-    sweater: sweater(style, bx)
+    look: [w.d, w.u, w.n], tile: TILE, ground: deep ? null : paper(style, w), sides: 'b', fade: deep || !Knit.length ? 0 : Knit.length('--fade')
   });
   /* it always can once it is ready; should it not, the picture is
      shown plain rather than not at all */
