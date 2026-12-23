@@ -215,8 +215,11 @@ function colour(v) {
 }
 
 /* the paper the words lie on, as the page shows it now (a turn of the
-   looks included) */
-function paper() {
+   looks included), or what the stylesheet says is under them instead
+   (--sew-ground) */
+function paper(el) {
+  var own = el && colour(getComputedStyle(el).getPropertyValue('--sew-ground'));
+  if (own) return own;
   return colour(getComputedStyle(root).getPropertyValue('--paper')) || [0.965, 0.953, 0.925, 1];
 }
 
@@ -388,7 +391,7 @@ function underliner(host, el) {
 /* What a piece sews, strand by strand, each with its runs in viewport
    CSS px less the element's own rise (tx, ty), its size, the element its
    colours are read from, and the box it reaches. */
-var STITCH = 0.26;
+var STITCH = 0.26, LONGEST = 12;
 
 function strands(el, tx, ty) {
   var set = lines(el), out = [], by = {};
@@ -436,7 +439,7 @@ function strands(el, tx, ty) {
       if (seg) {
         seg.line[0] = Math.min(seg.line[0], l.left - tx);
         seg.line[2] = Math.max(seg.line[2], l.end - tx);
-      } else us.runs.unshift({ line: [l.left - tx, y, l.end - tx], width: wide, dash: [STITCH * l.size, STITCH * l.size], size: l.size });
+      } else us.runs.unshift({ line: [l.left - tx, y, l.end - tx], width: wide, dash: [Math.min(STITCH * l.size, LONGEST), Math.min(STITCH * l.size, LONGEST)], size: l.size });
       us.runs.push({ text: l.text, x: l.left - tx, base: l.base - ty, font: l.font, size: l.size, spacing: l.spacing, clear: 0.9 });
       reach(us, l.left - tx, y - wide, l.end - tx, y + wide);
     }
@@ -593,7 +596,7 @@ function place(p) {
 /* each strand's colours, read again before every sewing, so that a turn
    of the looks or a pointer over a link is followed as it goes */
 function dye(p) {
-  var under = paper();
+  var under = paper(p.el);
   p.strands.forEach(function (s) {
     var cs = getComputedStyle(s.host), own = colour(cs.getPropertyValue('--sew-thread')), rim = colour(cs.getPropertyValue('--sew-edge'));
     var c;
@@ -611,7 +614,7 @@ function dye(p) {
    laid into its own corner of the piece's canvas */
 function sew(p, now, look) {
   dye(p);
-  var under = paper();
+  var under = paper(p.el);
   var mw = 1, mh = 1;
   p.strands.forEach(function (s) {
     mw = Math.max(mw, s.w);

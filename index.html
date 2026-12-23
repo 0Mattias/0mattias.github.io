@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pFjvtxZOX/pyq+djbazSphzsBsYjBqQRIvQ2OPwZcfI='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Z+kKqVvuNIoyOQy2QL6oT0X+z0wYQ/s6eRCWVAzP4dE='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -46,7 +46,7 @@
             look = hr >= 7 && hr < 17 ? 'day' : 'dusk';
         }
         d.setAttribute('data-look', look);
-        d.className += ' js';
+        d.className += ' js deep';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', sky[look]);
         /* the meadow's script never came: its still stands sharp, as it does without WebGL;
            the cloth's never came: the paper laid ahead of time is the cloth */
@@ -55,6 +55,8 @@
             if (/\/sky\.js/.test(src)) d.classList.add('still');
             if (/\/cloth\.js/.test(src)) d.classList.add('clothed');
             if (/\/sew\.js/.test(src)) d.classList.add('worded');
+            /* nor the ground's: the words stand on the paper, as they do with no script */
+            if (/\/(ground|knit)\.js/.test(src)) d.classList.remove('deep');
         }, true);
         /* the sweater's band the picture ends in is let in once both its
            pieces have come, so it is never laid half made */
@@ -80,10 +82,11 @@
         }
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261223a">
+    <link rel="stylesheet" href="style.css?v=20261223c">
     <script src="knit.js?v=20261210a" defer></script>
-    <script src="sew.js?v=20261210a" defer></script>
-    <script src="cloth.js?v=20261223a" defer></script>
+    <script src="sew.js?v=20261223c" defer></script>
+    <script src="cloth.js?v=20261223c" defer></script>
+    <script src="ground.js?v=20261223c" defer></script>
     <script src="sky.js?v=20261210a" defer></script>
 
     <script type="application/ld+json">
@@ -129,43 +132,40 @@
     <main id="main">
 
         <section id="now">
-            <h2 data-sew="still">now</h2>
-
-            <div class="entry">
-                <i class="motif anaphase" aria-hidden="true"></i>
-                <div data-sew="still">
-                    <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
-                    <p><span class="whole">Open-source</span> AI research group.</p>
+            <div class="stratum now">
+                <div class="words">
+                    <h2 data-sew="still">now</h2>
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
+                        <p><span class="whole">Open-source</span> AI research group.</p>
+                    </div>
                 </div>
             </div>
 
-            <div class="entry">
-                <i class="motif memory" aria-hidden="true"></i>
-                <div data-sew="still">
-                    <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
-                    <p><span class="whole">Open-source</span> coding agent memory.</p>
+            <div class="stratum memory">
+                <div class="words">
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
+                        <p><span class="whole">Open-source</span> coding agent memory.</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="previously">
-            <h2 data-sew="still">previously</h2>
-
-            <div class="entry">
-                <i class="motif pickaxe" aria-hidden="true"></i>
-                <div data-sew="still">
+        <section id="previously" class="stratum cave">
+            <div class="words">
+                <h2 data-sew="still">previously</h2>
+                <div class="entry" data-sew="still">
                     <h3><a href="https://github.com/cabaletta/baritone/pull/5117" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
                     <p>Ported its native nether pathfinder to Java.</p>
                 </div>
             </div>
         </section>
 
-        <section id="certs">
-            <h2 data-sew="still">certs</h2>
-
-            <div class="entry tall">
-                <i class="motif rosette" aria-hidden="true"></i>
-                <div>
+        <section id="certs" class="stratum rock">
+            <div class="words">
+                <h2 data-sew="still">certs</h2>
+                <div class="certs">
                     <div data-sew="still">
                         <h3>Anthropic</h3>
                         <ul>
@@ -188,15 +188,13 @@
             </div>
         </section>
 
-        <section id="contact">
-            <h2 data-sew="still">contact</h2>
-
-            <div class="entry">
-                <i class="motif letter" aria-hidden="true"></i>
-                <div data-sew="still">
+        <section id="contact" class="stratum sky">
+            <div class="words">
+                <h2 data-sew="still">contact</h2>
+                <div class="entry" data-sew="still">
                     <h3><a href="mailto:rask@duck.com">rask@duck.com</a></h3>
-                    <p><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
                 </div>
+                <p class="small" data-sew="still"><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
             </div>
         </section>
 

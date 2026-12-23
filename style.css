@@ -58,8 +58,6 @@
     --was: var(--cloth-dusk);
     --yoke: url(stills/yoke-day.webp?v=20261127a);
     --teeth: url(stills/teeth-day.webp?v=20261127a);
-    --motifs-day: url(stills/motifs-day.webp?v=20261223a);
-    --motifs-dusk: url(stills/motifs-dusk.webp?v=20261223a);
     transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky, --yarn-a, --yarn-b;
     transition-duration: var(--turn, 0s);
     transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
@@ -164,7 +162,7 @@ html.js.clothed:not(:has(.letterhead)) body::after {
    the user's own Canvas behind it */
 @media (forced-colors: active) {
     html { background-image: none; }
-    .cloth, .motif, .hem::before, .hem canvas { display: none; }
+    .cloth, .hem::before, .hem canvas { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -543,7 +541,7 @@ html.js:not(.worded) .load { animation-play-state: paused; }
 }
 
 .letterhead .name {
-    font: 400 clamp(38px, 6.4vw, 72px)/1.08 var(--serif);
+    font: 400 clamp(46px, 7vw, 100px)/1.08 var(--serif);
     letter-spacing: -0.012em;
     text-shadow: 0 2px 22px rgba(20, 30, 60, 0.34);
     --sew-thread: rgb(246, 243, 236);
@@ -735,7 +733,7 @@ section:last-child { margin-bottom: 0; }
 
 h2 {
     font: italic 400 21px/1.4 var(--serif);
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     color: var(--label);
 }
 
@@ -748,99 +746,180 @@ p:last-child { margin-bottom: 0; }
     color: var(--quiet);
 }
 
-/* An entry is a picture knitted into the page and the words beside it */
-.entry {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: clamp(18px, 3vw, 32px);
-    align-items: center;
-    margin-bottom: 30px;
-}
-
-.entry:last-child { margin-bottom: 0; }
-
-.entry.tall { align-items: start; }
-
-.entry h3 { font: 400 25px/1.25 var(--serif); }
-
 /* a title is a link like any other on the page, and says so: where no
    pointer hovers (a phone) its colour alone never could */
-.entry h3 a { text-underline-offset: 4px; }
+.stratum h3 { font: 400 25px/1.25 var(--serif); }
 
-.entry p { margin: 6px 0 0; }
+.stratum h3 a { text-underline-offset: 0.14em; }
 
-.entry ul { list-style: none; margin-top: 6px; }
+.stratum p { margin: 6px 0 0; }
 
-.entry li { line-height: 1.4; }
+.stratum.memory { margin-top: 30px; }
 
-.entry li + li { margin-top: 8px; }
+.stratum ul { list-style: none; margin-top: 6px; }
 
-.entry [data-sew] + [data-sew] { margin-top: 24px; }
+.stratum li { line-height: 1.4; }
 
-/* The pictures: 13 stitches by 13 rows, with a row clear above and below
-   for the stitches that reach into them, knitted ahead of time in each
-   look's yarns (tools/motifs.py) and clear but for their own stitches.
-   cloth.js moves each by half a stitch at most, onto the page's lattice,
-   so its stitches lie on the cloth's. Dusk's lies over day's and fades in
-   and out over a turn; the look not on show is not asked for until the
-   hero has all it needs. */
-.motif {
+.stratum li + li { margin-top: 8px; }
+
+.certs > div + div { margin-top: 24px; }
+
+/* The ground (ground.js). What follows is for a page that has it, or is
+   about to: html is deep from the head's script on, so the words are laid
+   out in their hollows from the first, and is so no more should the
+   ground turn out not to come. Each stratum is a screen deep, more or
+   less, its words in the middle of it; the layer under them all is
+   knitted, and lies where the lattice puts it. */
+html.deep main {
     position: relative;
-    display: block;
-    width: calc(var(--kw) * 13);
-    height: calc(var(--kh) * 15);
-    margin: calc(var(--kh) * -1) 0;
+    isolation: isolate;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+    --ink: #f5ead8;
+    --quiet: #dccdb8;
+    --underline: rgba(245, 234, 216, 0.45);
+    --accent: #ffbf73;
+    --label: #ecb878;
+    --sew-ground: #2a1712;
+    --sew-edge: #160b09;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* until the first of it is knitted the words lie on plain earth */
+html.deep:not(.dug) main { background: linear-gradient(transparent, #2f1e14 60px, #2f1e14 18%, #4a2a1c 30%, #2a0f0c 50%, #161a28 70%, #10142a calc(100% - 60px), transparent); }
+
+html.deep section { margin: 0; }
+
+html.deep .stratum {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    min-height: 100vh;
+    min-height: max(620px, 100svh);
+    padding: 0 24px;
+    text-align: center;
+}
+
+html.deep .stratum.now { min-height: max(700px, 108svh); }
+html.deep .stratum.memory { min-height: max(640px, 100svh); }
+html.deep .stratum.cave { min-height: max(760px, 118svh); padding-bottom: 12svh; }
+html.deep .stratum.rock { min-height: 0; padding-top: clamp(90px, 14svh, 150px); padding-bottom: clamp(70px, 10svh, 120px); }
+html.deep .stratum.sky { min-height: max(520px, 82svh); }
+
+html.deep .words {
+    width: fit-content;
+    max-width: 100%;
+    text-shadow: 0 1px 3px rgba(12, 5, 4, 0.7);
+}
+
+html.deep h2 {
+    font-size: clamp(21px, 1.9vw, 27px);
+    margin-bottom: 6px;
+}
+
+html.deep .entry h3 {
+    font-size: clamp(44px, 6vw, 86px);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+}
+
+html.deep .entry h3 a {
+    text-decoration-thickness: clamp(1.5px, 0.16vw, 2.5px);
+    text-underline-offset: 0.13em;
+}
+
+html.deep .entry p {
+    margin-top: 14px;
+    font-size: clamp(18px, 1.65vw, 23px);
+    line-height: 1.45;
+}
+
+html.deep .small {
+    margin-top: 44px;
+    font-size: clamp(18px, 1.5vw, 21px);
+}
+
+html.deep .certs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, auto));
+    column-gap: clamp(40px, 5.5vw, 88px);
+    margin-top: 18px;
+}
+
+html.deep .certs > div { margin: 0; max-width: 19em; }
+
+html.deep .certs h3 { font-size: clamp(25px, 2.2vw, 32px); }
+
+html.deep .certs ul { margin-top: 12px; }
+
+html.deep .certs li { font-size: 17px; }
+
+@media (max-width: 900px) {
+    html.deep .certs { grid-template-columns: minmax(0, 1fr); row-gap: 38px; justify-items: center; }
+}
+
+@media (max-width: 700px) {
+    /* the cell stands on end, its poles over and under the words */
+    html.deep .stratum.now { min-height: max(760px, 125svh); }
+    html.deep .entry h3 { font-size: clamp(34px, 11vw, 56px); }
+    html.deep .entry p { max-width: 15em; margin-left: auto; margin-right: auto; }
+}
+
+/* its strips, each a canvas scaled to the stitch */
+.ground {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     pointer-events: none;
 }
 
-.motif::before,
-.motif::after {
-    content: '';
+.ground div { position: absolute; left: 0; }
+
+.ground > canvas { position: absolute; display: block; }
+
+.ground div canvas {
     position: absolute;
     inset: 0;
-    background: var(--motifs-day) 0 calc(var(--kh) * -15 * var(--nth)) / calc(var(--kw) * 13) calc(var(--kh) * 75) no-repeat;
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
-.motif::after {
-    background-image: var(--motifs-dusk);
-    opacity: 0;
-    transition: opacity var(--turn, 0s) cubic-bezier(0.45, 0, 0.55, 1);
+/* the thread that runs down through it, and the needle */
+.yarn {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke-linecap: round;
 }
 
-:root[data-look="dusk"] .motif::before {
-    opacity: 0;
-    transition: opacity 0s var(--turn, 0s);
-}
+.yarn .shade { stroke: rgba(12, 5, 4, 0.5); }
+.yarn .body { fill: #e9dcc5; }
+.yarn .lit { stroke: rgba(255, 254, 248, 0.75); }
+.yarn .ply { stroke: rgba(112, 78, 54, 0.42); }
+.yarn .ridge { stroke: rgba(12, 5, 4, 0.26); }
+.yarn g:not(.needle) > path { visibility: hidden; }
+.yarn g:not(.needle) > path.on { visibility: visible; }
+.yarn .tail { stroke: #efe4d0; }
+.yarn .cast { fill: rgba(12, 5, 4, 0.5); }
+.yarn .steel { fill: #b9bec9; stroke: #6c717d; stroke-width: 0.4; }
+.yarn .gleam { stroke: #fff; stroke-width: 0.8; }
+.yarn .hole { fill: #3b2d29; }
 
-:root[data-look="dusk"] .motif::after { opacity: 1; }
+html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 
-:root[data-look="dusk"]:not(.live):not(.still) .motif::before,
-:root:not([data-look="dusk"]):not(.live):not(.still) .motif::after {
-    background-image: none;
-}
-
-.motif.anaphase { --nth: 0; }
-.motif.memory { --nth: 1; }
-.motif.pickaxe { --nth: 2; }
-.motif.rosette { --nth: 3; }
-.motif.letter { --nth: 4; }
-
-/* with room beside them, the sections' names stand in a column of their
-   own, on the line of the first title. A title and the line under it, 65px
-   together, stand in the middle of their picture's 13 rows; the certs,
-   taller than theirs, begin where those do */
-@media (min-width: 820px) {
-    main {
-        max-width: 47em;
-        --lead: max(0px, (var(--kh) * 13 - 65px) / 2);
-    }
-    section {
-        display: grid;
-        grid-template-columns: 8.5em minmax(0, 1fr);
-    }
-    section > h2 { grid-row: 1 / span 9; margin: 0; padding-top: calc(var(--lead) + 1px); }
-    .entry.tall > div { padding-top: var(--lead); }
-    .entry { grid-column: 2; }
+@media (forced-colors: active) {
+    .ground, .yarn { display: none; }
+    html.deep main { background: Canvas; }
 }
 
 .gone {
@@ -896,6 +975,8 @@ p:last-child { margin-bottom: 0; }
     .hem.made::before { display: none; }
 }
 
+html.deep .hem { margin-top: calc(var(--kh) * -2); }
+
 .hem canvas {
     position: absolute;
     top: 0;
@@ -917,7 +998,7 @@ p:last-child { margin-bottom: 0; }
 @media (max-width: 540px) {
     body { font-size: 16px; }
     main { padding-left: 20px; padding-right: 20px; }
-    .entry h3 { font-size: 22px; }
+
     .letterhead { padding: 0 20px; }
 }
 
@@ -926,6 +1007,9 @@ p:last-child { margin-bottom: 0; }
 }
 
 @media print {
+    html.deep main { background: none; --ink: #211f19; --quiet: rgba(33, 31, 25, 0.72); --label: #211f19; }
+    html.deep .stratum { min-height: 0 !important; display: block; text-align: left; padding: 0 0 18px !important; }
+    html.deep .entry h3 { font-size: 22px; }
     :root, :root[data-look] {
         color-scheme: light;
         --paper: #fff;
@@ -938,7 +1022,7 @@ p:last-child { margin-bottom: 0; }
     body:has(.letterhead)::before { display: none; }
     main { max-width: none; padding: 0; }
     html { background: #fff; }
-    .skip, .scene, .looks, .places, .load, .thread, .cloth, .motif, .hem { display: none !important; }
+    .skip, .scene, .looks, .places, .load, .thread, .cloth, .ground, .yarn, .hem { display: none !important; }
     body::after { display: none !important; }
     [data-sew].sewn { -webkit-text-fill-color: currentColor; }
     [data-sew].sewn a { text-decoration-color: currentColor; }

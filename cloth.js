@@ -37,10 +37,8 @@
    page or the gauge or the screen changes, and on every frame of a turn
    while it is in sight. It lies under the veil, as the paper does.
 
-   The pictures beside the entries (.motif) are knitted ahead of time and
-   laid by the stylesheet; here each is only set down on the page's
-   lattice, by half a stitch at most each way, wherever layout has put
-   it, and the hem's stand-in band with them. That needs no loom. */
+   Until its band is knitted the hem shows one knitted ahead of time, and
+   for good where there is no loom; here it is only set on the lattice. */
 
 (function () {
 'use strict';
@@ -57,29 +55,8 @@ if (!Knit || !Knit.pass || !Knit.fit || !Knit.gauge) {
 
 /* ------------------------------------------------------- on the lattice */
 
-var motifs = Array.prototype.map.call(document.querySelectorAll('.motif'), function (el) {
-  return { el: el, x: 0, y: 0, to: null };
-});
-
-function near(v, step) {
-  return Math.round(v / step) * step - v;
-}
-
-/* read first and written after, so the page is laid out once */
 function settle() {
-  var g = Knit.gauge(), sx = window.pageXOffset || 0, sy = window.pageYOffset || 0;
-  var band = document.querySelector('.hem'), b = band && band.getBoundingClientRect();
-  motifs.forEach(function (m) {
-    var r = m.el.getBoundingClientRect();
-    m.to = r.width > 0 ? [near(r.left + sx - m.x, g.w), near(r.top + sy - m.y, g.h)] : [m.x, m.y];
-  });
-  motifs.forEach(function (m) {
-    if (Math.abs(m.to[0] - m.x) < 0.01 && Math.abs(m.to[1] - m.y) < 0.01) return;
-    m.x = m.to[0];
-    m.y = m.to[1];
-    m.el.style.left = m.x.toFixed(3) + 'px';
-    m.el.style.top = m.y.toFixed(3) + 'px';
-  });
+  var g = Knit.gauge(), band = document.querySelector('.hem'), b = band && band.getBoundingClientRect(), sy = window.pageYOffset || 0;
   /* the rows the loom gives the hem's band: sixteen, up from the last the
      hem holds whole */
   if (b && b.height > 0) {
