@@ -824,14 +824,20 @@ p:last-child { margin-bottom: 0; }
 .motif.letter { --nth: 4; }
 
 /* with room beside them, the sections' names stand in a column of their
-   own */
+   own, on the line of the first title. A title and the line under it, 65px
+   together, stand in the middle of their picture's 13 rows; the certs,
+   taller than theirs, begin where those do */
 @media (min-width: 820px) {
-    main { max-width: 47em; }
+    main {
+        max-width: 47em;
+        --lead: max(0px, (var(--kh) * 13 - 65px) / 2);
+    }
     section {
         display: grid;
         grid-template-columns: 8.5em minmax(0, 1fr);
     }
-    section > h2 { grid-row: 1 / span 9; margin: 0; }
+    section > h2 { grid-row: 1 / span 9; margin: 0; padding-top: calc(var(--lead) + 1px); }
+    .entry.tall > div { padding-top: var(--lead); }
     .entry { grid-column: 2; }
 }
 
