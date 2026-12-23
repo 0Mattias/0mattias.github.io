@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uzH8e713Qz+tCaUofn4espH0xq8yl705gwaIoVIBJxk='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pFjvtxZOX/pyq+djbazSphzsBsYjBqQRIvQ2OPwZcfI='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -61,7 +61,7 @@
         var n = 0, band = function () { if (++n === 2) d.classList.add('yoked'); };
         ['yoke', 'teeth'].forEach(function (name) {
             var im = new Image();
-            im.src = '/stills/' + name + '-' + look + '.webp?v=20261127a';
+            im.src = 'stills/' + name + '-' + look + '.webp?v=20261127a';
             if (im.decode) im.decode().then(band, band);
             else im.onload = im.onerror = band;
         });
@@ -74,17 +74,17 @@
         if (a <= 4) {
             var still = new Image(), on = function () { d.classList.add('pic'); };
             still.fetchPriority = 'high';
-            still.src = '/stills/' + look + '-' + (tall ? 'tall' : 'wide') + '.webp';
+            still.src = 'stills/' + look + '-' + (tall ? 'tall' : 'wide') + '.webp';
             if (still.decode) still.decode().then(on, function () {});
             else still.onload = on;
         }
     })();
     </script>
-    <link rel="stylesheet" href="/style.css?v=20261210b">
-    <script src="/knit.js?v=20261210a" defer></script>
-    <script src="/sew.js?v=20261210a" defer></script>
-    <script src="/cloth.js?v=20261210a" defer></script>
-    <script src="/sky.js?v=20261210a" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261223a">
+    <script src="knit.js?v=20261210a" defer></script>
+    <script src="sew.js?v=20261210a" defer></script>
+    <script src="cloth.js?v=20261223a" defer></script>
+    <script src="sky.js?v=20261210a" defer></script>
 
     <script type="application/ld+json">
     {
@@ -131,39 +131,73 @@
         <section id="now">
             <h2 data-sew="still">now</h2>
 
-            <div class="entry" data-sew="still">
-                <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
-                <p><span class="whole">Open-source</span> AI research group.</p>
+            <div class="entry">
+                <i class="motif anaphase" aria-hidden="true"></i>
+                <div data-sew="still">
+                    <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
+                    <p><span class="whole">Open-source</span> AI research group.</p>
+                </div>
             </div>
 
-            <div class="entry" data-sew="still">
-                <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
-                <p><span class="whole">Open-source</span> coding agent memory.</p>
+            <div class="entry">
+                <i class="motif memory" aria-hidden="true"></i>
+                <div data-sew="still">
+                    <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
+                    <p><span class="whole">Open-source</span> coding agent memory.</p>
+                </div>
             </div>
         </section>
 
         <section id="previously">
             <h2 data-sew="still">previously</h2>
 
-            <div class="entry" data-sew="still">
-                <h3><a href="https://github.com/cabaletta/baritone/pull/5117" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
-                <p>Ported its native nether pathfinder to Java.</p>
+            <div class="entry">
+                <i class="motif pickaxe" aria-hidden="true"></i>
+                <div data-sew="still">
+                    <h3><a href="https://github.com/cabaletta/baritone/pull/5117" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
+                    <p>Ported its native nether pathfinder to Java.</p>
+                </div>
             </div>
         </section>
 
         <section id="certs">
             <h2 data-sew="still">certs</h2>
 
-            <p data-sew="still">Anthropic <a href="https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be" target="_blank" rel="noopener noreferrer">Claude Certified Architect, Professional (<span class="whole">CCAR-P</span>)</a>, Cyber Verification Program, and <a href="https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url" target="_blank" rel="noopener noreferrer">Claude Partner Badge: Claude Code</a>; Cisco <a href="https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url" target="_blank" rel="noopener noreferrer">CCNA</a>; CCST in <a href="https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url" target="_blank" rel="noopener noreferrer">Cybersecurity</a>, <a href="https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url" target="_blank" rel="noopener noreferrer">Networking</a>, and <a href="https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url" target="_blank" rel="noopener noreferrer">IT Support</a>; <a href="https://www.credly.com/badges/fe2b7793-e2ba-421e-8332-de1af03226bd/public_url" target="_blank" rel="noopener noreferrer">Network Security Support Technician</a>.</p>
-
+            <div class="entry tall">
+                <i class="motif rosette" aria-hidden="true"></i>
+                <div>
+                    <div data-sew="still">
+                        <h3>Anthropic</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be" target="_blank" rel="noopener noreferrer">Claude Certified Architect, Professional (<span class="whole">CCAR-P</span>)</a></li>
+                            <li>Cyber Verification Program</li>
+                            <li><a href="https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url" target="_blank" rel="noopener noreferrer">Claude Partner Badge: Claude Code</a></li>
+                        </ul>
+                    </div>
+                    <div data-sew="still">
+                        <h3>Cisco</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url" target="_blank" rel="noopener noreferrer">CCNA</a></li>
+                            <li>CCST in <a href="https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url" target="_blank" rel="noopener noreferrer">Cybersecurity</a>, <a href="https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url" target="_blank" rel="noopener noreferrer">Networking</a>, and <a href="https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url" target="_blank" rel="noopener noreferrer">IT Support</a></li>
+                        </ul>
+                    </div>
+                    <div data-sew="still">
+                        <h3><a href="https://www.credly.com/badges/fe2b7793-e2ba-421e-8332-de1af03226bd/public_url" target="_blank" rel="noopener noreferrer">Network Security Support Technician</a></h3>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <section id="contact">
             <h2 data-sew="still">contact</h2>
 
-            <p class="mail-big" data-sew="still"><a href="mailto:rask@duck.com">rask@duck.com</a></p>
-
-            <p class="small" data-sew="still"><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
+            <div class="entry">
+                <i class="motif letter" aria-hidden="true"></i>
+                <div data-sew="still">
+                    <h3><a href="mailto:rask@duck.com">rask@duck.com</a></h3>
+                    <p><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
+                </div>
+            </div>
         </section>
 
     </main>

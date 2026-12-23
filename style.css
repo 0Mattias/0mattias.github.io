@@ -3,6 +3,7 @@
 @property --quiet { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.72); }
 @property --underline { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.35); }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #9a4a12; }
+@property --label { syntax: '<color>'; inherits: true; initial-value: #a3262c; }
 @property --wash { syntax: '<color>'; inherits: true; initial-value: #e7d8c9; }
 @property --sky { syntax: '<color>'; inherits: true; initial-value: #6282b6; }
 @property --sew-under { syntax: '<color>'; inherits: true; initial-value: transparent; }
@@ -17,6 +18,8 @@
     --quiet: rgba(33, 31, 25, 0.72);
     --underline: rgba(33, 31, 25, 0.35);
     --accent: #9a4a12;
+    /* the sections' names, sewn in the sweater's red */
+    --label: #a3262c;
     --wash: #e7d8c9;
     --sky: #6282b6;
     /* the yarns of the sweater the picture ends in: snowflakes and
@@ -43,19 +46,21 @@
     --glimpse-dusk-wide: url(data:image/webp;base64,UklGRqIFAABXRUJQVlA4TJYFAAAvO4ADAA0oaNvI0e0RPX/Cr8MQ0f8JqMrckhExEREgpeTJH0Cuu3sbsI0kqdEUFuYV+QeIdTUIE15kwSiSJEW5vP61nYQVcMwPJrat3Tjeb672RU371l2S+Y/EDDRJ6H9O/CrVqPXfk9Lc4b8adYZ8F9/p2as6fXX+gVCrNrWaQ9d0EoPS6R287o+OjaAAOu6gzgCBIIs7eRMJSbplGf7phrnNf3Ir5guUJNtWbStzrrXPvv+6/I+7Q8mhkfSKKjV3d3guV/dea3aDYiNJjiTJPaqu5zh5JtEL9qfuK7A76KkM2ZEkKZIVkbWsw8mKYr6vpwDzez2dER//9WEUaiB2HEOFC+xNrxWn5dpWPKtteKUu8M/0oexkXyz+P+w2MaZc1KKlGkCvb4gAKQAAZIE+ipeFmEIkpDxRZvFiz3H4cFzHLy92ePsiE5VlnG/WpgjEtOtY5nFLOk7xZfw9z/f1vr5NFG7iBa7wDO/wafLYo99+4hf1EvhoiUUkigMo7l5ShQBClCN+oE8ojBcIwLDqkQgpz8dx+JkM5RSP+pF9qT6h1bflvNW+Ii9ViRVbX2mIXf/xpeojfRG+a396mnG6PIrhlvxyu4EftoEJO/TfdN3FoqyqAAAqw2n4W96KjyLUlIiyWhQYl4X+Yu7xaWjxLr4CT5hxcTRRrGZwsu9oqJGXrW8Ru6aEjrXRXuhELB8AVmX9EfbjuAmhQXnlP+pvSvzoOc3+h/+Ao5B78b6m/XSlLHLHIwBIdclSzRT3SRgCwZM1fRT/UCbjcMBfcv6zuXkPh82l21QX35adU4H0lVNmVO7r7tgOkqtlib6cwESuQHGxeG3P7F+P//S3B3/P3BNNpl+/3/z4FP8/LUpH4uB/OQ4TOUmvHoBCj+aGECBZIa6Qrw9/Jmcm3NABCpNDMx28Ubm4c3aonEY1QrMhamJl2DLFaoyGBrewurN69Mp+djyqDQBy3v748v8hXrenzmU9NqGWHNQpdGIVBYoE1MCEQDEkQIifpAUKKAMI6KEhGnaw11EHItvr7h53DCNHrKOflji7pm5b9xGjdjksRiOW7WIoTb3n63z5FWQKuD6OL/JduDs3gjPNZfmzPTng3NO0GWf9D1hYaa5D/1iovU+yMlELIpIgzwS06aCodvbedfD/KQuNjM1kj73/z9anHX+ULr0/uBKxsW8+sNtws9waGXH5xy/f8jELkGjlpE/yMzrbeaRQenakLGiNeBU0S1FN4Vg+rfYU/keVprUhx5KViFYgUVQVTVTJKEcqSAegpsrYWV37NTti+qJdQ2Nka/+K35RTMdRUIiR2C8aQBUogAkBZYDFytC278wSJp6H2iLqxG9WKplm1xY0mWshiVEkVAATpAATZySKl+mJhnlST2Iq5uvgdbsow8UU0qAQpJtYtT6hsgVKqt2mFvhqVVmuMrQbVViXnenJ7tRN/TKftbXElEbM1EmzsVoMQhwFOjFpGjBpBhUlBTR0CurYdf9XXKc9hAecUbA9JXTQQVLAtoqNSQ7QdCwi1C2ODaw9oiRdvxareRlO75La/iRFUZ+dRqW2o8S4DDlS7Vn+euaBF1S0Ep0jwKiSB6+w0R1AuKJhqwIq5BcYOg7bsjU60tfpqWxo9vTsQEe1tTECBWKrtT3F23k2qFiWf1XtxamIjEbcYvKhqEBoAoMjGqKqiiFOBURBm1AMAYEKRFRglE91cVXVrpQNKQZ7E7nTYD6GuWjUNNaXBrGRrCURBZc1bRH+oEaCjqgo3KAlEDSjYGGJAqwoQQGkxUIQKaGFMcAqKCFQLsRYiZYEQIYBB2yHUrKEiVGggFSomWhTmy3yJRGN/ipc6yQEhBQcUIQBgAhAwEjSkUgAobCE4SFC4VECVkgJQGAACAJHRAJBLTDWYcAeaMkDXBA==);
     --glimpse-dusk-tall: url(data:image/webp;base64,UklGRsICAABXRUJQVlA4TLUCAAAvDcAEAP/mqJEkR8rs9ed/h+H44zkia7powI4k21Uze54HeRuF8g9Kv3i4d+BGku1amT336+99Ey3zD4kIwNPce2b+4/f32kiCIMAAQoBIIcBAAIGgAAogIpAiQCAYAKEgQRAQZGAAwsGAAogoiUpAMQA1CwlKE0dVSGDC+0462okecjJOO8vTgW2oaeByML5/CBNpw1B6+HM92t7+0EErnaXvLer7e69uZ+vTWd2uVBXaBolBKSC6CRVA0A8FBNHVHXRJxEgHKAG27qHRBjYEIkACFYEIIjBgQG4IgYqKQCAiEIiAABRICgWUBSgWBASmZFjOgwJii4EtxOfnYFyCIBlq/HfepnP89t5fGFSCHhHXPM3LoKGQouGwZCgWQGOGDEp01dIP3NxjUlWpERaKkg5GEYBGN5iahaJg0OEMC1pOpkTdsPdFxba00na0oa7LAbyWg3e9fhpKn9cnyzIMh52hBo1hhURRHNW2adqoimktQ+Kq5fV89P9/s9+nFhIIAgAQTuyWbdu2bS4v27Zt27aXbdt+S/uF0la3iP6rTduA8eiUQ+q83TsiouMSEypGnua6Xdw8/QPCY/PTy1oeHu1rHX0+iMjJrgoOuxgtd+5ftJu9aQpsri4JSigFll7u5s9npqeyUlOKM6wbLpfH230bJzwK8jNRvT0OnWMBITbxyaExqLT7q+sBMMT2OzLvPymr8nZlFerqBC6CBMYX5nZtrLW29Q1CJxe8/Oqjava3Ng+Hhp/XLSzNVdStTM2Odk93zrb3DtSUlFW1tTRNTl7f3o81FOTkFfX1DI2MdXUMROHSUjKy4pISQjx0tJx8/CICwmLM3IIs9EzsbHAQL+sPBw2Ki4GUgooRTozFEhESkH9TUyJ/YAaDIMGD4yNAWAwaAAAECvjBwQUQsDs0GkCg0WQA);
     --glimpse: var(--glimpse-day-wide);
-    --poster: url(/stills/day-wide.webp);
+    --poster: url(stills/day-wide.webp);
     --kw-w: 7px;
     --kw: var(--kw-w);
     --kh: calc(var(--kw) * 0.8);
     --tile: calc(var(--kw) * 24) calc(var(--kh) * 30);
     --gap: clamp(40px, 7vh, 56px);
-    --cloth-day: url(/stills/paper-day.webp?v=20261118a);
-    --cloth-dusk: url(/stills/paper-dusk.webp?v=20261118a);
+    --cloth-day: url(stills/paper-day.webp?v=20261118a);
+    --cloth-dusk: url(stills/paper-dusk.webp?v=20261118a);
     --cloth: var(--cloth-day);
     --was: var(--cloth-dusk);
-    --yoke: url(/stills/yoke-day.webp?v=20261127a);
-    --teeth: url(/stills/teeth-day.webp?v=20261127a);
-    transition-property: --paper, --ink, --quiet, --underline, --accent, --wash, --sky, --yarn-a, --yarn-b;
+    --yoke: url(stills/yoke-day.webp?v=20261127a);
+    --teeth: url(stills/teeth-day.webp?v=20261127a);
+    --motifs-day: url(stills/motifs-day.webp?v=20261223a);
+    --motifs-dusk: url(stills/motifs-dusk.webp?v=20261223a);
+    transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky, --yarn-a, --yarn-b;
     transition-duration: var(--turn, 0s);
     transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 }
@@ -73,16 +78,17 @@
     --quiet: rgba(237, 227, 217, 0.6);
     --underline: rgba(237, 227, 217, 0.3);
     --accent: #e2a27c;
+    --label: #df8583;
     --wash: #4b3a3b;
     --sky: #495282;
     --yarn-a: #eadfd1;
     --yarn-b: #b8444a;
     --glimpse: var(--glimpse-dusk-wide);
-    --poster: url(/stills/dusk-wide.webp);
+    --poster: url(stills/dusk-wide.webp);
     --cloth: var(--cloth-dusk);
     --was: var(--cloth-day);
-    --yoke: url(/stills/yoke-dusk.webp?v=20261127a);
-    --teeth: url(/stills/teeth-dusk.webp?v=20261127a);
+    --yoke: url(stills/yoke-dusk.webp?v=20261127a);
+    --teeth: url(stills/teeth-dusk.webp?v=20261127a);
 }
 
 @media (min-width: 725px) { :root { --kw-w: 8px; } }
@@ -99,8 +105,8 @@
 }
 
 @media (max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px) {
-    :root { --glimpse: var(--glimpse-day-tall); --poster: url(/stills/day-tall.webp); }
-    :root[data-look="dusk"] { --glimpse: var(--glimpse-dusk-tall); --poster: url(/stills/dusk-tall.webp); }
+    :root { --glimpse: var(--glimpse-day-tall); --poster: url(stills/day-tall.webp); }
+    :root[data-look="dusk"] { --glimpse: var(--glimpse-dusk-tall); --poster: url(stills/dusk-tall.webp); }
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -158,7 +164,7 @@ html.js.clothed:not(:has(.letterhead)) body::after {
    the user's own Canvas behind it */
 @media (forced-colors: active) {
     html { background-image: none; }
-    .cloth, .hem canvas { display: none; }
+    .cloth, .motif, .hem::before, .hem canvas { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -309,7 +315,7 @@ html.pic .scene::after {
 
 html.still .scene::after,
 html:not(.js) .scene::after {
-    background-image: url(/stills/knit.webp?v=20261114a), var(--poster);
+    background-image: url(stills/knit.webp?v=20261114a), var(--poster);
 }
 
 html.pic .scene::after,
@@ -548,7 +554,7 @@ html.js:not(.worded) .load { animation-play-state: paused; }
     margin: 14px 0 0;
     font: 400 clamp(16px, 1.7vw, 20px)/1.5 var(--serif);
     color: rgb(246, 243, 236);
-    text-shadow: 0 1px 12px rgba(20, 30, 60, 0.34);
+    text-shadow: 0 1px 2px rgba(20, 30, 60, 0.45), 0 1px 12px rgba(20, 30, 60, 0.5);
     text-wrap: balance;
     --sew-thread: rgb(246, 243, 236);
     --sew-edge: rgb(38, 44, 62);
@@ -723,13 +729,14 @@ main {
 
 main { padding-top: var(--gap); }
 
-section { margin-bottom: var(--gap); scroll-margin-top: 24px; }
+section { margin-bottom: calc(var(--gap) * 1.3); scroll-margin-top: 24px; }
 
 section:last-child { margin-bottom: 0; }
 
 h2 {
-    font: italic 400 19px/1.4 var(--serif);
-    margin-bottom: 14px;
+    font: italic 400 21px/1.4 var(--serif);
+    margin-bottom: 16px;
+    color: var(--label);
 }
 
 p { margin-bottom: 14px; }
@@ -741,22 +748,92 @@ p:last-child { margin-bottom: 0; }
     color: var(--quiet);
 }
 
-.entry { margin-bottom: 26px; }
+/* An entry is a picture knitted into the page and the words beside it */
+.entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: clamp(18px, 3vw, 32px);
+    align-items: center;
+    margin-bottom: 30px;
+}
 
 .entry:last-child { margin-bottom: 0; }
 
-.entry h3 {
-    font: 400 18px/1.4 var(--serif);
-    display: inline;
-}
+.entry.tall { align-items: start; }
+
+.entry h3 { font: 400 25px/1.25 var(--serif); }
 
 /* a title is a link like any other on the page, and says so: where no
    pointer hovers (a phone) its colour alone never could */
+.entry h3 a { text-underline-offset: 4px; }
 
-.entry p { margin: 5px 0 0; }
+.entry p { margin: 6px 0 0; }
 
-.mail-big { font: 400 22px/1.5 var(--serif); }
-.mail-big a { text-decoration-color: var(--underline); }
+.entry ul { list-style: none; margin-top: 6px; }
+
+.entry li + li { margin-top: 3px; }
+
+.entry [data-sew] + [data-sew] { margin-top: 24px; }
+
+/* The pictures: 13 stitches by 13 rows, with a row clear above and below
+   for the stitches that reach into them, knitted ahead of time in each
+   look's yarns (tools/motifs.py) and clear but for their own stitches.
+   cloth.js moves each by half a stitch at most, onto the page's lattice,
+   so its stitches lie on the cloth's. Dusk's lies over day's and fades in
+   and out over a turn; the look not on show is not asked for until the
+   hero has all it needs. */
+.motif {
+    position: relative;
+    display: block;
+    width: calc(var(--kw) * 13);
+    height: calc(var(--kh) * 15);
+    margin: calc(var(--kh) * -1) 0;
+    pointer-events: none;
+}
+
+.motif::before,
+.motif::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--motifs-day) 0 calc(var(--kh) * -15 * var(--nth)) / calc(var(--kw) * 13) calc(var(--kh) * 75) no-repeat;
+}
+
+.motif::after {
+    background-image: var(--motifs-dusk);
+    opacity: 0;
+    transition: opacity var(--turn, 0s) cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+:root[data-look="dusk"] .motif::before {
+    opacity: 0;
+    transition: opacity 0s var(--turn, 0s);
+}
+
+:root[data-look="dusk"] .motif::after { opacity: 1; }
+
+:root[data-look="dusk"]:not(.live):not(.still) .motif::before,
+:root:not([data-look="dusk"]):not(.live):not(.still) .motif::after {
+    background-image: none;
+}
+
+.motif.anaphase { --nth: 0; }
+.motif.memory { --nth: 1; }
+.motif.pickaxe { --nth: 2; }
+.motif.rosette { --nth: 3; }
+.motif.letter { --nth: 4; }
+
+/* with room beside them, the sections' names stand in a column of their
+   own */
+@media (min-width: 820px) {
+    main { max-width: 47em; }
+    section {
+        display: grid;
+        grid-template-columns: 8.5em minmax(0, 1fr);
+    }
+    section > h2 { grid-row: 1 / span 9; margin: 0; }
+    .entry { grid-column: 2; }
+}
 
 .gone {
     min-height: 82vh;
@@ -793,6 +870,24 @@ p:last-child { margin-bottom: 0; }
     pointer-events: none;
 }
 
+/* the same band knitted ahead of time, as at the hero's foot, for a page
+   whose loom has yet to come or never will; cloth.js says how far down
+   the hem the lattice puts it */
+@supports (width: round(down, 1px, 1px)) {
+    .hem::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: var(--down, calc(var(--kh) * 3.5));
+        height: calc(var(--kh) * 16);
+        left: calc(round(down, 50%, var(--kw)) - var(--kw) * 580);
+        width: calc(var(--kw) * 1152);
+        background: var(--yoke) 0 0 / calc(var(--kw) * 18) calc(var(--kh) * 16) repeat-x;
+    }
+
+    .hem.made::before { display: none; }
+}
+
 .hem canvas {
     position: absolute;
     top: 0;
@@ -814,6 +909,7 @@ p:last-child { margin-bottom: 0; }
 @media (max-width: 540px) {
     body { font-size: 16px; }
     main { padding-left: 20px; padding-right: 20px; }
+    .entry h3 { font-size: 22px; }
     .letterhead { padding: 0 20px; }
 }
 
@@ -834,7 +930,7 @@ p:last-child { margin-bottom: 0; }
     body:has(.letterhead)::before { display: none; }
     main { max-width: none; padding: 0; }
     html { background: #fff; }
-    .skip, .scene, .looks, .places, .load, .thread, .cloth, .hem { display: none !important; }
+    .skip, .scene, .looks, .places, .load, .thread, .cloth, .motif, .hem { display: none !important; }
     body::after { display: none !important; }
     [data-sew].sewn { -webkit-text-fill-color: currentColor; }
     [data-sew].sewn a { text-decoration-color: currentColor; }
