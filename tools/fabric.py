@@ -23,9 +23,10 @@ the hero's ground is knitted in, so the picture runs on into them.
 The sweater's band the hero's picture ends in is knitted ahead of time
 too, for the picture that stands in while the meadow is made and for
 good where it never is (style.css, .yoke): the band's sixteen rows from
-its foot up to the row under the picture's teeth, one repeat of its
-snowflake and its tree (18 stitches), in each look's paper and yarns, as
-stills/yoke-day.webp and yoke-dusk.webp; and the teeth, one repeat (8
+its foot up to the row under the picture's teeth, one repeat of its two
+figures (18 stitches), in each look's paper and yarns: the cell and the
+chromosome as stills/yoke-cells-day.webp and yoke-cells-dusk.webp, and
+winter's snowflake and tree as yoke-day.webp and yoke-dusk.webp; and the teeth, one repeat (8
 stitches) of the four rows over which the picture gives way and the row
 of ground under them, the paper's yarn where the ground is and clear
 where the picture shows, as stills/teeth-day.webp and teeth-dusk.webp.
@@ -66,7 +67,10 @@ REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "stills" / "knit.webp"
 PAPERS = {"day": ([0xF6, 0xF3, 0xEC], [1, 0, 0]), "dusk": ([0x23, 0x1E, 0x22], [0, 1, 0])}
 # the sweater's two yarns in each look, as style.css gives them (--yarn-a, --yarn-b)
-YARNS = {"day": ([0xA3, 0x26, 0x2C], [0x2C, 0x5A, 0x39]), "dusk": ([0xEA, 0xDF, 0xD1], [0xB8, 0x44, 0x4A])}
+YARNS = {
+    "yoke-cells": {"day": ([0x2F, 0x52, 0x88], [0xC9, 0x8A, 0x2C]), "dusk": ([0xE6, 0xDA, 0xC6], [0xD9, 0x97, 0x3F])},
+    "yoke": {"day": ([0xA3, 0x26, 0x2C], [0x2C, 0x5A, 0x39]), "dusk": ([0xEA, 0xDF, 0xD1], [0xB8, 0x44, 0x4A])},
+}
 YOKE_KW = 10
 KW = 11
 TILE = (24, 30)
@@ -84,7 +88,7 @@ PAGE = """<!DOCTYPE html>
 <script>
 document.documentElement.style.setProperty('--kw', (+new URLSearchParams(location.search).get('kw') || %d) + 'px');
 document.documentElement.style.setProperty('--kh', 'calc(var(--kw) * 0.8)');
-window.knit = function (n, m, tile, flat, look, yarns) {
+window.knit = function (n, m, tile, flat, look, yarns, winter) {
   var g = Knit.gauge(), w = n * g.w, h = m * g.h, size = Knit.fit(w, h);
   var c = document.createElement('canvas');
   c.width = size[0];
@@ -101,7 +105,7 @@ window.knit = function (n, m, tile, flat, look, yarns) {
       if (yarns) {
         o.ground = o.flat;
         o.sides = 'b';
-        o.sweater = { yarns: yarns, mid: 4.5 * g.w };
+        o.sweater = { yarns: yarns, mid: 4.5 * g.w, winter: winter };
       }
       if (!k.draw(o)) return fail(new Error('the loom did not draw'));
       done({ gauge: [g.w, g.h], css: [w, h], size: size, dpr: devicePixelRatio, png: c.toDataURL('image/png') });
@@ -134,9 +138,9 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
 
-def knit(page, n, m, tile=None, flat=None, look=None, yarns=None, kw=KW):
+def knit(page, n, m, tile=None, flat=None, look=None, yarns=None, kw=KW, winter=False):
     page.goto("/__fabric?kw=%d" % kw)
-    r = page.evaluate("([n, m, tile, flat, look, yarns]) => knit(n, m, tile, flat, look, yarns)", [n, m, tile, flat, look, yarns])
+    r = page.evaluate("([n, m, tile, flat, look, yarns, winter]) => knit(n, m, tile, flat, look, yarns, winter)", [n, m, tile, flat, look, yarns, winter])
     img = Image.open(io.BytesIO(base64.b64decode(r["png"].split(",", 1)[1]))).convert("RGB")
     return r, img
 
@@ -153,14 +157,15 @@ def yoke(page):
     sw, sh = YOKE_KW * DPR, round(YOKE_KW * 0.8 * DPR)
     for look, (rgb, weights) in PAPERS.items():
         flat = [c / 255 for c in rgb]
-        yarns = [[c / 255 for c in y] for y in YARNS[look]]
-        r, band = knit(page, 18, 17, [18, 30], flat, weights, yarns, YOKE_KW)
-        if r["size"] != [18 * sw, 17 * sh]:
-            raise SystemExit("the loom did not knit the band at the gauge asked for")
-        band = band.crop((0, 0, 18 * sw, 16 * sh))
-        path = REPO / "stills" / ("yoke-%s.webp" % look)
-        band.save(path, "WEBP", quality=QUALITY + 7, method=6)
-        print("wrote %s: %d bytes, %dx%d" % (path, path.stat().st_size, band.width, band.height))
+        for name, kinds in YARNS.items():
+            yarns = [[c / 255 for c in y] for y in kinds[look]]
+            r, band = knit(page, 18, 17, [18, 30], flat, weights, yarns, YOKE_KW, name == "yoke")
+            if r["size"] != [18 * sw, 17 * sh]:
+                raise SystemExit("the loom did not knit the band at the gauge asked for")
+            band = band.crop((0, 0, 18 * sw, 16 * sh))
+            path = REPO / "stills" / ("%s-%s.webp" % (name, look))
+            band.save(path, "WEBP", quality=QUALITY + 7, method=6)
+            print("wrote %s: %d bytes, %dx%d" % (path, path.stat().st_size, band.width, band.height))
         r, teeth = knit(page, 8, 5, [8, 30], flat, weights, None, YOKE_KW)
         teeth = teeth.convert("RGBA")
         alpha = Image.new("L", teeth.size, 255)

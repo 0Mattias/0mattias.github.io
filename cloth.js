@@ -32,7 +32,7 @@
    hem, the last rows of the page, is knitted on a canvas of its own in
    the paper's yarn, at rest as the tiles are and given their tile, so
    its edges cannot be found, with the band worked into it in the yarns
-   the stylesheet gives the hero's (--yarn-a, --yarn-b), its snowflakes
+   the stylesheet gives the hero's (--yarn-a, --yarn-b), its figures
    in the hero's columns. It is knitted again whenever it moves on the
    page or the gauge or the screen changes, and on every frame of a turn
    while it is in sight. It lies under the veil, as the paper does.
@@ -336,7 +336,7 @@ new MutationObserver(function () {
 
 var foot = document.querySelector('.hem'), cv = null, gl2 = null, loom = null;
 var drawn = '', seen = true, nudge = 0;
-var YARNS = [[0xa3, 0x26, 0x2c], [0x2c, 0x5a, 0x39]];
+var YARNS = [[0x2f, 0x52, 0x88], [0xc9, 0x8a, 0x2c]];
 
 function rgb(c) {
   return [c[0] / 255, c[1] / 255, c[2] / 255];
@@ -377,7 +377,7 @@ function hem() {
   var ok = loom.draw({
     flat: flat, ground: flat, sides: 'b', still: true, tile: TILE, look: [1 - f, f, 0],
     x: 0, y: at.y, cssW: at.w, cssH: at.h,
-    sweater: { yarns: [rgb(a), rgb(b)], mid: at.w / 2 }
+    sweater: { yarns: [rgb(a), rgb(b)], mid: at.w / 2, winter: root.getAttribute('data-band') === 'winter' }
   });
   drawn = ok ? key : '';
   foot.classList.toggle('made', ok);

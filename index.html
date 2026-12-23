@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Z+kKqVvuNIoyOQy2QL6oT0X+z0wYQ/s6eRCWVAzP4dE='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GnHlqPSzRaYENU1v9HGaU4ixUcbnT1jfizA2x480Hi0='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -21,7 +21,7 @@
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="The name Mattias Rask, with Applied AI, Cybersecurity, Networking beneath it, embroidered over a knitted alpine meadow and the Matterhorn, ending in a sweater band of snowflakes and Christmas trees.">
+    <meta property="og:image:alt" content="The name Mattias Rask, with Applied AI, Cybersecurity, Networking beneath it, embroidered over a knitted alpine meadow and the Matterhorn, ending in a sweater band of cells and chromosomes.">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Mattias Rask">
@@ -46,6 +46,9 @@
             look = hr >= 7 && hr < 17 ? 'day' : 'dusk';
         }
         d.setAttribute('data-look', look);
+        /* the sweater's band: cells and chromosomes, or a holiday's */
+        var winter = /[?&]band=winter\b/.test(location.search);
+        if (winter) d.setAttribute('data-band', 'winter');
         d.className += ' js deep';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', sky[look]);
         /* the meadow's script never came: its still stands sharp, as it does without WebGL;
@@ -61,9 +64,9 @@
         /* the sweater's band the picture ends in is let in once both its
            pieces have come, so it is never laid half made */
         var n = 0, band = function () { if (++n === 2) d.classList.add('yoked'); };
-        ['yoke', 'teeth'].forEach(function (name) {
+        [winter ? 'yoke' : 'yoke-cells', 'teeth'].forEach(function (name) {
             var im = new Image();
-            im.src = 'stills/' + name + '-' + look + '.webp?v=20261127a';
+            im.src = 'stills/' + name + '-' + look + '.webp?v=' + (/cells/.test(name) ? '20261223e' : '20261127a');
             if (im.decode) im.decode().then(band, band);
             else im.onload = im.onerror = band;
         });
@@ -82,12 +85,12 @@
         }
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261223c">
-    <script src="knit.js?v=20261210a" defer></script>
-    <script src="sew.js?v=20261223c" defer></script>
-    <script src="cloth.js?v=20261223c" defer></script>
-    <script src="ground.js?v=20261223c" defer></script>
-    <script src="sky.js?v=20261210a" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261223e">
+    <script src="knit.js?v=20261223e" defer></script>
+    <script src="sew.js?v=20261223e" defer></script>
+    <script src="cloth.js?v=20261223e" defer></script>
+    <script src="ground.js?v=20261223e" defer></script>
+    <script src="sky.js?v=20261223e" defer></script>
 
     <script type="application/ld+json">
     {

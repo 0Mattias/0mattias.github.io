@@ -3,12 +3,12 @@
 @property --quiet { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.72); }
 @property --underline { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.35); }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #9a4a12; }
-@property --label { syntax: '<color>'; inherits: true; initial-value: #a3262c; }
+@property --label { syntax: '<color>'; inherits: true; initial-value: #2f5288; }
 @property --wash { syntax: '<color>'; inherits: true; initial-value: #e7d8c9; }
 @property --sky { syntax: '<color>'; inherits: true; initial-value: #6282b6; }
 @property --sew-under { syntax: '<color>'; inherits: true; initial-value: transparent; }
-@property --yarn-a { syntax: '<color>'; inherits: false; initial-value: #a3262c; }
-@property --yarn-b { syntax: '<color>'; inherits: false; initial-value: #2c5a39; }
+@property --yarn-a { syntax: '<color>'; inherits: false; initial-value: #2f5288; }
+@property --yarn-b { syntax: '<color>'; inherits: false; initial-value: #c98a2c; }
 
 :root {
     color-scheme: light;
@@ -18,15 +18,15 @@
     --quiet: rgba(33, 31, 25, 0.72);
     --underline: rgba(33, 31, 25, 0.35);
     --accent: #9a4a12;
-    /* the sections' names, sewn in the sweater's red */
-    --label: #a3262c;
+    /* the sections' names, sewn in the sweater's first yarn */
+    --label: #2f5288;
     --wash: #e7d8c9;
     --sky: #6282b6;
-    /* the yarns of the sweater the picture ends in: snowflakes and
-       stripes, and trees. Only the picture reads them, here, so they are
+    /* the yarns of the sweater the picture ends in: its figures
+       and stripes, and their hearts. Only the picture reads them, here, so they are
        not handed down: a turn that eases them restyles this one element */
-    --yarn-a: #a3262c;
-    --yarn-b: #2c5a39;
+    --yarn-a: #2f5288;
+    --yarn-b: #c98a2c;
     --fade: calc(var(--kh) * 20);
     --soft: 1.5vh;
     --dissolve: linear-gradient(to bottom,
@@ -56,7 +56,7 @@
     --cloth-dusk: url(stills/paper-dusk.webp?v=20261118a);
     --cloth: var(--cloth-day);
     --was: var(--cloth-dusk);
-    --yoke: url(stills/yoke-day.webp?v=20261127a);
+    --yoke: url(stills/yoke-cells-day.webp?v=20261223e);
     --teeth: url(stills/teeth-day.webp?v=20261127a);
     transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky, --yarn-a, --yarn-b;
     transition-duration: var(--turn, 0s);
@@ -76,17 +76,32 @@
     --quiet: rgba(237, 227, 217, 0.6);
     --underline: rgba(237, 227, 217, 0.3);
     --accent: #e2a27c;
-    --label: #df8583;
+    --label: #e2b173;
     --wash: #4b3a3b;
     --sky: #495282;
-    --yarn-a: #eadfd1;
-    --yarn-b: #b8444a;
+    --yarn-a: #e6dac6;
+    --yarn-b: #d9973f;
     --glimpse: var(--glimpse-dusk-wide);
     --poster: url(stills/dusk-wide.webp);
     --cloth: var(--cloth-dusk);
     --was: var(--cloth-day);
-    --yoke: url(stills/yoke-dusk.webp?v=20261127a);
+    --yoke: url(stills/yoke-cells-dusk.webp?v=20261223e);
     --teeth: url(stills/teeth-dusk.webp?v=20261127a);
+}
+
+/* in winter the band is a holiday sweater's: snowflakes and trees */
+:root[data-band="winter"] {
+    --label: #a3262c;
+    --yarn-a: #a3262c;
+    --yarn-b: #2c5a39;
+    --yoke: url(stills/yoke-day.webp?v=20261127a);
+}
+
+:root[data-band="winter"][data-look="dusk"] {
+    --label: #df8583;
+    --yarn-a: #eadfd1;
+    --yarn-b: #b8444a;
+    --yoke: url(stills/yoke-dusk.webp?v=20261127a);
 }
 
 @media (min-width: 725px) { :root { --kw-w: 8px; } }
@@ -400,7 +415,7 @@ html.afar .yoke {
 /* The sweater's band the picture ends in stands at its foot from the
    first: knitted ahead of time (tools/fabric.py) and laid where the loom
    will knit it, on the page's lattice, its lowest row the last whole one
-   the hero holds and a snowflake on the wale under the middle of the
+   the hero holds and a cell on the wale under the middle of the
    name; as soft as the picture is while that comes, so the band is in
    the picture that comes into focus and is not added to it after. Where
    the meadow never comes it stands sharp, with the still. It is as wide
@@ -587,6 +602,7 @@ html.js:not(.worded) .load { animation-play-state: paused; }
 @media (forced-colors: active) {
     .sewn > .thread,
     .basting > .thread { display: none; }
+    html.deep .words { -webkit-mask: none !important; mask: none !important; }
     [data-sew].sewn { -webkit-text-fill-color: currentColor; }
     [data-sew].sewn a { text-decoration-color: currentColor; }
 }
@@ -833,6 +849,9 @@ html.deep .entry h3 a {
     text-underline-offset: 0.13em;
 }
 
+/* the thread ends sewn in under this one, which is line enough */
+html.deep .stratum.sky h3 a { text-decoration-line: none; }
+
 html.deep .entry p {
     margin-top: 14px;
     font-size: clamp(18px, 1.65vw, 23px);
@@ -919,6 +938,7 @@ html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 
 @media (forced-colors: active) {
     .ground, .yarn { display: none; }
+    html.deep .stratum.sky h3 a { text-decoration-line: underline; }
     html.deep main { background: Canvas; }
 }
 
@@ -1024,6 +1044,7 @@ html.deep .hem { margin-top: calc(var(--kh) * -2); }
     html { background: #fff; }
     .skip, .scene, .looks, .places, .load, .thread, .cloth, .ground, .yarn, .hem { display: none !important; }
     body::after { display: none !important; }
+    html.deep .words { -webkit-mask: none !important; mask: none !important; }
     [data-sew].sewn { -webkit-text-fill-color: currentColor; }
     [data-sew].sewn a { text-decoration-color: currentColor; }
     .letterhead { height: auto; min-height: 0; padding: 0 0 32px; color: #000; }

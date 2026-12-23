@@ -1811,14 +1811,15 @@ function paper(style, w) {
   return tone(style, '--paper') || [0, 1, 2].map(function (i) { return PAPER.day[i] * w.d + PAPER.dusk[i] * w.u + PAPER.night[i] * w.n; });
 }
 
-/* and the picture ends in a holiday sweater's yoke, in the page's two
-   yarns, a snowflake standing under the middle of the name, and the
+/* and the picture ends in a sweater's yoke, in the page's two yarns, a
+   cell, or in winter a snowflake, standing under the middle of the name, and the
    band at the very foot of the picture, its ground running on into the
    page's paper */
-var YARNS = { a: [0.639, 0.149, 0.173], b: [0.173, 0.353, 0.224] };
+var YARNS = { a: [0.184, 0.322, 0.533], b: [0.788, 0.541, 0.173] };
 function sweater(style, bx) {
   return {
     yarns: [tone(style, '--yarn-a') || YARNS.a, tone(style, '--yarn-b') || YARNS.b],
+    winter: root.getAttribute('data-band') === 'winter',
     mid: bx.x + bx.w / 2
   };
 }

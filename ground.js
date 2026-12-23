@@ -90,25 +90,28 @@ function bez(a, b, c, d, n) {
 /* Where the cell in anaphase lies and how it is made, in stitches from its
    middle: u runs from pole to pole, along the page or, where that is
    narrow, down it; v runs across. The ground hollows itself out for it, and
-   the page sews it in (its chromosomes by satin, below). */
-var DYES = ['#a14d70', '#e0a043', '#d5533c', '#ecdcbc', '#6f9a9c', '#e28d72'];
+   the page knits it into that hollow, stitch for stitch (below). */
+var DYES = ['#b0527c', '#e6a53e', '#e0e0c4', '#4f9c9c', '#dd5a3e'];
 function plan(L) {
   var e = L.eye.cell, wide = L.wide, hw = e[2], hh = e[3] * RHO, p = { cx: e[0], cy: e[1] * RHO, wide: wide, a: wide ? hw : hh, b: wide ? hh : hw, on: [] };
-  var A = clamp(p.a * 0.45, wide ? 9 : 7.5, 14), n = wide ? 6 : 5, V = wide ? p.b * 1.16 : Math.min(p.b * 0.84, L.W / 2 - 8), far = 0, i;
-  var arms = [[0.86, 0.5], [1.12, 0.74], [0.8, 0.72], [1.08, 0.44], [0.94, 0.8], [0.7, 0.48]], sit = [-1, -0.62, -0.2, 0.21, 0.64, 1];
+  var A = clamp(p.a * 0.45, wide ? 9 : 7.5, 14), n = 5, V = wide ? p.b * 1.16 : Math.min(p.b * 0.84, L.W / 2 - 10.6), far = 0, i;
+  var arms = [[0.9, 0.56], [1.14, 0.76], [0.84, 0.74], [1.12, 0.6], [0.92, 0.7]], sit = [-1, -0.5, 0.02, 0.52, 1];
   if (!wide) sit = [-1, -0.52, 0, 0.5, 1];
   p.A = A;
+  /* how far up and down, or to either side, its words go */
+  p.word = wide ? (e[3] - 3) / 1.42 * RHO : (e[2] - 2) / 1.16;
   for (i = 0; i < n; i++) {
     var v = sit[i] * V, mid = 1 - ss(0.35, 0.95, Math.abs(sit[i])), w = arms[i];
-    var c = { v: v, la: w[0] * A, lb: w[1] * A, r: (wide ? 1.85 : 1.7) * (0.88 + 0.24 * hash(i, 1, 91)) * (A / 14 * 0.3 + 0.7), dye: DYES[i], up: i % 2 ? 1 : -1, lean: sit[i], seed: i };
+    var c = { v: v, la: w[0] * A, lb: w[1] * A, r: (wide ? 2.35 : 2.05) * (0.9 + 0.2 * hash(i, 1, 91)) * (A / 14 * 0.3 + 0.7), dye: DYES[i], up: i % 2 ? 1 : -1, lean: sit[i], seed: i };
     /* the tips stand clear of the words, and the middle ones furthest out */
-    c.u = p.a * (0.82 + 0.13 * mid) + Math.max(c.la, c.lb) * 0.8 + (hash(i, 2, 91) - 0.5) * 2.4;
+    c.u = p.a * (0.75 + 0.14 * mid) + Math.max(c.la, c.lb) * 0.86 + c.r + (hash(i, 2, 91) - 0.5) * 2.4;
     far = Math.max(far, c.u);
     p.on.push(c);
   }
   p.pole = far + A * (wide ? 0.72 : 0.62);
   p.len = p.pole + A * (wide ? 0.62 : 0.5) + 2;
-  p.wid = Math.min(p.b * 1.5 + (wide ? 9.5 : 5), L.W / 2 - 1.6);
+  /* and the thread has room to go by */
+  p.wid = Math.min(p.b * 1.5 + (wide ? 9.5 : 5), L.W / 2 - (wide ? 1.6 : 3.6));
   p.nip = wide ? 0.13 : 0.045;
   return p;
 }
@@ -118,7 +121,7 @@ function wall(p, x, Y) {
   function F(x, Y) {
     var u = p.wide ? x - p.cx : Y - p.cy, v = p.wide ? Y - p.cy : x - p.cx, q = u / (p.len * 0.27);
     /* it has begun to draw in round its middle; no wall is quite even */
-    var w = p.wid * (1 - p.nip * Math.exp(-q * q)) * (1 + 0.05 * (noise(u * 0.07 + 9, v > 0 ? 3 : 8, 92) - 0.5));
+    var w = p.wid * (1 - p.nip * Math.exp(-q * q)) * (1 + 0.05 * (noise(u * 0.07 + 9.4, v > 0 ? 3 : 8, 92) - 0.5));
     return Math.pow(Math.pow(Math.abs(u) / p.len, 2.5) + Math.pow(Math.abs(v) / w, 2.5), 0.4);
   }
   var f = F(x, Y), gx = F(x + 0.3, Y) - f, gy = F(x, Y + 0.3) - f, g = Math.sqrt(gx * gx + gy * gy) + 1e-6;
@@ -126,102 +129,139 @@ function wall(p, x, Y) {
 }
 
 /* One daughter chromosome: from its centromere, which leads to the pole at
-   -u, two arms trail, no two alike. As places along it: [x, y, radius, how
-   far along], in px of z to a stitch */
-function arms(c, side, z, wide) {
-  var out = [], half = [[], []], k, s, S;
+   -u, two arms trail, no two alike; before it is pulled they stand open.
+   As places along it: [u, v, radius, how far along], in stitches */
+function arms(c, side, a, wide) {
+  var out = [], half = [[], []], k, s;
   for (k = 0; k < 2; k++) {
-    var len = k ? c.lb : c.la, dir = (k ? -1 : 1) * c.up, x = 0, y = 0, sd = c.seed * 4 + k * 2 + (side > 0 ? 1 : 0), n = Math.ceil(len * z / 1.4);
-    var bend = c.r * (1.15 + 0.7 * hash(sd, 3, 93)), end = 0.02 + 0.24 * hash(c.seed * 2 + k, 4, 93), flick = (hash(sd, 5, 93) - 0.42) * 0.9;
+    var len = k ? c.lb : c.la, dir = (k ? -1 : 1) * c.up, x = 0, y = 0, sd = c.seed * 4 + k * 2 + (side > 0 ? 1 : 0), n = Math.ceil(len * 1.8);
+    var bend = c.r * (0.8 + 0.4 * hash(sd, 3, 93)), end = 0.04 + 0.24 * hash(c.seed * 2 + k, 4, 93) + 0.5 * (1 - a), flick = (hash(sd, 5, 93) - 0.45) * 0.7;
     for (s = 0; s <= n; s++) {
       var t = s / n, l = t * len;
       /* leaving the centromere across the way it is pulled, then dragged */
-      var an = end + (1.5 - end) * Math.exp(-l / bend) + flick * t * t + 0.35 * (noise(l * 0.22, sd, 94) - 0.5);
+      var an = end + (1.5 - end) * Math.exp(-l / bend) + flick * t * t;
       if (s) { x += Math.cos(an) * len / n; y += dir * Math.sin(an) * len / n; }
-      var tip = 1 - t, r = c.r * (1 - 0.36 * Math.exp(-l * l / (c.r * c.r * 0.4))) * (1 - 0.2 * t) * Math.sqrt(1 - Math.pow(1 - Math.min(tip * len / c.r, 1), 2) * 0.72) * (1 + 0.09 * (noise(l * 0.5, sd + 40, 95) - 0.5));
+      var tip = Math.min((1 - t) * len / c.r, 1), r = c.r * (1 - 0.34 * Math.exp(-l * l / (c.r * c.r * 0.35))) * (1 - 0.14 * t) * Math.sqrt(1 - (1 - tip) * (1 - tip) * 0.75);
       half[k].push([x, y, r, k ? -l : l]);
     }
   }
-  var lean = c.lean * (wide ? 0.24 : 0.16), cs = Math.cos(lean), sn = Math.sin(lean);
+  var lean = c.lean * (wide ? 0.24 : 0.16) * a, cs = Math.cos(lean), sn = Math.sin(lean);
   half[1].reverse().concat(half[0].slice(1)).forEach(function (q) {
     var u = q[0] * cs + q[1] * sn, v = q[1] * cs - q[0] * sn;
-    if (side > 0) u = -u;
-    out.push(wide ? [u * z, v * z, q[2] * z, q[3] * z] : [v * z, u * z, q[2] * z, q[3] * z]);
+    out.push([side > 0 ? -u : u, v, q[2], q[3]]);
   });
   return out;
 }
 
-/* A shape along a line of places filled in with satin stitch: threads laid
-   side by side across it over a padding, each with its own light, and the
-   shade it casts on the cloth. pitch is a thread's width in px */
-function satin(pts, dye, pitch, seed) {
-  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, big = 0, i, k;
-  pts.forEach(function (q) { x0 = Math.min(x0, q[0] - q[2]); x1 = Math.max(x1, q[0] + q[2]); y0 = Math.min(y0, q[1] - q[2]); y1 = Math.max(y1, q[1] + q[2]); big = Math.max(big, q[2]); });
-  var pad = Math.ceil(big * 0.9) + 2;
-  x0 = Math.floor(x0) - pad; y0 = Math.floor(y0) - pad;
-  var w = Math.ceil(x1) + pad - x0, h = Math.ceil(y1) + pad - y0, near = new Float32Array(w * h).fill(9), who = new Int16Array(w * h).fill(-1), al = new Float32Array(w * h), px = new Uint8ClampedArray(w * h * 4);
-  for (i = 0; i < pts.length; i++) {
-    var p = pts[i], r = p[2], R = r + 1.5, cx = p[0] - x0, cy = p[1] - y0;
-    for (var y = Math.floor(cy - R); y <= cy + R; y++) for (var x = Math.floor(cx - R); x <= cx + R; x++) {
-      var dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.sqrt(dx * dx + dy * dy) / r;
-      k = y * w + x;
-      if (d < near[k]) { near[k] = d; who[k] = i; }
+/* A piece of colourwork, w stitches by h rows from the stitch x0, y0, clear
+   until something is worked into it */
+function Patch(x0, y0, w, h) { this.x0 = x0; this.y0 = y0; this.w = w; this.h = h; this.c = new Float32Array(w * h * 4); this.d = new Float32Array(w * h); this.i = new Int16Array(w * h); }
+/* a round cord along places [x, Y, radius, along] worked into it: every
+   stitch wholly in yarn, lit as all the ground is lit, from over the left
+   shoulder, and the shade it throws a stitch down and to the right. tone
+   gives a stitch's colour from how far along the cord it is */
+Patch.prototype.cord = function (pts, tone, alpha, shade) {
+  var W = this.w, H = this.h, x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, k, x, y, c = this.c, d = this.d, who = this.i, self = this;
+  pts.forEach(function (p) { var R = p[2] + 2; x1 = Math.min(x1, p[0] - R); x2 = Math.max(x2, p[0] + R); y1 = Math.min(y1, (p[1] - R) / RHO); y2 = Math.max(y2, (p[1] + R) / RHO); });
+  x1 = Math.max(Math.floor(x1) - this.x0, 0); y1 = Math.max(Math.floor(y1) - this.y0, 0); x2 = Math.min(Math.ceil(x2) - this.x0, W - 1); y2 = Math.min(Math.ceil(y2) - this.y0, H - 1);
+  for (y = y1; y <= y2; y++) for (x = x1; x <= x2; x++) d[y * W + x] = 9;
+  /* how far each stitch is outside the nearest place */
+  pts.forEach(function (p, i) {
+    var R = p[2] + 1.8, a = Math.max(Math.ceil(p[0] - R - self.x0 - 0.5), x1), b = Math.min(Math.floor(p[0] + R - self.x0 - 0.5), x2), e = Math.max(Math.ceil((p[1] - R) / RHO - self.y0 - 0.5), y1), f = Math.min(Math.floor((p[1] + R) / RHO - self.y0 - 0.5), y2);
+    for (var y = e; y <= f; y++) for (var x = a; x <= b; x++) {
+      var X = x + 0.5 + self.x0 - p[0], Y = (y + 0.5 + self.y0) * RHO - p[1], v = Math.sqrt(X * X + Y * Y) - p[2], k = y * W + x;
+      if (v < d[k]) { d[k] = v; who[k] = i; }
     }
-  }
-  var c = hex(dye), light = [-0.5, -0.62, 0.605];
-  for (k = 0; k < w * h; k++) {
-    if ((i = who[k]) < 0) continue;
-    p = pts[i]; r = p[2];
-    var a = pts[Math.max(i - 2, 0)], b = pts[Math.min(i + 2, pts.length - 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.sqrt(tx * tx + ty * ty) || 1;
-    tx /= tl; ty /= tl;
-    var ex = (k % w) + 0.5 + x0 - p[0], ey = Math.floor(k / w) + 0.5 + y0 - p[1], across = (ex * -ty + ey * tx) / r, s = p[3] + ex * tx + ey * ty;
-    /* the threads lie a little aslant, and bow over the padding */
-    var ph = (s + across * r * 0.42 - across * across * r * 0.1) / pitch, id = Math.floor(ph), f = ph - id, g = Math.sqrt(Math.max(1 - (2 * f - 1) * (2 * f - 1), 0)), own = hash(id, seed, 96);
-    var edge = r * (0.985 + 0.03 * own) + 0.35 * (g - 0.6), m = (edge - near[k] * r) + 0.5;
-    if (m <= 0) continue;
-    al[k] = Math.min(m, 1);
-    var nx = ex / r, ny = ey / r, q = Math.min(nx * nx + ny * ny, 1), nz = Math.sqrt(1 - q), tilt = (f - 0.5) * 0.95;
-    nx = nx * 0.92 + tx * tilt; ny = ny * 0.92 + ty * tilt;
-    var nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1, lam = Math.max((nx * light[0] + ny * light[1] + nz * light[2]) / nl, 0), hz = Math.max((nx * -0.28 + ny * -0.35 + nz * 0.89) / nl, 0);
-    var lit = (0.2 + 0.98 * lam) * (0.52 + 0.48 * g) * (0.9 + 0.2 * own) * (0.72 + 0.28 * nz), sh = 0.2 * Math.pow(hz, 16) * g + 0.05 * lam * g;
-    for (i = 0; i < 3; i++) px[k * 4 + i] = 255 * Math.pow(clamp(c[i] * lit + sh * (0.45 + 0.55 * c[i]), 0, 1), 1 / 2.2);
-  }
-  /* the shade: its own shape, down and to the right, and soft */
-  var sx = Math.round(big * 0.24), sy = Math.round(big * 0.4), sr = Math.max(1, Math.round(big * 0.26)), sd = al;
-  for (var pass = 0; pass < 2; pass++) sd = blur(blur(sd, w, h, sr, 1, w), h, w, sr, w, 1);
-  for (k = 0; k < w * h; k++) {
-    var u = (k % w) - sx, v = Math.floor(k / w) - sy, dark = u >= 0 && v >= 0 ? 0.62 * sd[v * w + u] : 0, A = al[k] + dark * (1 - al[k]);
-    if (!A) continue;
-    for (i = 0; i < 3; i++) px[k * 4 + i] = (px[k * 4 + i] * al[k] + [10, 4, 6][i] * dark * (1 - al[k])) / A;
-    px[k * 4 + 3] = 255 * A;
-  }
-  return { px: px, w: w, h: h, x: x0, y: y0 };
-}
-/* a running mean along lines of n, step apart, m of them, skip apart */
-function blur(a, n, m, r, step, skip) {
-  var o = new Float32Array(a.length), z = 2 * r + 1;
-  for (var j = 0; j < m; j++) {
-    var at = j * skip, t = 0, i;
-    for (i = 0; i < r && i < n; i++) t += a[at + i * step];
-    for (i = 0; i < n; i++) {
-      if (i + r < n) t += a[at + (i + r) * step];
-      if (i - r - 1 >= 0) t -= a[at + (i - r - 1) * step];
-      o[at + i * step] = t / z;
-    }
-  }
-  return o;
-}
-/* all that is sewn in satin for a cell, z px to a stitch: a pair at a
-   time, then the two short barrels each pole is gathered on */
-function embroider(p, z, pitch) {
-  var o = [];
-  p.on.forEach(function (c, i) { [-1, 1].forEach(function (s) { o.push(satin(arms(c, s, z, p.wide), c.dye, pitch, i * 2 + s)); }); });
-  [0.5, 2.1].forEach(function (an, j) {
-    var q = [], l = p.A * 0.085;
-    for (var i = -8; i <= 8; i++) q.push([Math.cos(an) * l * z * i / 8, Math.sin(an) * l * z * i / 8, z * p.A * 0.04 * (1 - 0.1 * Math.pow(i / 8, 8)), l * z * i / 8]);
-    o.push(satin(q, j ? '#d99a4a' : '#e9c07a', pitch * 0.8, 77 + j));
   });
-  return o;
+  for (y = y1; y <= y2; y++) for (x = x1; x <= x2; x++) {
+    k = y * W + x;
+    var o = k * 4, s = x > x1 && y > y1 ? shade * clamp(0.75 - d[k - W - 1] / 1.6, 0, 1) : 0, a = clamp(0.5 - d[k] / 0.8, 0, 1) * alpha;
+    if (s > 0) { c[o] *= 1 - s; c[o + 1] *= 1 - s; c[o + 2] *= 1 - s; c[o + 3] += s * (1 - c[o + 3]); }
+    if (a <= 0) continue;
+    var p = pts[who[k]], r = Math.max(p[2], 0.8), nx = (x + 0.5 + this.x0 - p[0]) / r, ny = ((y + 0.5 + this.y0) * RHO - p[1]) / r, nz = Math.sqrt(Math.max(1 - nx * nx - ny * ny, 0)), l = clamp(-0.52 * nx - 0.62 * ny + 0.62 * nz, 0, 1);
+    var m = p[2] < 0.8 ? 1 : (0.26 + 0.86 * l + 0.4 * Math.pow(l, 8)) * (0.92 + 0.16 * hash(x + this.x0, y + this.y0, 98)), q = tone(p[3], x, y);
+    for (var i = 0; i < 3; i++) c[o + i] = c[o + i] * (1 - a) + q[i] * m * a;
+    c[o + 3] = c[o + 3] * (1 - a) + a;
+  }
+};
+
+/* where a pair is held at t, from the middle, and how far it has come */
+function pulled(P, t) {
+  return P.on.map(function (o, i) {
+    var a = clamp((t - 0.14 * hash(i, 31, 97)) / 0.86, 0, 1);
+    a = a * a * (3 - 2 * a);
+    return [o.r * 0.55 + (o.u - o.r * 0.55) * a, o.v * (0.94 + 0.06 * a), a];
+  });
+}
+
+/* the cell at t, from nought to one, as stitches: [the patch, how far from
+   the middle the innermost tip beside the words is] */
+var DYED = null, FIBRE = null;
+function anaphase(P, t, m) {
+  if (!DYED) {
+    DYED = DYES.map(function (h) { var c = hex(h); return [c, mul(c, 0.55)]; });
+    FIBRE = [hex('#d9bd94'), hex('#dca24e'), hex('#f3cf8a')];
+  }
+  m.c.fill(0);
+  var w = P.wide, at = pulled(P, t), slow = t * t * (3 - 2 * t), pole = P.pole * (0.9 + 0.1 * slow), A = P.A, inner = 1e9, i, s, j;
+  function h(i, s) { return hash(i, s, 97); }
+  function put(u, v, r, l) { return w ? [P.cx + u, P.cy + v, r, l] : [P.cx + v, P.cy + u, r, l]; }
+  /* a fibre: one yarn wide, thinner to its end if it stops short */
+  function strand(q, r, tone, alpha, taper) {
+    var n = Math.ceil((Math.hypot(q[2] - q[0], q[3] - q[1]) + Math.hypot(q[4] - q[2], q[5] - q[3]) + Math.hypot(q[6] - q[4], q[7] - q[5])) * 1.7) + 1, o = [];
+    for (var i = 0; i <= n; i++) {
+      var f = i / n, g = 1 - f, a = g * g * g, b = 3 * g * g * f, c = 3 * g * f * f, d = f * f * f;
+      o.push(put(a * q[0] + b * q[2] + c * q[4] + d * q[6], a * q[1] + b * q[3] + c * q[5] + d * q[7], r * (1 - taper * f * f), f));
+    }
+    m.cord(o, function () { return tone; }, alpha, 0.42 * alpha);
+  }
+  for (s = -1; s <= 1; s += 2) {
+    /* out from the pole towards the wall */
+    var N = w ? 9 : 7;
+    for (i = 0; i < N; i++) {
+      var an = (i / (N - 1) - 0.5) * 3.9 + (h(i, 11 + s) - 0.5) * 0.3, room = (P.len - P.pole - 1.6) / Math.max(Math.cos(an), 0.34), ln = Math.min(room, A * (0.62 + 0.4 * h(i, 13 + s))), bend = an + (h(i, 14 + s) - 0.5) * 0.7, X = s * pole;
+      strand([X, 0, X + s * Math.cos(an) * ln * 0.35, Math.sin(an) * ln * 0.35, X + s * Math.cos(bend) * ln * 0.7, Math.sin(bend) * ln * 0.7, X + s * Math.cos(bend) * ln, Math.sin(bend) * ln], 0.34, FIBRE[0], 0.62, 1.2);
+    }
+  }
+  /* pole to middle and past it, where those of the one side lie between
+     those of the other; none is tied to a chromosome */
+  var M = w ? 3 : 2, half = P.wid * (1 - P.nip);
+  for (j = -1; j <= 1; j += 2) for (i = 0; i < M * 2; i++) {
+    s = i % 2 ? 1 : -1;
+    var f = (i + 0.5) / (M * 2), lo = w ? P.b * 1.16 : half - 5.4, v = j * (lo + (half - (w ? 2.6 : 1.8) - lo) * f), over = (0.45 + 0.75 * h(i, 23 + j)) * A * (1.05 - 0.5 * slow);
+    strand([s * pole, 0, s * pole * 0.8, v * 0.66, s * pole * 0.5, v * 1.04, -s * over, v], 0.4, FIBRE[0], 0.72, 0.9);
+  }
+  /* a pair on three yarns of its own, gathered where it is held */
+  P.on.forEach(function (o, i) {
+    for (s = -1; s <= 1; s += 2) for (j = -1; j <= 1; j += 2) {
+      var u = s * at[i][0], v = at[i][1], bow = o.lean * A * 0.14, side = j * (w ? 1.1 : 0.8);
+      strand([s * pole, side * 0.4, s * pole + (u - s * pole) * 0.3, v * 0.34 + bow + side, s * pole + (u - s * pole) * 0.72, v * 0.84 + bow * 0.7 + side * 1.4, u, v + side * 0.6], 0.44, FIBRE[1], 0.92, 0);
+    }
+  });
+  for (s = -1; s <= 1; s += 2) m.cord([put(s * pole, 0, w ? 1.5 : 1.3, 0)], function () { return FIBRE[2]; }, 1, 0.5);
+  /* the two of a pair are dyed alike, and banded alike */
+  P.on.forEach(function (o, i) {
+    for (s = -1; s <= 1; s += 2) {
+      var q = arms(o, s, at[i][2], w).map(function (p) {
+        var u = s * at[i][0] + p[0];
+        if (Math.abs(at[i][1] + p[1]) - p[2] < P.word + 1) inner = Math.min(inner, s * u - p[2]);
+        return put(u, at[i][1] + p[1], p[2], p[3]);
+      });
+      m.cord(q, function (l) { return DYED[i][noise(l * 0.42 + 40, i * 3 + 0.5, 99) > 0.6 ? 1 : 0]; }, 1, 0.55);
+    }
+  });
+  return inner;
+}
+
+/* a patch as bytes in a look's light, from day (0) to dusk (1) */
+function bytes(m, dye, out) {
+  var k = [1 - 0.46 * dye, 1 - 0.5356 * dye, 1 - 0.3736 * dye], c = m.c;
+  for (var o = 0; o < c.length; o += 4) {
+    var a = c[o + 3];
+    out[o + 3] = 255 * a;
+    if (a > 0) for (var i = 0; i < 3; i++) out[o + i] = 255 * Math.pow(clamp(c[o + i] / a * k[i], 0, 1), 1 / 2.2);
+  }
+  return out;
 }
 
 /* ----------------------------------------------------------- the ground */
@@ -502,29 +542,69 @@ function weave(S) {
 
 /* A strip of rows y0 to y1 as px. col is their colours with two rows more
    above and below; grey the relief, S px to a stitch, which is laid on
-   as 'overlay' lays it: what is dark is multiplied, what is light screened */
-function knit(col, W, n, y0, cloth, grey) {
-  var S = cloth.S, tw = cloth.w, pw = W * S, ph = Math.round(n * S * RHO), out = new Uint8ClampedArray(pw * ph * 4), o = 0;
-  var from = Math.round(y0 * S * RHO), own = cloth.own, dir = cloth.dir, st = W * 4;
-  for (var py = 0; py < ph; py++) {
-    var row = Math.floor((from + py + 0.5) / (S * RHO)) - y0 + 2, tr = (from + py) % tw * tw;
-    for (var x = 0; x < W; x++) {
-      var at = tr + x % 24 * S, me = (row * W + x) * 4;
-      for (var i = 0; i < S; i++, o += 4) {
-        var k = at + i, f = own[k], q = me + dir[k] * st, g = grey[k];
-        var a = f === 255 ? col[me + 3] : f === 0 ? col[q + 3] : (col[me + 3] * f + col[q + 3] * (255 - f)) / 255;
-        if (!a) continue;
-        /* beside a clear stitch the yarn is the other's */
-        var h = col[me + 3] ? col[q + 3] ? f : 255 : 0;
-        for (var c = 0; c < 3; c++) {
-          var v = h === 255 ? col[me + c] : h === 0 ? col[q + c] : (col[me + c] * h + col[q + c] * (255 - h)) / 255;
-          out[o + c] = v < 128 ? 2 * v * g / 255 : 255 - 2 * (255 - v) * (255 - g) / 255;
+   as 'overlay' lays it: what is dark is multiplied, what is light screened.
+   It begins at the stitch x0. Given out, which holds what was knitted of
+   the colours in had, it works only the stitches that differ */
+var LAID = null;
+function knit(col, W, n, y0, cloth, grey, x0, out, had) {
+  var S = cloth.S, tw = cloth.w, pw = W * S, ph = Math.round(n * S * RHO), i, x, v, g;
+  if (!LAID) for (LAID = new Uint8ClampedArray(65536), v = 0; v < 256; v++) for (g = 0; g < 256; g++) LAID[v << 8 | g] = v < 128 ? 2 * v * g / 255 : 255 - 2 * (255 - v) * (255 - g) / 255;
+  if (!out || out.length !== pw * ph * 4) { out = new Uint8ClampedArray(pw * ph * 4); had = null; }
+  x0 = x0 || 0;
+  var from = Math.round(y0 * S * RHO), own = cloth.own, dir = cloth.dir, st = W * 4, px = new Uint32Array(out.buffer), c4 = new Uint32Array(col.buffer), h4 = had && new Uint32Array(had.buffer);
+  for (var r = 2; r < n + 2; r++) {
+    /* the px whose middles lie in the row */
+    var a0 = Math.ceil((r - 2 + y0) * S * RHO - 0.5) - from, a1 = Math.min(Math.ceil((r - 1 + y0) * S * RHO - 0.5) - from, ph);
+    for (x = 0; x < W; x++) {
+      var s = r * W + x, me = s * 4, any = 0, same = !!had;
+      for (i = -2; i < 3; i++) { v = c4[s + i * W]; any |= v; if (same && v !== h4[s + i * W]) same = false; }
+      if (same || !any && !had) continue;
+      var R = col[me], G = col[me + 1], B = col[me + 2], A = col[me + 3];
+      for (var py = Math.max(a0, 0); py < a1; py++) {
+        var k = (from + py) % tw * tw + (x0 + x) % 24 * S, o = py * pw + x * S;
+        for (i = 0; i < S; i++, o++, k++) {
+          var f = own[k], R1 = R, G1 = G, B1 = B, A1 = A;
+          if (f < 255) {
+            var q = me + dir[k] * st, e = 255 - f, a = col[q + 3];
+            /* beside a clear stitch the yarn is the other's */
+            if (a) {
+              if (!A) { R1 = col[q]; G1 = col[q + 1]; B1 = col[q + 2]; }
+              else { R1 = (R * f + col[q] * e) / 255 + 0.5 | 0; G1 = (G * f + col[q + 1] * e) / 255 + 0.5 | 0; B1 = (B * f + col[q + 2] * e) / 255 + 0.5 | 0; }
+            }
+            A1 = (A * f + a * e) / 255 + 0.5 | 0;
+          }
+          g = grey[k];
+          px[o] = A1 ? A1 << 24 | LAID[B1 << 8 | g] << 16 | LAID[G1 << 8 | g] << 8 | LAID[R1 << 8 | g] : 0;
         }
-        out[o + 3] = a;
       }
     }
   }
   return { px: out, w: pw, h: ph };
+}
+
+/* What moves is knitted afresh each time, in the same stitches: the cell,
+   over the rows and stitches box says ([x0, y0, w, h]) */
+function mover() {
+  var P = null, box = null, patch = null, col = null, had = null, cloth = null, grey = null;
+  return {
+    lay: function (m) {
+      P = plan(m.L);
+      box = m.box;
+      patch = new Patch(box[0], box[1] - 2, box[2], box[3] + 4);
+      col = new Uint8ClampedArray(patch.w * patch.h * 4);
+      had = new Uint8ClampedArray(col.length);
+      cloth = weave(m.S);
+      grey = m.grey;
+    },
+    at: function (m) {
+      var clear = anaphase(P, m.t, patch), r, was = had;
+      r = knit(bytes(patch, m.dye, col), box[2], box[3], box[1], cloth, grey, box[0], m.px, had);
+      had = col;
+      col = was;
+      r.clear = clear;
+      return r;
+    }
+  };
 }
 
 /* the knitter: told of a layout, then asked for strips */
@@ -537,28 +617,26 @@ function knitter() {
       if (!cloth || cloth.S !== m.S) cloth = weave(m.S);
       grey = m.grey;
     },
-    sew: function (m) { return embroider(plan(m.L), m.z, m.pitch); },
     strip: function (m) { return knit(ground.rows(m.y0 - 2, m.y1 + 2, m.dusk), W, m.y1 - m.y0, m.y0, cloth, grey); }
   };
 }
 
 if (typeof document === 'undefined') {
   if (typeof module !== 'undefined') {
-    module.exports = { plan: plan, embroider: embroider, dig: dig, knitter: knitter, way: way };
+    module.exports = { plan: plan, Patch: Patch, anaphase: anaphase, bytes: bytes, weave: weave, knit: knit, dig: dig, knitter: knitter, mover: mover, way: way };
     return;
   }
-  var mine = knitter();
+  var mine = null;
   self.onmessage = function (ev) {
     var m = ev.data;
-    if (m.sew) {
-      var o = mine.sew(m);
-      self.postMessage({ id: m.id, on: o }, o.map(function (s) { return s.px.buffer; }));
-    } else if (m.L) mine.lay(m);
-    else {
-      var r = mine.strip(m);
-      r.id = m.id;
-      self.postMessage(r, [r.px.buffer]);
+    if (m.L) {
+      mine = m.box ? mover() : mine || knitter();
+      mine.lay(m);
+      return;
     }
+    var r = m.t === undefined ? mine.strip(m) : mine.at(m);
+    r.id = m.id;
+    self.postMessage(r, [r.px.buffer]);
   };
   return;
 }
@@ -833,7 +911,7 @@ function through(p) {
 }
 
 function course() {
-  var gw = L.g.w, gh = L.g.h, W = root.clientWidth, off = L.top, m = L.wide ? Math.max(W * 0.06, 34) : 13, p = [];
+  var gw = L.g.w, gh = L.g.h, W = root.clientWidth, off = L.top, m = L.wide ? Math.max(Math.min(W * 0.06, (L.W / 2 - plan(L).len) * gw * 0.5), 22) : 13, p = [];
   function Y(r) { return off + r * gh; }
   var c = L.eye.cell, e = L.eye.memory, mail = stratum('sky').querySelector('h3 a').getBoundingClientRect(), hb = host.getBoundingClientRect();
   var R = W - m, lx = m, soil = L.now, bed = L.memory, cv = L.cave;
@@ -845,10 +923,10 @@ function course() {
   /* through the cave */
   var path = way(dug(), L), i;
   p.push([lx * 0.9, Y((bed[1] + path[0][1]) / 2 - 6)]);
-  for (i = L.wide ? 9 : 3; i < path.length - (L.wide ? 8 : 2); i += 4) p.push([Math.min(Math.max(path[i][0] * gw, lx * 0.8), W - lx * 0.8), Y(path[i][1])]);
+  for (i = L.wide ? 9 : 3; i < path.length - (L.wide ? 8 : 2); i += 4) p.push([Math.min(Math.max(path[i][0] * gw, lx * 0.8), W - lx * 0.8), Y(path[i][1] + (L.wide ? 2.4 : 1.2) * Math.sin(i * 0.33))]);
   /* past the lava and the certificates, then under the address */
   var by = mail.bottom - hb.top + (L.wide ? 20 : 12), y4 = Y(L.sky[0]);
-  p.push([R, Y(L.rock[0] - 6)], [R + m * 0.1, Y((L.rock[0] + L.rock[1]) / 2)], [R - m * 0.2, y4]);
+  p.push([R, Y(L.rock[0] - 6)], [R, Y((L.rock[0] + L.rock[1]) / 2)], [R - m * 0.2, y4]);
   var left = mail.left - hb.left, wide = mail.width;
   var cy = Math.max(y4 + 10, by - (L.wide ? 210 : 190));
   p.push([W * 0.7, cy], [W * 0.42, cy - 8], [Math.max(left - wide * 0.12, m), cy + (by - cy) * 0.5], [Math.max(left - 14, 12), by - 6], [left + wide * 0.16, by + 5], [left + wide * 0.5, by + 1], [Math.min(left + wide * 0.86, W - 104), by + 4], [Math.min(left + wide + 18, W - 84), by + 2]);
@@ -986,57 +1064,52 @@ function pull(now) {
 }
 
 /* -------------------------------------------------------------- the cell */
-/* Sewn over the hollow the ground keeps for it: the spindle in single
-   threads, laid by hand from the poles, and the chromosomes in satin,
-   which the knitter's worker sews once and which are then only moved. A
-   pair lies crossed over the middle until the reader comes, and is drawn
-   apart on the way in, so that the words are there when it is done. */
+/* It divides as the reader comes to it, knitted afresh at every step in
+   the very stitches of the ground it lies in, by a hand of its own so that
+   it waits on no strip. Its pairs lie crossed over the middle and are drawn
+   apart, and the words between them are let in as they go. */
 
-var cell = null, shown = null, part = 0, aim = 0, dye = 0, moved = 0, last = 0;
-
-function ink(c, a) { return 'rgba(' + c + ',' + a + ')'; }
+var hand = null, cell = null, shown = null, part = 0, aim = 0, dye = 0, moved = 0, last = 0, waits = 0;
 
 function sow() {
-  var z = L.g.w, dpr = Math.min(window.devicePixelRatio || 1, 2), id = ++serial, P = plan(L);
-  var hx = Math.min((P.wide ? P.len : P.wid) + 9, L.W / 2) * z, hy = ((P.wide ? P.wid : P.len) + 9) * z, cv = document.createElement('canvas');
-  cv.width = Math.round(hx * 2 * dpr);
-  cv.height = Math.round(hy * 2 * dpr);
-  cv.style.cssText = 'left:' + (P.cx * z - hx).toFixed(2) + 'px;top:' + (L.top + P.cy * z - hy).toFixed(2) + 'px;width:' + (hx * 2).toFixed(2) + 'px;height:' + (hy * 2).toFixed(2) + 'px';
-  var mine = { cv: cv, x: cv.getContext('2d'), P: P, z: z, dpr: dpr, hx: hx, hy: hy, on: null };
-  var take = function (r) {
-    if (mine.dead) return;
-    mine.on = r.on.map(function (s) {
-      var c = document.createElement('canvas');
-      c.width = s.w;
-      c.height = s.h;
-      c.getContext('2d').putImageData(new ImageData(s.px, s.w, s.h), 0, 0);
-      return { cv: c, x: s.x, y: s.y };
-    });
-    if (shown) empty(shown);
-    shown = cv;
-    layer.appendChild(cv);
-    mine.fresh = true;
-    pace();
-  };
-  if (cell) cell.dead = true;
-  cell = mine;
-  var m = { sew: true, id: id, L: L, z: z * dpr, pitch: Math.max(2.3 * Math.min(z / 8, 1.15), 1.9) * dpr };
-  asked[id] = take;
-  if (worker) worker.postMessage(m);
-  else setTimeout(function () { answer({ id: id, on: local.sew(m) }); }, 0);
+  var P = plan(L), us = P.len + 2, vs = P.wid + 2, hx = P.wide ? us : vs, hy = (P.wide ? vs : us) / RHO, cy = P.cy / RHO;
+  var x0 = Math.max(Math.floor(P.cx - hx), 0), y0 = Math.max(Math.floor((cy - hy) / 5) * 5, 0), box = [x0, y0, Math.min(Math.ceil(P.cx + hx), L.W) - x0, Math.ceil((cy + hy - y0) / 5) * 5];
+  var cv = document.createElement('canvas'), m = { L: L, S: S, grey: grey(S), box: box }, w = stratum('now').querySelector('.words');
+  cv.width = box[2] * S;
+  cv.height = Math.round(box[3] * S * RHO);
+  cv.style.cssText = 'left:' + (x0 * L.g.w).toFixed(3) + 'px;top:' + (L.top + y0 * L.g.h).toFixed(3) + 'px;width:' + (box[2] * L.g.w).toFixed(3) + 'px;height:' + (box[3] * L.g.h).toFixed(3) + 'px';
+  cell = { cv: cv, P: P, y: P.cy / RHO * L.g.h, h: hy * L.g.h, words: w, half: P.wide ? w.offsetWidth / 2 : w.offsetHeight / 2, was: '' };
+  waits = 0;
+  if (hand && hand.end) hand.end();
+  hand = null;
+  if (worker) {
+    try {
+      var own = new Worker(HERE);
+      own.postMessage(m);
+      own.onmessage = function (ev) { answer(ev.data); };
+      own.onerror = function () { if (cell && cell.cv === cv) { hand = here(m); waits = 0; pace(); } };
+      hand = { ask: function (q) { own.postMessage(q, q.px ? [q.px.buffer] : []); }, end: function () { own.terminate(); } };
+    } catch (err) {}
+  }
+  hand = hand || here(m);
+  pace();
+}
+
+/* the same hand on the page's own thread, where there is no other */
+function here(m) {
+  var k = mover();
+  k.lay(m);
+  return { ask: function (q) { setTimeout(function () { var r = k.at(q); r.id = q.id; answer(r); }, 0); } };
 }
 
 /* where the reader has it: 0 as it comes in at the foot of the window, 1
    once its middle is well up in it */
 function pace() {
-  if (!cell || !cell.on) return;
-  var y = layer.getBoundingClientRect().top + L.top + cell.P.cy * cell.z, h = window.innerHeight;
+  if (!cell) return;
+  var y = layer.getBoundingClientRect().top + L.top + cell.y, h = window.innerHeight;
   aim = reduced.matches ? 1 : Math.min(Math.max((h * 1.02 - y) / (h * 0.34), 0), 1);
-  if (y - cell.hy > h * 1.3 || y + cell.hy < -h * 0.3) {
-    if (part === aim && !cell.fresh) return;
-    part = aim;
-  }
-  if (cell.fresh && reduced.matches) { part = 1; dye = dusk() ? 1 : 0; }
+  /* out of sight it is where it should be at once */
+  if (reduced.matches || y - cell.h > h * 1.3 || y + cell.h < -h * 0.3) part = aim;
   if (!moved) { last = 0; moved = requestAnimationFrame(stir); }
 }
 
@@ -1044,91 +1117,51 @@ function stir(now) {
   moved = 0;
   var dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016, to = dusk() ? 1 : 0;
   last = now;
-  if (cell.fresh) { cell.fresh = false; dye = to; }
+  if (!cell.was) dye = to;
+  if (!shown) part = aim;
   part += (aim - part) * (1 - Math.exp(-dt * 6));
-  if (Math.abs(aim - part) < 0.0015 || reduced.matches) part = aim;
+  if (Math.abs(aim - part) < 0.003) part = aim;
   var step = dt * 1000 / Math.max(turn, 1);
   dye = to > dye ? Math.min(dye + step, to) : Math.max(dye - step, to);
-  divide(part);
+  divide();
   if (part !== aim || dye !== to) moved = requestAnimationFrame(stir);
 }
 
-/* the cell at t, from nought to one */
-function divide(t) {
-  var c = cell, P = c.P, x = c.x, z = c.z, k = Math.min(Math.max(z / 8, 0.8), 1.2), w = P.wide;
-  function h(i, s) { return hash(i, s, 97); }
-  function put(u, v) { return w ? [u, v] : [v, u]; }
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  x.globalCompositeOperation = 'source-over';
-  x.clearRect(0, 0, c.cv.width, c.cv.height);
-  x.setTransform(c.dpr, 0, 0, c.dpr, c.hx * c.dpr, c.hy * c.dpr);
-  x.lineCap = 'round';
-  var slow = t * t * (3 - 2 * t), pole = P.pole * z * (0.9 + 0.1 * slow), A = P.A * z, b = P.b * z, half = P.wid * z * (1 - P.nip);
-  /* one thread: its shade on the cloth, itself, its ply and its light */
-  function lay1(q, fat, rgb, dark, end) {
-    var a = put(q[0], q[1]), b1 = put(q[2], q[3]), b2 = put(q[4], q[5]), e = put(q[6], q[7]);
-    function go(dx, dy) { x.beginPath(); x.moveTo(a[0] + dx, a[1] + dy); x.bezierCurveTo(b1[0] + dx, b1[1] + dy, b2[0] + dx, b2[1] + dy, e[0] + dx, e[1] + dy); }
-    x.lineWidth = fat + 0.9; x.strokeStyle = ink('12,4,7', 0.42); go(0.9 * k, 1.7 * k); x.stroke();
-    x.lineWidth = fat; x.strokeStyle = 'rgb(' + dark + ')'; go(0, 0); x.stroke();
-    x.lineWidth = fat * 0.7; x.strokeStyle = 'rgb(' + rgb + ')'; x.setLineDash([2.1 * k, 1.5 * k]); x.lineCap = 'butt'; go(-fat * 0.12, -fat * 0.17); x.stroke();
-    x.setLineDash([]); x.lineCap = 'round';
-    if (end) {
-      /* a knot where it stops */
-      x.fillStyle = ink('12,4,7', 0.4); x.beginPath(); x.arc(e[0] + 0.8 * k, e[1] + 1.5 * k, fat * 0.95, 0, 7); x.fill();
-      x.fillStyle = 'rgb(' + dark + ')'; x.beginPath(); x.arc(e[0], e[1], fat * 0.95, 0, 7); x.fill();
-      x.fillStyle = 'rgb(' + rgb + ')'; x.beginPath(); x.arc(e[0] - fat * 0.22, e[1] - fat * 0.28, fat * 0.6, 0, 7); x.fill();
+/* one asked for at a time; the px go back and forth with the asking */
+function divide() {
+  var c = cell, key = part.toFixed(3) + dye.toFixed(2), id;
+  if (waits || c.was === key) return;
+  waits = id = ++serial;
+  var q = { id: id, t: part, dye: dye, px: c.px };
+  asked[id] = function (r) {
+    if (waits !== id) return;
+    waits = 0;
+    c.was = key;
+    c.px = r.px;
+    c.cv.getContext('2d').putImageData(new ImageData(r.px, r.w, r.h), 0, 0);
+    if (shown !== c.cv) {
+      if (shown) empty(shown);
+      shown = c.cv;
+      layer.appendChild(shown);
     }
+    clear(c, r.clear, q.t);
+    divide();
+  };
+  hand.ask(q);
+  c.px = null;
+}
+
+/* the words show as far from the middle as it is clear of chromosomes, and
+   whole once that is all of them. A mask, not a clip: what sews them must
+   not think them out of sight */
+function clear(c, far, t) {
+  var z = L.g.w, a = (far + 1 - 4.5 * (1 - t)) * z, m = '';
+  if (t < 1 && a < c.half + 2 * z) {
+    a = Math.max(a, -2 * z);
+    m = 'linear-gradient(' + (c.P.wide ? 90 : 180) + 'deg,transparent calc(50% - ' + (a + 2 * z).toFixed(1) + 'px),#000 calc(50% - ' + Math.max(a, 0).toFixed(1) + 'px),#000 calc(50% + ' + Math.max(a, 0).toFixed(1) + 'px),transparent calc(50% + ' + (a + 2 * z).toFixed(1) + 'px)) no-clip';
   }
-  var CREAM = '232,214,184', DUN = '150,122,98', GOLD = '236,196,132', TAN = '156,108,62', i, s, j;
-  function from(i, s) { var a = h(i, 1 + s) * 6.28, r = (0.02 + 0.045 * h(i, 5 + s)) * A; return [s * pole + Math.cos(a) * r, Math.sin(a) * r]; }
-  for (s = -1; s <= 1; s += 2) {
-    var g = put(s * pole, 0), glow = x.createRadialGradient(g[0], g[1], 0, g[0], g[1], A * 0.75);
-    glow.addColorStop(0, ink('255,190,120', 0.34)); glow.addColorStop(0.3, ink('240,150,100', 0.13)); glow.addColorStop(1, ink('240,150,100', 0));
-    x.fillStyle = glow; x.fillRect(g[0] - A, g[1] - A, 2 * A, 2 * A);
-    /* out from the pole, a few as far as the wall */
-    for (i = 0; i < 17; i++) {
-      var p0 = from(i + 30, s), an = (i / 16 - 0.5) * 4 + (h(i, 11 + s) - 0.5) * 0.22, room = P.len * z - pole, wall1 = room / Math.max(Math.cos(an), 0.32), out = i % 5 === 2 && Math.abs(an) < 1.3, ln = out ? Math.min(wall1 - 1.6 * z, A * 1.3) : Math.min(wall1 * (0.4 + 0.55 * h(i, 13 + s)), A * (0.4 + 0.5 * h(i, 16 + s)));
-      var bend = (h(i, 14 + s) - 0.5) * 1.1 + an * 0.16, X = s * pole;
-      lay1([p0[0], p0[1], X + s * Math.cos(an) * ln * 0.35, Math.sin(an) * ln * 0.35, X + s * Math.cos(an + bend) * ln * 0.7, Math.sin(an + bend) * ln * 0.7, X + s * Math.cos(an + bend) * ln, Math.sin(an + bend) * ln], (0.9 + 0.7 * h(i, 15)) * k, CREAM, DUN, false);
-    }
-  }
-  /* pole to middle and past it, where those of the one side lie between
-     those of the other; none is tied to a chromosome */
-  var N = w ? 5 : 3;
-  for (j = -1; j <= 1; j += 2) for (i = 0; i < N * 2; i++) {
-    s = i % 2 ? 1 : -1;
-    var f = (i + 0.5 + 0.5 * (h(i, 21 + j) - 0.5)) / (N * 2), lo = b * (w ? 1.12 : 0.97), v = j * (lo + (half - (w ? 2 : 1) * z - lo) * f), over = (0.5 + 1.1 * h(i, 23 + j)) * A * (0.35 + 0.5 * (1 - slow) + 0.2), q0 = from(i + 50, s);
-    lay1([q0[0], q0[1], s * pole * 0.8, v * (0.62 + 0.1 * h(i, 24)), s * pole * 0.5, v * (1.03 + 0.05 * h(i, 25)), -s * over, v * (1 + 0.03 * (h(i, 26 + j) - 0.5))], (1.05 + 1.1 * h(i, 27 + j)) * k, CREAM, DUN, true);
-  }
-  /* the chromosomes, each on a few threads of its own, gathered where it
-     is held; no two set off at quite the same time */
-  var at1 = P.on.map(function (o, i) {
-    var a = Math.min(Math.max((t - 0.16 * h(i, 31)) / 0.84, 0), 1);
-    a = a * a * (3 - 2 * a);
-    return [o.r * 0.3 + (o.u - o.r * 0.3) * a, o.v * (0.94 + 0.06 * a), a];
-  });
-  P.on.forEach(function (o, i) {
-    for (s = -1; s <= 1; s += 2) for (j = -1; j <= 1; j++) {
-      var u = s * at1[i][0] * z, v = at1[i][1] * z, q = from(i * 3 + j + 70, s), side = j * (2.6 + 1.6 * h(i, 33)) * k, mid1 = (s * pole + u) / 2, bow = o.lean * A * 0.14;
-      lay1([q[0], q[1], s * pole + (u - s * pole) * 0.3, v * 0.34 + bow + side * 1.4, s * pole + (u - s * pole) * 0.72, v * 0.84 + bow * 0.7 + side * 1.6, u - s * o.r * 0.5 * z, v + side * 0.6], (j ? 1.15 : 1.7) * k, GOLD, TAN, false);
-    }
-  });
-  P.on.forEach(function (o, i) {
-    for (s = 0; s < 2; s++) {
-      var m = c.on[i * 2 + s], q = put((s ? 1 : -1) * at1[i][0] * z, at1[i][1] * z);
-      x.drawImage(m.cv, q[0] + m.x / c.dpr, q[1] + m.y / c.dpr, m.cv.width / c.dpr, m.cv.height / c.dpr);
-    }
-  });
-  /* the barrels the poles are gathered on */
-  for (s = -1; s <= 1; s += 2) for (j = 0; j < 2; j++) {
-    var bl = c.on[P.on.length * 2 + j], bp = put(s * pole, 0);
-    x.drawImage(bl.cv, bp[0] + bl.x / c.dpr, bp[1] + bl.y / c.dpr, bl.cv.width / c.dpr, bl.cv.height / c.dpr);
-  }
-  if (dye) {
-    x.globalCompositeOperation = 'source-atop';
-    x.fillStyle = ink('30,12,34', 0.36 * dye);
-    x.fillRect(-c.hx, -c.hy, 2 * c.hx, 2 * c.hy);
-  }
+  if (a <= -2 * z && m) m = 'linear-gradient(transparent,transparent) no-clip';
+  if (c.words.style.mask !== m) c.words.style.mask = m;
 }
 
 /* ------------------------------------------------------------- the cues */
