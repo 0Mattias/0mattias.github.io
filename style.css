@@ -926,13 +926,19 @@ html.deep .certs li { font-size: 17px; }
 .yarn .lit { stroke: rgba(255, 254, 248, 0.75); }
 .yarn .ply { stroke: rgba(112, 78, 54, 0.42); }
 .yarn .ridge { stroke: rgba(12, 5, 4, 0.26); }
-.yarn g:not(.needle) > path { visibility: hidden; }
-.yarn g:not(.needle) > path.on { visibility: visible; }
-.yarn .tail { stroke: #efe4d0; }
+.yarn > g:not(.needle) > path { visibility: hidden; }
+.yarn > g:not(.needle) > path.on { visibility: visible; }
+.yarn .loose { stroke: #f1e6d2; }
+.yarn .loose.dark { stroke: rgba(12, 5, 4, 0.42); }
+.yarn .loose.twist { stroke: rgba(112, 78, 54, 0.3); stroke-linecap: butt; }
+.yarn .pits { stroke: rgba(12, 5, 4, 0.5); stroke-width: 3; }
 .yarn .cast { fill: rgba(12, 5, 4, 0.5); }
-.yarn .steel { fill: #b9bec9; stroke: #6c717d; stroke-width: 0.4; }
-.yarn .gleam { stroke: #fff; stroke-width: 0.8; }
-.yarn .hole { fill: #3b2d29; }
+.yarn .gleam { stroke: rgba(255, 255, 255, 0.72); stroke-width: 0.9; }
+.yarn .glint { stroke: #fff; stroke-width: 2; }
+.yarn .hole { fill: #2b1c17; }
+.yarn .in { stroke: #f1e6d2; stroke-width: 2; }
+.yarn .over.dark { stroke: rgba(12, 5, 4, 0.34); stroke-width: 2.6; }
+.yarn .over.light { stroke: rgba(255, 236, 208, 0.16); stroke-width: 2; }
 
 html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 

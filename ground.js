@@ -879,10 +879,13 @@ function lay(again) {
 
 /* ------------------------------------------------------------ the thread */
 /* Running stitches along one long curve, each a path of its own with its
-   shade and its light, shown one after another as the needle goes by; so
-   only the stitch at the needle changes, never the drawing whole. */
+   shade and its light. The needle goes along the curve ahead of them, over
+   the cloth where a stitch will lie and under it between, so it is always
+   woven through the next few; the thread comes after it by its eye, and the
+   stitch it is making grows as it goes. Only that one and the needle are
+   ever drawn anew, never the drawing whole. */
 
-var NS = 'http://www.w3.org/2000/svg', svg = null, stitches = [], reach = null, needle = null, tail = null, line = null, sFar = 0, sNow = 0, raf = 0;
+var NS = 'http://www.w3.org/2000/svg', svg = null, stitches = [], needle = null, line = null, sFar = 0, where = 0, raf = 0;
 
 function node(name, at, into) {
   var n = document.createElementNS(NS, name);
@@ -915,7 +918,8 @@ function course() {
   function Y(r) { return off + r * gh; }
   var c = L.eye.cell, e = L.eye.memory, mail = stratum('sky').querySelector('h3 a').getBoundingClientRect(), hb = host.getBoundingClientRect();
   var R = W - m, lx = m, soil = L.now, bed = L.memory, cv = L.cave;
-  p.push([W * 0.72, Y(2)], [W * 0.80, Y(9)], [R - m * 0.4, Y(soil[0] + (soil[1] - soil[0]) * 0.22)], [R, Y(c[1])], [R - m * 0.3, Y(c[1] + c[3] * 1.4)]);
+  /* from the grass, clear of the band over it */
+  p.push([W * 0.72, Y(L.first + 8)], [W * 0.80, Y(L.first + 13)], [R - m * 0.4, Y(soil[0] + (soil[1] - soil[0]) * 0.22)], [R, Y(c[1])], [R - m * 0.3, Y(c[1] + c[3] * 1.4)]);
   /* back across under the cell, and along the beds round the other way */
   var gap = (c[1] + c[3] * (L.wide ? 1.75 : 3) + bed[0]) / 2;
   gap = Math.min(Math.max(gap, c[1] + c[3] * 1.3), bed[0] - 3);
@@ -958,6 +962,61 @@ function dug() {
   return hole;
 }
 
+/* how far into a stitch the needle's eye is when it rests */
+var REST = 0.27;
+function rest(i) { return stitches[i].from + (stitches[i].end - stitches[i].from) * REST; }
+
+function f1(v) { return v.toFixed(1); }
+
+/* a stitch as it lies from where it comes up to e: its shade, itself, its
+   light, its plies, and where it goes in */
+function stitch(t, e, fat, k) {
+  var a = at(t.from), b = at((t.from + e) / 2), c = at(e), tx = c[0] - a[0], ty = c[1] - a[1], tl = Math.hypot(tx, ty) || 1, off = t.off, i;
+  tx /= tl; ty /= tl;
+  a = [a[0] - ty * off, a[1] + tx * off];
+  c = [c[0] + ty * off, c[1] - tx * off];
+  var qx = 2 * b[0] - (a[0] + c[0]) / 2, qy = 2 * b[1] - (a[1] + c[1]) / 2, few = Math.min(tl / (12 * k), 1);
+  function d(x, y, cut) { cut *= few; return 'M' + f1(a[0] + x + tx * cut) + ' ' + f1(a[1] + y + ty * cut) + 'Q' + f1(qx + x) + ' ' + f1(qy + y) + ' ' + f1(c[0] + x - tx * cut) + ' ' + f1(c[1] + y - ty * cut); }
+  /* a stitch is fat in its middle and goes in at a point */
+  var hw = fat * 0.58, ox = -ty * hw, oy = tx * hw, m1 = 0.2 * tl, full = 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'C' + f1(a[0] + ox * 0.62) + ' ' + f1(a[1] + oy * 0.62) + ' ' + f1(a[0] + ox + tx * m1) + ' ' + f1(a[1] + oy + ty * m1) + ' ' + f1(b[0] + ox) + ' ' + f1(b[1] + oy) + 'S' + f1(c[0] + ox * 0.62) + ' ' + f1(c[1] + oy * 0.62) + ' ' + f1(c[0]) + ' ' + f1(c[1]) + 'S' + f1(b[0] - ox + tx * m1) + ' ' + f1(b[1] - oy + ty * m1) + ' ' + f1(b[0] - ox) + ' ' + f1(b[1] - oy) + 'S' + f1(a[0] - ox * 0.62) + ' ' + f1(a[1] - oy * 0.62) + ' ' + f1(a[0]) + ' ' + f1(a[1]) + 'Z';
+  /* its two plies go round each other */
+  for (var o = '', n = Math.max(Math.round(tl / (3.6 * k)), 2), i = 1; i < n; i++) {
+    var u = i / n, v = 1 - u, X = v * v * a[0] + 2 * v * u * qx + u * u * c[0], Y = v * v * a[1] + 2 * v * u * qy + u * u * c[1], r = hw * (i === 1 || i === n - 1 ? 0.62 : 0.86);
+    o += 'M' + f1(X - ty * r - tx * 1.7 * k) + ' ' + f1(Y + tx * r - ty * 1.7 * k) + 'L' + f1(X + ty * r + tx * 1.7 * k) + ' ' + f1(Y - tx * r + ty * 1.7 * k);
+  }
+  return [d(1.3 * k, 1.9 * k, 1.5 * k), full, d(-0.7 * k, -0.95 * k, 4.4 * k), o, c];
+}
+
+/* The needle, lying along x from the thread's end of its eye, k to the px:
+   a gilt eye, a round shank and a long taper. Its light and its shade are
+   laid on afresh as it turns, since the sun does not turn with it. */
+var LONG = 80, live = null, ply2 = null, loose = null;
+function forge(k) {
+  var shank = 'M-5 0C-5 -2.3 -2.6 -3.3 1.5 -3.4C7 -3.5 11 -3.1 16 -2.7C32 -2.6 48 -2 62 -1.1C68 -0.7 73 -0.3 75 0C73 0.3 68 0.7 62 1.1C48 2 32 2.6 16 2.7C11 3.1 7 3.5 1.5 3.4C-2.6 3.3 -5 2.3 -5 0Z';
+  var slot = 'M-1.6 0C-1.6 -1.2 0 -1.5 3 -1.5C7 -1.5 10.5 -1 11.6 0C10.5 1 7 1.5 3 1.5C0 1.5 -1.6 1.2 -1.6 0Z';
+  var defs = node('defs', {}, svg), cp = node('clipPath', { id: 'needle-up', clipPathUnits: 'userSpaceOnUse' }, defs), cb = node('clipPath', { id: 'needle-body', clipPathUnits: 'userSpaceOnUse' }, defs);
+  node('path', { d: shank }, cb);
+  function metal(id, gold, steel) {
+    var g = node('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: 13, x2: 22 }, defs);
+    node('stop', { offset: 0, 'stop-color': gold }, g);
+    node('stop', { offset: 1, 'stop-color': steel }, g);
+    return 'url(#' + id + ')';
+  }
+  loose = [node('path', { 'class': 'loose dark', 'stroke-width': line.fat * 0.62 }, svg)];
+  needle = node('g', { 'class': 'needle' }, svg);
+  var pits = node('path', { 'class': 'pits' }, needle), up = node('g', { 'clip-path': 'url(#needle-up)' }, needle);
+  var cast = node('path', { d: shank, 'class': 'cast' }, up);
+  node('path', { d: shank, fill: metal('needle-dark', '#8f6322', '#5f667a') }, up);
+  var inn = node('g', { 'clip-path': 'url(#needle-body)' }, up), pale = node('path', { d: shank, fill: metal('needle-pale', '#ecc46a', '#bcc4d1') }, inn);
+  var gleam = node('path', { d: 'M-2 0L66 0', 'class': 'gleam' }, inn), glint = node('path', { d: 'M0 0L9 0', 'class': 'glint' }, inn);
+  node('path', { d: slot, 'class': 'hole' }, up);
+  node('path', { d: 'M-8 0.2C-4 -0.2 2 -0.3 6.5 0.4', 'class': 'in' }, up);
+  needle.up = node('path', {}, cp);
+  needle.set = { pits: pits, cast: cast, pale: pale, gleam: gleam, glint: glint, dark: node('path', { 'class': 'over dark' }, needle), light: node('path', { 'class': 'over light' }, needle) };
+  loose.push(node('path', { 'class': 'loose', 'stroke-width': line.fat * 0.44 }, svg), node('path', { 'class': 'loose twist', 'stroke-width': line.fat * 0.44, 'stroke-dasharray': f1(0.8 * k) + ' ' + f1(2.1 * k) }, svg));
+  ply2 = null;
+}
+
 function spin() {
   if (svg) svg.parentNode.removeChild(svg);
   var pts = course(), len = [0], i, top = [];
@@ -972,40 +1031,30 @@ function spin() {
   var ridge = node('g', { 'class': 'ridge', 'stroke-width': fat * 1.5 }, svg);
   var under = node('g', { 'class': 'shade', 'stroke-width': fat + 1.4 }, svg), body = node('g', { 'class': 'body' }, svg), lit = node('g', { 'class': 'lit', 'stroke-width': fat * 0.3 }, svg), ply = node('g', { 'class': 'ply', 'stroke-width': 0.6 * k }, svg);
   stitches = [];
-  function f1(v) { return v.toFixed(1); }
-  for (var s = 4, w = 0; s < line.all - 2; w++) {
-    /* by hand, so no two are quite of a length or quite in line */
-    var u1 = Math.sin(w * 12.9898) * 43758.5453, u2 = Math.sin(w * 78.233) * 12543.123, long = on * (0.9 + 0.2 * (u1 - Math.floor(u1))), skip = gap * (0.86 + 0.28 * (u2 - Math.floor(u2)));
-    var e = Math.min(s + long, line.all), a = at(s), b = at(s + long * 0.5), c = at(e), n = at(Math.min(e + skip, line.all)), tx = c[0] - a[0], ty = c[1] - a[1], tl = Math.hypot(tx, ty) || 1, off = (u2 - Math.floor(u2) - 0.5) * 1.1 * k;
-    tx /= tl; ty /= tl;
-    a = [a[0] - ty * off, a[1] + tx * off];
-    c = [c[0] + ty * off, c[1] - tx * off];
-    var qx = 2 * b[0] - (a[0] + c[0]) / 2, qy = 2 * b[1] - (a[1] + c[1]) / 2;
-    var d = function (x, y, cut) { return 'M' + f1(a[0] + x + tx * cut) + ' ' + f1(a[1] + y + ty * cut) + 'Q' + f1(qx + x) + ' ' + f1(qy + y) + ' ' + f1(c[0] + x - tx * cut) + ' ' + f1(c[1] + y - ty * cut); };
-    /* a stitch is fat in its middle and goes in at a point */
-    var hw = fat * 0.58, ox = -ty * hw, oy = tx * hw, m1 = 0.2 * tl, full = 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'C' + f1(a[0] + ox * 0.62) + ' ' + f1(a[1] + oy * 0.62) + ' ' + f1(a[0] + ox + tx * m1) + ' ' + f1(a[1] + oy + ty * m1) + ' ' + f1(b[0] + ox) + ' ' + f1(b[1] + oy) + 'S' + f1(c[0] + ox * 0.62) + ' ' + f1(c[1] + oy * 0.62) + ' ' + f1(c[0]) + ' ' + f1(c[1]) + 'S' + f1(b[0] - ox + tx * m1) + ' ' + f1(b[1] - oy + ty * m1) + ' ' + f1(b[0] - ox) + ' ' + f1(b[1] - oy) + 'S' + f1(a[0] - ox * 0.62) + ' ' + f1(a[1] - oy * 0.62) + ' ' + f1(a[0]) + ' ' + f1(a[1]) + 'Z';
-    /* its two plies go round each other */
-    var twist = function () {
-      for (var o = '', i = 1; i < 6; i++) {
-        var t = i / 6, v = 1 - t, X = v * v * a[0] + 2 * v * t * qx + t * t * c[0], Y = v * v * a[1] + 2 * v * t * qy + t * t * c[1], r = hw * (i === 1 || i === 5 ? 0.62 : 0.86);
-        o += 'M' + f1(X - ty * r - tx * 1.7 * k) + ' ' + f1(Y + tx * r - ty * 1.7 * k) + 'L' + f1(X + ty * r + tx * 1.7 * k) + ' ' + f1(Y - tx * r + ty * 1.7 * k);
-      }
-      return o;
-    };
-    stitches.push({ end: e, n: [node('path', { d: d(1.3 * k, 1.9 * k, 1.5 * k) }, under), node('path', { d: full }, body), node('path', { d: d(-0.7 * k, -0.95 * k, 4.4 * k) }, lit), node('path', { d: twist() }, ply),
-      node('path', { d: 'M' + f1(c[0] + 1) + ' ' + f1(c[1] + 1.4) + 'L' + f1(n[0] + 1) + ' ' + f1(n[1] + 1.4) }, ridge)], on: false });
-    s += long + skip;
+  /* by hand, so no two are quite of a length or quite in line */
+  function odd(w, m, n) { var u = Math.sin(w * m) * n; return u - Math.floor(u); }
+  for (var s = 4, w = 0; ; w++) {
+    var long = on * (0.9 + 0.2 * odd(w, 12.9898, 43758.5453)), skip = gap * (0.86 + 0.28 * odd(w, 78.233, 12543.123)), t = { from: s, end: s + long, next: s + long + skip, off: (odd(w, 78.233, 12543.123) - 0.5) * 1.1 * k, on: false };
+    /* the last few are never sewn: the needle rests in them, its eye up */
+    if (t.next + on * REST > line.all) { stitches.push(t); if (t.from > line.all + 130 * k) break; }
+    else {
+      var q = stitch(t, t.end, fat, k), n = at(t.next);
+      t.n = [node('path', { d: q[0] }, under), node('path', { d: q[1] }, body), node('path', { d: q[2] }, lit), node('path', { d: q[3] }, ply),
+        node('path', { d: 'M' + f1(q[4][0] + 1) + ' ' + f1(q[4][1] + 1.4) + 'L' + f1(n[0] + 1) + ' ' + f1(n[1] + 1.4) }, ridge)];
+      stitches.push(t);
+    }
+    s = t.next;
   }
-  tail = node('path', { 'class': 'tail', 'stroke-width': fat * 0.5 }, svg);
-  needle = node('g', { 'class': 'needle' }, svg);
-  var z = 1.5 * k;
-  node('path', { d: 'M0 0C6 -3.4 14 -3.4 46 0C14 3.4 6 3.4 0 0Z', transform: 'scale(' + z + ') translate(1.5 3)', 'class': 'cast' }, needle);
-  node('path', { d: 'M0 0C6 -3.4 14 -3.4 46 0C14 3.4 6 3.4 0 0Z', transform: 'scale(' + z + ')', 'class': 'steel' }, needle);
-  node('path', { d: 'M4 -0.9C16 -2 26 -1.4 42 -0.2', transform: 'scale(' + z + ')', 'class': 'gleam' }, needle);
-  node('ellipse', { cx: 6.6, cy: 0, rx: 3.1, ry: 1.05, transform: 'scale(' + z + ')', 'class': 'hole' }, needle);
+  for (i = 0; stitches[i].n; i++);
+  line.k = k;
+  line.fat = fat;
+  line.all = rest(i);
+  /* the stitch being made */
+  live = [node('path', { 'class': 'now' }, under), node('path', { 'class': 'now' }, body), node('path', { 'class': 'now' }, lit), node('path', { 'class': 'now' }, ply)];
+  forge(k);
   host.insertBefore(svg, layer.nextSibling);
-  if (reduced.matches) sNow = line.all;
-  sNow = Math.min(sNow, line.all);
+  if (reduced.matches) where = line.all;
+  where = Math.min(where, line.all);
   draw(true);
   follow();
 }
@@ -1018,20 +1067,109 @@ function at(s) {
   return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 }
 
+/* past its end the curve goes straight on */
+function ahead(s) {
+  var a = at(s);
+  if (s <= line.all) return a;
+  var b = at(line.all - 12), c = at(line.all), d = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, f = (s - line.all) / d;
+  return [c[0] + (c[0] - b[0]) * f, c[1] + (c[1] - b[1]) * f];
+}
+
+/* where a hand has it when it has come so far: it is pushed through the
+   cloth and slows while its eye is up, unless it goes too fast for that */
+function worked(s) {
+  var a = 0, b = stitches.length, m, t, p, much = 0.12 * Math.min(Math.max(1.4 - Math.abs(rate) / 500, 0), 1);
+  while (a < b) { m = a + b >> 1; if (stitches[m].from <= s) a = m + 1; else b = m; }
+  if (!a || !much) return s;
+  t = stitches[a - 1];
+  p = t.next - t.from;
+  return s - much * p * Math.sin((s - rest(a - 1)) / p * 6.2832);
+}
+
 function draw() {
-  var last = null;
-  stitches.forEach(function (t) {
-    var on = t.end <= sNow;
-    if (on) last = t;
-    if (on === t.on) return;
-    t.on = on;
-    t.n.forEach(function (n) { n.classList.toggle('on', on); });
-  });
-  var h = at(sNow), b = at(Math.max(sNow - 16, 0)), from = last ? at(last.end) : at(Math.max(sNow - 22, 0));
-  /* before its first stitch it points the way it will go */
-  var to = sNow < 16 ? at(16) : h, ang = Math.atan2(to[1] - b[1], to[0] - b[0]);
-  needle.setAttribute('transform', 'translate(' + h[0].toFixed(1) + ' ' + h[1].toFixed(1) + ') rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')');
-  tail.setAttribute('d', 'M' + from[0].toFixed(1) + ' ' + from[1].toFixed(1) + 'L' + (h[0] + 7 * Math.cos(ang)).toFixed(1) + ' ' + (h[1] + 7 * Math.sin(ang)).toFixed(1));
+  var i, t = null, k = line.k, long = LONG * k, now = -1, sNow = worked(where);
+  for (i = 0; i < stitches.length; i++) {
+    t = stitches[i];
+    if (t.from <= sNow) now = i;
+    if (!t.n) continue;
+    var done = t.end <= sNow;
+    if (done === t.on) continue;
+    t.on = done;
+    t.n.forEach(function (n) { n.classList.toggle('on', done); });
+  }
+  /* the one it is making */
+  t = stitches[Math.max(now, 0)];
+  var part = now >= 0 && sNow < t.end && sNow - t.from > 0.6;
+  if (part) stitch(t, sNow, line.fat * Math.min(0.55 + (sNow - t.from) / (16 * k), 1), k).slice(0, 4).forEach(function (d, i) { live[i].setAttribute('d', d); });
+  live.forEach(function (n) { n.classList.toggle('on', part); });
+  /* the needle is stiff: it lies from its eye to where its point has got
+     to, and rocks a little as it is worked through */
+  var h = ahead(sNow), e = ahead(sNow + long), turn = Math.sin((sNow - t.from) / (t.next - t.from) * 6.283) * 0.022, a = Math.atan2(e[1] - h[1], e[0] - h[0]) + turn, cs = Math.cos(a), sn = Math.sin(a);
+  needle.setAttribute('transform', 'translate(' + h[0].toFixed(2) + ' ' + h[1].toFixed(2) + ') rotate(' + (a * 180 / Math.PI).toFixed(2) + ') scale(' + k.toFixed(3) + ' ' + (k * 1.24).toFixed(3) + ')');
+  /* what of it is over the cloth, and the cloth that is over it: lips that
+     close round it at either end */
+  var clip = '', pits = '', over = '', from = -8, root5 = 5.5;
+  for (i = Math.max(now, 0); i < stitches.length; i++) {
+    t = stitches[i];
+    /* it lifts the cloth, which holds it by the middle alone */
+    var ease = (t.next - t.end) / k * 0.16, x0 = (t.from - sNow) / k - ease, x1 = (t.end - sNow) / k + ease, x2 = (t.next - sNow) / k - ease;
+    if (x0 > LONG) break;
+    if (i === Math.max(now, 0)) { x0 = Math.max(x0, -14); if (x1 < 5.5) root5 = Math.max(x2, 5.5); }
+    if (x1 > from) clip += 'M' + f1(x0) + ' -16Q' + f1(x0 + (x0 > from ? 2.4 : 0)) + ' 0 ' + f1(x0) + ' 16H' + f1(x1) + 'Q' + f1(x1 - 2.4) + ' 0 ' + f1(x1) + ' -16Z';
+    if (x1 > from && x1 < 74) pits += 'M' + f1(x1 - 1.6) + ' -2.2V2.2';
+    if (x2 > from && x2 < 74) pits += 'M' + f1(x2 + 1.6) + ' -2.2V2.2';
+    var g0 = Math.max(x1 + 1.2, from), g1 = Math.min(x2 - 1.2, 72);
+    if (g1 > g0) over += 'M' + f1(g0) + ' 0H' + f1(g1);
+  }
+  needle.up.setAttribute('d', clip || 'M0 0');
+  var set = needle.set;
+  /* the sun, and what is away from it, as the needle sees them */
+  function off(x, y) { return 'translate(' + (x * cs + y * sn).toFixed(2) + ' ' + (y * cs - x * sn).toFixed(2) + ')'; }
+  set.pits.setAttribute('d', pits || 'M0 0');
+  set.dark.setAttribute('d', over || 'M0 0');
+  set.light.setAttribute('d', over || 'M0 0');
+  set.cast.setAttribute('transform', off(2.1, 3.3));
+  set.pale.setAttribute('transform', off(-0.85, -1.15));
+  set.gleam.setAttribute('transform', off(-0.8, -1.05));
+  set.dark.setAttribute('transform', off(1.7, 2.6));
+  set.light.setAttribute('transform', off(-1, -1.5));
+  /* a glint runs up it with every stitch */
+  var u = (sNow / (30 * k)) % 1;
+  set.glint.setAttribute('transform', off(-0.6, -0.8) + ' translate(' + (14 + 44 * u).toFixed(1) + ' 0)');
+  set.glint.style.opacity = (Math.sin(u * 3.1416) * 0.95).toFixed(2);
+  trail([h[0] + root5 * k * cs, h[1] + root5 * k * sn], cs, sn);
+}
+
+/* the short end of the thread, that hangs out of the eye and comes after it
+   as it will: each place along it makes for where it would lie at rest,
+   back along the needle and down, the further out the later; it changes
+   sides only when the needle has well turned. line.busy
+   while it has not come to rest */
+var hang = 1, LIE = [[0, 0], [-4, 4.4], [-10, 7.4], [-16.5, 7.6], [-22.5, 6.4], [-28, 7.6], [-32, 11.4]];
+function trail(h, cs, sn) {
+  var k = line.k, n = LIE.length, i, q = ply2, side = hang = Math.abs(cs) > 0.4 ? cs > 0 ? 1 : -1 : hang, busy = false, fresh = !q || reduced.matches || Math.hypot(q[0][0] - h[0], q[0][1] - h[1]) > 300;
+  if (fresh) q = ply2 = LIE.map(function () { return [0, 0, 0, 0]; });
+  for (i = 0; i < n; i++) {
+    var p = q[i], u = LIE[i][0] * k, v = LIE[i][1] * k * side, x = h[0] + u * cs - v * sn, y = h[1] + u * sn + v * cs;
+    /* what weight it has draws it down the page */
+    y += Math.max(0, i - 1) * 1.5 * k;
+    if (fresh || !i) { p[0] = x; p[1] = y; continue; }
+    var w = 0.34 - 0.034 * i;
+    p[2] = (p[2] + (x - p[0]) * w * w) * (1 - 1.15 * w);
+    p[3] = (p[3] + (y - p[1]) * w * w) * (1 - 1.15 * w);
+    p[0] += p[2];
+    p[1] += p[3];
+    /* and it does not stretch */
+    var o = q[i - 1], dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy) || 1, far = 6.8 * k;
+    if (d > far) { p[0] = o[0] + dx / d * far; p[1] = o[1] + dy / d * far; }
+    if (Math.abs(p[2]) + Math.abs(p[3]) > 0.04) busy = true;
+  }
+  var c = 'M' + f1(q[0][0]) + ' ' + f1(q[0][1]);
+  for (i = 1; i < n - 1; i++) c += 'Q' + f1(q[i][0]) + ' ' + f1(q[i][1]) + ' ' + f1((q[i][0] + q[i + 1][0]) / 2) + ' ' + f1((q[i][1] + q[i + 1][1]) / 2);
+  c += 'L' + f1(q[n - 1][0]) + ' ' + f1(q[n - 1][1]);
+  loose.forEach(function (o) { o.setAttribute('d', c); });
+  loose[0].setAttribute('transform', 'translate(' + f1(1.2 * k) + ' ' + f1(1.9 * k) + ')');
+  line.busy = busy;
 }
 
 /* how much of it should be sewn: down to three fifths of the window, and
@@ -1039,7 +1177,7 @@ function draw() {
 function follow() {
   if (!line) return;
   if (reduced.matches) {
-    if (sNow !== line.all) { sNow = line.all; draw(); }
+    if (where !== line.all) { where = line.all; draw(); }
     return;
   }
   var y = window.pageYOffset, h = window.innerHeight, box = host.getBoundingClientRect(), to = h * 0.62 - box.top;
@@ -1047,20 +1185,26 @@ function follow() {
   var a = 0, b = line.top.length;
   while (a < b) { var m = a + b >> 1; if (line.top[m] <= to) a = m + 1; else b = m; }
   sFar = a ? line.s[Math.min(a, line.s.length) - 1] : 0;
+  /* it is worked a whole stitch at a time, and stops with its eye up */
+  for (a = 0, b = stitches.length; a < b;) { m = a + b >> 1; if (rest(m) <= sFar) a = m + 1; else b = m; }
+  sFar = a ? Math.min(rest(a - 1), line.all) : 0;
   if (!raf) { then = 0; raf = requestAnimationFrame(pull); }
 }
 
-var then = 0;
+var then = 0, rate = 0;
 function pull(now) {
   raf = 0;
   var dt = then ? Math.min((now - then) / 1000, 0.05) : 0.016;
   then = now;
-  /* it is pulled after the reader, quicker the further behind it is */
-  var d = sFar - sNow, v = d * (1 - Math.exp(-dt * 3.4)), most = Math.max(2400, Math.abs(d) * 4) * dt;
-  sNow += Math.min(Math.max(v, -most), most);
-  if (Math.abs(sFar - sNow) < 0.4) sNow = sFar;
+  /* drawn after the reader as by a hand that starts softly and stops
+     softly, and quicker the further behind it is */
+  var w = 10, d = where - sFar, c = rate + w * d, x = Math.exp(-w * dt), most = Math.max(2400, Math.abs(d) * 4) * dt, step = (d + c * dt) * x - d;
+  rate = (rate - w * c * dt) * x;
+  if (Math.abs(step) > most) { step = Math.sign(step) * most; rate = step / dt; }
+  where = Math.min(Math.max(where + step, 0), line.all);
+  if (Math.abs(sFar - where) < 0.15 && Math.abs(rate) < 4) { where = sFar; rate = 0; }
   draw();
-  if (sNow !== sFar) raf = requestAnimationFrame(pull);
+  if (where !== sFar || line.busy) raf = requestAnimationFrame(pull);
 }
 
 /* -------------------------------------------------------------- the cell */
