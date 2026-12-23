@@ -28,7 +28,7 @@ STILLS = Path(__file__).resolve().parent.parent / "stills"
 COLS, ROWS = 13, 15
 KW, DPR = 10, 2
 RHO = 0.8
-QUALITY = 78
+QUALITY, EDGE = 65, 80
 
 PAPERS = {"day": (0xF6, 0xF3, 0xEC), "dusk": (0x23, 0x1E, 0x22)}
 YARNS = {"day": ((0xA3, 0x26, 0x2C), (0x2C, 0x5A, 0x39)), "dusk": ((0xEA, 0xDF, 0xD1), (0xB8, 0x44, 0x4A))}
@@ -385,7 +385,7 @@ def main():
         px[px[..., 3] == 0] = 0
         im = Image.fromarray(px, "RGBA")
         path = STILLS / ("motifs-%s.webp" % look)
-        im.save(path, "WEBP", quality=QUALITY, method=6, exact=False)
+        im.save(path, "WEBP", quality=QUALITY, alpha_quality=EDGE, method=6)
         if o.png:
             im.save(Path(o.png) / ("motifs-%s.png" % look))
         print("wrote %s: %d bytes, %dx%d" % (path, path.stat().st_size, *im.size))

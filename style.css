@@ -771,7 +771,9 @@ p:last-child { margin-bottom: 0; }
 
 .entry ul { list-style: none; margin-top: 6px; }
 
-.entry li + li { margin-top: 3px; }
+.entry li { line-height: 1.4; }
+
+.entry li + li { margin-top: 8px; }
 
 .entry [data-sew] + [data-sew] { margin-top: 24px; }
 
