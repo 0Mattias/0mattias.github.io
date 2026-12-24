@@ -929,10 +929,9 @@ Bench.prototype.out = function (into) {
 
 /* One stitch as it lies, from a to b along the way at gives: up out of the
    cloth, over it, and down into it again. free leaves that end up: the end
-   the needle has, at the height it is given. bow stands it off to one side
-   where it is not drawn tight */
+   the needle has, at the height it is given; up leaves the other so */
 function rise1(t) { return t >= 1 ? 1 : t <= 0 ? 0 : Math.sin(t * 1.5708); }
-function lie1(at, a, b, r, g, free, bow, up) {
+function lie1(at, a, b, r, g, free, up) {
   var p = [], n = Math.max(Math.ceil((b - a) / 2.2), 2), high = 0.36 * g.w + 0.5 * r, low = -0.3 * g.w, end = Math.min(5.5, (b - a) * 0.4), i;
   for (i = 0; i <= n; i++) {
     var s = a + (b - a) * i / n, q = at(s), u = i / n;
@@ -941,11 +940,6 @@ function lie1(at, a, b, r, g, free, bow, up) {
     /* a float stands highest in its middle, and is thinnest where it is pulled in */
     z += r * 0.3 * 4 * u * (1 - u);
     p.push({ x: q[0], y: q[1], s: s, z: z, r: r * (0.62 + 0.38 * (up ? 1 : rise1((s - a) / 5)) * (free === undefined ? rise1((b - s) / 5) : 1)) });
-  }
-  if (bow) for (i = 1; i < n; i++) {
-    var e = p[0], f = p[n], l = Math.hypot(f.x - e.x, f.y - e.y) || 1, w = 4 * i / n * (1 - i / n) * bow;
-    p[i].x -= (f.y - e.y) / l * w;
-    p[i].y += (f.x - e.x) / l * w;
   }
   return p;
 }
@@ -1240,7 +1234,7 @@ function lay(again) {
    it runs from there through the eye of the needle. */
 
 var yarn = null, stitches = [], groups = [], line = null, sFar = 0, where = 0, raf = 0;
-var hill = null, bench = null, scratch = null, live = null, D = 2;
+var hill = null, bench = null, live = null, D = 2;
 /* the name's own white (style.css, --sew-thread) */
 var FLAX = [246 / 255, 243 / 255, 236 / 255];
 
@@ -1325,7 +1319,7 @@ function course() {
   p.push([R, Y(L.rock[0] - 6)], [R, Y((L.rock[0] + L.rock[1]) / 2)], [R - m * 0.2, y4]);
   var left = mail.left + window.pageXOffset, wide = mail.width;
   var cy = Math.max(y4 + 10, by - (L.wide ? 210 : 190));
-  p.push([W * 0.7, cy], [W * 0.42, cy - 8], [Math.max(left - wide * 0.12, m), cy + (by - cy) * 0.5], [Math.max(left - 14, 12), by - 6], [left + wide * 0.16, by + 5], [left + wide * 0.5, by + 1], [Math.min(left + wide * 0.86, W - 104), by + 4], [Math.min(left + wide + 18, W - 84), by + 2]);
+  p.push([W * 0.7, cy], [W * 0.42, cy - 8], [Math.max(left - wide * 0.12, m), cy + (by - cy) * 0.5], [Math.max(left - 14, 12), by - 10], [left + wide * 0.16, by + 3], [left + wide * 0.5, by + 3], [Math.min(left + wide * 0.86, W - 104), by + 3], [Math.min(left + wide + 18, W - 84), by + 3]);
   p = ease(through(p), L.wide ? 46 : 26, by - 60);
   if (!t) { p.from = 0; p.sewn = true; return p; }
   /* behind it the tail itself, along which it starts where none is sewn */
@@ -1334,7 +1328,7 @@ function course() {
   c.tip = d.length - 1;
   c.sewn = t.sewn;
   for (c.from = 0; !t.sewn && c.from < c.tip - 2 && d[c.from][0] < t.x - 2;) c.from++;
-  if (t.sewn) c.from = c.tip;
+  if (t.sewn) c.from = c.tip - 5;
   return c;
 }
 
@@ -1373,11 +1367,10 @@ function spin() {
   for (i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   /* how far down the page the thread has been, by its length */
   for (i = 0; i < pts.length; i++) top.push(Math.max(pts[i][1], i ? top[i - 1] : -1e9));
-  line = { p: pts, s: len, top: top, all: len[len.length - 1], from: len[pts.from] + (pts.sewn ? 1.5 : 0) };
+  line = { p: pts, s: len, top: top, all: len[len.length - 1], from: len[pts.from] };
   var k = Math.min(Math.max(L.g.w / 8, 0.8), 1.3), on = 32 * k, gap = 5 * k;
   line.k = k;
   line.fat = (L.wide ? 2.3 : 2.42) * k;
-  line.bow = 1;
   yarn = document.createElement('div');
   yarn.className = 'yarn';
   yarn.setAttribute('aria-hidden', 'true');
@@ -1385,11 +1378,11 @@ function spin() {
   yarn.style.height = Math.ceil(host.getBoundingClientRect().bottom + window.pageYOffset) + 'px';
   stitches = [];
   groups = [];
-  /* by hand, so no two are quite of a length or quite in line */
+  /* by hand, so no two are quite of a length */
   function odd(w, m, n) { var u = Math.sin(w * m) * n; return u - Math.floor(u); }
   for (var s = line.from, w = 0; ; w++) {
     /* with no tail sewn, the first is that tail */
-    var long = !w && !pts.sewn ? len[pts.tip] - s : on * (0.9 + 0.2 * odd(w, 12.9898, 43758.5453)), skip = gap * (0.86 + 0.28 * odd(w, 78.233, 12543.123)), t = { from: s, end: s + long, next: s + long + skip, off: !w ? 0 : (odd(w, 78.233, 12543.123) - 0.5) * 0.9 * k, on: false, first: !w && !pts.sewn };
+    var long = !w && !pts.sewn ? len[pts.tip] - s : on * (0.97 + 0.06 * odd(w, 12.9898, 43758.5453)), skip = gap * (0.94 + 0.12 * odd(w, 78.233, 12543.123)), t = { from: s, end: s + long, next: s + long + skip, on: false, first: !w };
     stitches.push(t);
     /* the last few are never sewn: the needle rests in them, its eye up */
     if (t.next + on * REST > line.all) { if (t.from > line.all + 130 * k) break; }
@@ -1410,18 +1403,16 @@ function spin() {
   for (i = 0; stitches[i].sewn; i++);
   line.all = rest(i);
   /* the stitch being made and the needle */
-  live = document.createElement('canvas');
+  live = sheet(1, 1);
   live.className = 'live';
-  live.side = Math.ceil(LONG * k + 40 * k + 40);
-  live.width = live.height = live.side * D;
-  live.style.width = live.style.height = live.side + 'px';
-  live.cx = live.getContext('2d');
   live.was = '';
   yarn.appendChild(live);
   if (begun) yarn.classList.add('begun');
   document.body.insertBefore(yarn, layer.nextSibling);
   if (reduced.matches) where = line.all;
   where = Math.min(Math.max(where, line.from), line.all);
+  goal = -1;
+  held = 0;
   /* how high the cloth stands, from whoever knits it */
   var id = ++serial;
   hill = null;
@@ -1447,23 +1438,6 @@ function ahead(s) {
   return [c[0] + (c[0] - b[0]) * f, c[1] + (c[1] - b[1]) * f];
 }
 
-/* where a hand has it when it has come so far: it is pushed through the
-   cloth and slows while its eye is up, unless it goes too fast for that */
-function worked(s) {
-  var a = 0, b = stitches.length, m, t, p, much = 0.12 * Math.min(Math.max(1.4 - Math.abs(rate) / 500, 0), 1);
-  while (a < b) { m = a + b >> 1; if (stitches[m].from <= s) a = m + 1; else b = m; }
-  if (!a || !much) return s;
-  t = stitches[a - 1];
-  p = t.next - t.from;
-  return Math.max(s - much * p * Math.sin((s - rest(a - 1)) / p * 6.2832), line.from);
-}
-
-/* a stitch along the curve, a little out of line as a hand sets it */
-function along(t) {
-  var a = at(t.from), b = at(t.end), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * t.off, y = (b[0] - a[0]) / l * t.off;
-  return function (s) { var p = at(s), u = 2 * (s - t.from) / (t.end - t.from) - 1; return [p[0] + x * u, p[1] + y * u]; };
-}
-
 /* the bench cleared for a box of the page */
 function table(b) {
   var w = (b[2] - b[0]) * D, h = (b[3] - b[1]) * D;
@@ -1477,12 +1451,40 @@ function twist() { return 9.5 * line.k; }
 
 /* a stitch that is done, as px */
 function bake(t) {
-  var p = lie1(along(t), t.from, t.end, line.fat, L.g, undefined, 0, t.first), b = table(t.box), im = new ImageData(b.w, b.h);
+  var p = lie1(at, t.from, t.end, line.fat, L.g, undefined, t.first), b = table(t.box), im = new ImageData(b.w, b.h);
   b.trace(p, 5);
   b.shade(p, 1);
   b.yarn(p, FLAX, dusk(), twist());
   b.out(im.data);
   t.im = im;
+}
+
+/* px laid over px, neither multiplied by its alpha: im into to, at x, y */
+function over(im, to, x, y) {
+  var a = im.data, b = to.data, w = im.width, W = to.width;
+  for (var j = 0; j < im.height; j++) for (var i = 0, p = j * w * 4, q = ((j + y) * W + x) * 4; i < w; i++, p += 4, q += 4) {
+    var u = a[p + 3];
+    if (!u) continue;
+    var v = b[q + 3];
+    if (u === 255 || !v) { b[q] = a[p]; b[q + 1] = a[p + 1]; b[q + 2] = a[p + 2]; b[q + 3] = u; continue; }
+    var k = v * (255 - u) / 255, n = u + k;
+    b[q] = (a[p] * u + b[q] * k) / n;
+    b[q + 1] = (a[p + 1] * u + b[q + 1] * k) / n;
+    b[q + 2] = (a[p + 2] * u + b[q + 2] * k) / n;
+    b[q + 3] = n;
+  }
+}
+
+/* a canvas px are only ever put into, whole. Nothing here is drawn from one
+   canvas to another: a browser may keep such a drawing for later and find
+   other px in the first by then (Safari does), and every stitch of a canvas
+   would come out as the last of them */
+function sheet(w, h) {
+  var cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  cv.cx = cv.getContext('2d', { willReadFrequently: true });
+  return cv;
 }
 
 /* the stitches near the window, drawn where they have changed; a few at a
@@ -1516,24 +1518,13 @@ function paint() {
     var cv = g.cv, w = (g.box[2] - g.box[0]) * D, d = (g.box[3] - g.box[1]) * D;
     if (!cv) {
       if (!g.of.some(function (t) { return t.on; })) return;
-      cv = g.cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = d;
+      cv = g.cv = sheet(w, d);
       cv.style.cssText = 'left:' + g.box[0] + 'px;top:' + g.box[1] + 'px;width:' + w / D + 'px;height:' + d / D + 'px';
       yarn.insertBefore(cv, live);
     }
-    var x = cv.getContext('2d');
-    x.clearRect(0, 0, w, d);
-    scratch = scratch || document.createElement('canvas');
-    g.of.forEach(function (t) {
-      if (!t.on) return;
-      if (scratch.width < t.im.width || scratch.height < t.im.height) {
-        scratch.width = Math.max(scratch.width, t.im.width);
-        scratch.height = Math.max(scratch.height, t.im.height);
-      }
-      scratch.getContext('2d').putImageData(t.im, 0, 0);
-      x.drawImage(scratch, 0, 0, t.im.width, t.im.height, (t.box[0] - g.box[0]) * D, (t.box[1] - g.box[1]) * D, t.im.width, t.im.height);
-    });
+    var all = new ImageData(w, d);
+    g.of.forEach(function (t) { if (t.on) over(t.im, all, (t.box[0] - g.box[0]) * D, (t.box[1] - g.box[1]) * D); });
+    cv.cx.putImageData(all, 0, 0);
   });
   return !left;
 }
@@ -1541,7 +1532,7 @@ function paint() {
 /* everything as it is now; false if there is more to draw yet */
 function draw() {
   if (!hill) return true;
-  var i, t, k = line.k, g = L.g, now = 0, sNow = worked(where);
+  var i, t, k = line.k, g = L.g, now = 0, sNow = where;
   for (i = 0; i < stitches.length; i++) {
     t = stitches[i];
     if (t.from <= sNow) now = i;
@@ -1552,10 +1543,9 @@ function draw() {
   }
   var whole = paint();
   t = stitches[now];
-  /* the needle is stiff: it lies from its eye to where its point has got
-     to, and rocks a little as it is worked through */
-  var long = LONG * k, h = ahead(sNow), e = ahead(sNow + long), turn = Math.sin((sNow - t.from) / (t.next - t.from) * 6.283) * 0.022, a = Math.atan2(e[1] - h[1], e[0] - h[0]) + turn, cs = Math.cos(a), sn = Math.sin(a);
-  var key = [sNow, line.bow, a, dusk()].join();
+  /* the needle is stiff: it lies from its eye to where its point has got to */
+  var long = LONG * k, h = ahead(sNow), e = ahead(sNow + long), a = Math.atan2(e[1] - h[1], e[0] - h[0]), cs = Math.cos(a), sn = Math.sin(a);
+  var key = [sNow, dusk()].join();
   if (live.was === key) return whole;
   live.was = key;
   /* what of it is under the cloth: the ways between the stitches to come */
@@ -1573,11 +1563,9 @@ function draw() {
   }
   /* the thread, up out of the cloth and over the rim of the eye, and down
      through it */
-  var end = sNow + 3.4 * k, p = [], base = along(t);
+  var end = sNow + 3.4 * k, p = [];
   if (sNow < t.end && end - t.from > 2) {
-    var a0 = at(t.from), over = h[0] - a0[0], far = Math.min((sNow - t.from) / (12 * k), 1);
-    if (Math.abs(over) > 0.4 * Math.hypot(over, h[1] - a0[1])) hang = over > 0 ? 1 : -1;
-    p = lie1(function (s) { return s < sNow ? base(s) : [h[0] + (s - sNow) * cs, h[1] + (s - sNow) * sn]; }, Math.min(t.from, end - 1), end, line.fat, g, up + 2 * k, hang * line.bow * far * 1.7 * k, t.first);
+    p = lie1(function (s) { return s < sNow ? at(s) : [h[0] + (s - sNow) * cs, h[1] + (s - sNow) * sn]; }, Math.min(t.from, end - 1), end, line.fat, g, up + 2 * k, t.first);
     p.forEach(function (o) {
       var u = (o.s - sNow) / k;
       if (u < -9) return;
@@ -1602,22 +1590,40 @@ function draw() {
     b.yarn(p, FLAX, dusk(), twist());
   }
   b.out(im.data);
-  if (live.width < b.w || live.height < b.h) {
-    live.side = Math.ceil(Math.max(b.w, b.h) / D) + 8;
-    live.width = live.height = live.side * D;
-    live.style.width = live.style.height = live.side + 'px';
-  } else if (live.last) live.cx.clearRect(0, 0, live.last[0], live.last[1]);
-  live.cx.putImageData(im, 0, 0);
-  live.last = [b.w, b.h];
-  live.style.transform = 'translate(' + box[0] + 'px,' + box[1] + 'px)';
+  show(im, box);
   return whole;
 }
 
-/* which way the thread bows, and how far: 1 at rest, 0 drawn tight */
-var hang = 1;
+/* The needle's canvas lies still while the needle goes over it, and is moved
+   only when that comes to its edge: px and place, changed together at every
+   frame, need not come to the screen together. The px it was in before are
+   put back with the new ones */
+function show(im, box) {
+  var o = live.at, need = Math.ceil((LONG + 60) * line.k) + 90, was = live.last;
+  need = Math.max(need, box[2] - box[0] + 40, box[3] - box[1] + 40);
+  if (!o || box[0] < o[0] || box[1] < o[1] || box[2] > o[0] + live.width / D || box[3] > o[1] + live.height / D) {
+    if (live.width < need * D) {
+      live.width = live.height = need * D;
+      live.style.width = live.style.height = need + 'px';
+    }
+    /* with the more room before it */
+    need = live.width / D;
+    o = live.at = [0, 1].map(function (q) { return Math.round(box[q] - (need - (box[q + 2] - box[q])) * 0.35); });
+    live.style.left = o[0] + 'px';
+    live.style.top = o[1] + 'px';
+    was = [o[0], o[1], o[0] + need, o[1] + need];
+  }
+  var u = [Math.min(was[0], box[0]), Math.min(was[1], box[1]), Math.max(was[2], box[2]), Math.max(was[3], box[3])];
+  var all = new ImageData((u[2] - u[0]) * D, (u[3] - u[1]) * D);
+  over(im, all, (box[0] - u[0]) * D, (box[1] - u[1]) * D);
+  live.cx.putImageData(all, (u[0] - o[0]) * D, (u[1] - o[1]) * D);
+  live.last = box;
+}
 
 /* how much of it should be sewn: down to three fifths of the window, and
-   all of it at the foot of the page */
+   all of it at the foot of the page. The window is counted as tall as the
+   picture is, which stays when a phone's bars come and go */
+var goal = -1, going = 1, still = 0, held = 0;
 function follow() {
   if (!line || !begun) return;
   if (reduced.matches) {
@@ -1625,14 +1631,34 @@ function follow() {
     if (!raf) raf = requestAnimationFrame(pull);
     return;
   }
-  var y = window.pageYOffset, h = window.innerHeight, to = h * 0.62 + y;
+  var y = window.pageYOffset, h = window.innerHeight, hero = document.querySelector('.letterhead'), to = Math.min(h, hero ? hero.offsetHeight : h) * 0.64 + y;
   if (y + h > document.documentElement.scrollHeight - 8) to = 1e9;
   var a = 0, b = line.top.length;
   while (a < b) { var m = a + b >> 1; if (line.top[m] <= to) a = m + 1; else b = m; }
-  sFar = a ? line.s[Math.min(a, line.s.length) - 1] : 0;
-  /* it is worked a whole stitch at a time, and stops with its eye up */
-  for (a = 0, b = stitches.length; a < b;) { m = a + b >> 1; if (rest(m) <= sFar) a = m + 1; else b = m; }
-  sFar = a ? Math.min(rest(a - 1), line.all) : line.from;
+  a = a ? line.s[a - 1] + (a < line.s.length && line.top[a] > line.top[a - 1] ? (line.s[a] - line.s[a - 1]) * Math.min((to - line.top[a - 1]) / (line.top[a] - line.top[a - 1]), 1) : 0) : 0;
+  a = Math.min(Math.max(a, line.from), line.all);
+  /* it goes with the reader, and when they stop it finishes the stitch it
+     is in, the way it was going, and stops there with its eye up */
+  if (Math.abs(a - goal) > 0.01) {
+    if (goal >= 0) going = a > goal ? 1 : -1;
+    goal = a;
+    /* where it has finished a stitch it stays until they have caught up with
+       it, or have gone back by a whole one: it never goes to and fro */
+    if (held && (a - sFar) * going > (held === going ? 0 : stitches[0].next - stitches[0].from)) held = 0;
+    if (!held) sFar = a;
+    clearTimeout(still);
+    still = setTimeout(settle, 170);
+  }
+  if (!raf) { then = 0; raf = requestAnimationFrame(pull); }
+}
+
+function settle() {
+  var i = 0;
+  if (held) return;
+  held = going;
+  while (i < stitches.length && rest(i) < goal - 0.5) i++;
+  if (going < 0 && i) i--;
+  sFar = Math.min(rest(Math.min(i, stitches.length - 1)), line.all);
   if (!raf) { then = 0; raf = requestAnimationFrame(pull); }
 }
 
@@ -1640,7 +1666,6 @@ var then = 0, rate = 0;
 function pull(now) {
   raf = 0;
   if (reduced.matches) {
-    line.bow = 1;
     if (!draw()) raf = requestAnimationFrame(pull);
     return;
   }
@@ -1653,11 +1678,7 @@ function pull(now) {
   if (Math.abs(step) > most) { step = Math.sign(step) * most; rate = step / dt; }
   where = Math.min(Math.max(where + step, line.from), line.all);
   if (Math.abs(sFar - where) < 0.15 && Math.abs(rate) < 4) { where = sFar; rate = 0; }
-  var slack = Math.max(1 - Math.abs(rate) / 160, 0);
-  line.bow += (slack - line.bow) * (1 - Math.exp(-dt * (slack < line.bow ? 16 : 5)));
-  if (Math.abs(slack - line.bow) < 0.01) line.bow = slack;
-  var whole = draw();
-  if (!whole || where !== sFar || line.bow !== slack) raf = requestAnimationFrame(pull);
+  if (!draw() || where !== sFar) raf = requestAnimationFrame(pull);
 }
 
 /* It waits for the name to be sewn and to come to rest, and is let go of
