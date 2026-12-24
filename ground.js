@@ -4,8 +4,9 @@
    the turf, where a cell the roots hold is in anaphase, its chromosomes
    drawn apart as the reader comes; beds of clay that part
    round what they remember; a cave over lava, and a way through it; cold
-   rock; and, out at the other side of the world, the end of the night over
-   the mountain the page began under. The words
+   rock; and then the other side of the world: a little soil again, and out of
+   the underside of a meadow that hangs head down into the night, with the
+   moon under it. The words
    stand in the hollows.
 
    Nothing of it is a picture that is fetched. Every stitch is given its
@@ -116,6 +117,25 @@ function plan(L) {
   p.wid = Math.min(p.b * 1.5 + (wide ? 9.5 : 5), L.W / 2 - (wide ? 1.6 : 3.6));
   p.nip = wide ? 0.13 : 0.045;
   return p;
+}
+/* Where the moon stands at the foot of the page: [x, Y, radius] in square
+   units, wholly in sight, and clear of the words over it or beside it */
+function moonOf(L) {
+  var e = L.eye.sky, wide = L.wide, hw = (e[2] - 2) / (wide ? 1.24 : 1.16), hh = (e[3] - 3) / (wide ? 1.42 : 1.5), foot = (L.H - 7.5) * RHO, r, x;
+  if (!wide) {
+    r = clamp(Math.min((L.H - 7.5 - e[1] - hh - 5) * RHO / 2, L.W * 0.33), 9, 21);
+    return [L.W * 0.52, foot - r, r];
+  }
+  /* beside the address and the line under it, a corner of each */
+  function clear(r) {
+    return [[e[0] + hw, e[1] + 4], [e[0] + hw * 0.5, e[1] + hh + 1]].reduce(function (m, q) {
+      var d = foot - r - q[1] * RHO;
+      return Math.max(m, q[0] + Math.sqrt(Math.max((r + 7) * (r + 7) - Math.max(d, 0) * Math.max(d, 0), 0)));
+    }, L.W * 0.72);
+  }
+  for (r = clamp(Math.min(L.W * 0.14, (L.H - L.sky[0]) * RHO * 0.27), 12, 28); r > 10 && clear(r) > L.W - r - 5; r -= 0.5);
+  x = Math.min(clear(r), L.W - r - 5);
+  return [x, foot - r, r];
 }
 /* how far outside the cell's wall a place is, near enough, less than none
    within; and which way is out */
@@ -270,6 +290,15 @@ function bytes(m, dye, out) {
 /* What lies where, for a page laid out as L says: the places of its strata
    in rows, and of the words in them in stitches and rows from its top left
    corner. Gives back a function of a stitch, its colour in linear light. */
+/* light to bytes, as a screen has them */
+var SEEN = null;
+function seen8(c, out) {
+  if (!SEEN) { SEEN = new Uint8Array(4097); for (var j = 0; j < 4097; j++) SEEN[j] = Math.round(255 * Math.pow(j / 4096, 2 / 2.2)); }
+  out = out || new Uint8ClampedArray(c.length);
+  for (var i = 0; i < c.length; i++) out[i] = i % 4 === 3 ? 255 * c[i] : c[i] <= 0 ? 0 : c[i] >= 1 ? 255 : SEEN[Math.sqrt(c[i]) * 4096 | 0];
+  return out;
+}
+
 function dig(L) {
   var W = L.W, H = L.H;
   var wide = L.wide, T = new Tubes(W, L.memory[0] + 24), i, k, side;
@@ -302,9 +331,9 @@ function dig(L) {
 
   var soilA = hex('#24160f'), soilB = hex('#5b3a23');
   var beds = ['#7d3b26', '#c98a4b', '#a2552f', '#e2bd83', '#5d2f27', '#b8703c', '#d9a765', '#4b4a4d', '#8c9390', '#6b3324', '#cf9250', '#efd9ae', '#93482b', '#3b2a2b'].map(hex);
-  var walls = [hex('#7a2a22'), hex('#3d1213')], air = hex('#190609'), lava = hex('#ff7a1c'), hot = hex('#ffe08a');
-  var rockA = hex('#262a38'), rockB = hex('#11131f'), night = hex('#0b1024'), milk = hex('#8f9cc9');
-  var INK = hex('#321a13'), QUARTZ = hex('#d8c3c6'), AGATE = ['#dcb37a', '#a94f2c', '#e6c998', '#6a2d25', '#c67c3e'].map(hex);
+  var lava = hex('#ff7a1c');
+  var rockA = hex('#262a38'), rockB = hex('#11131f');
+  var INK = hex('#321a13'), AGATE = ['#dcb37a', '#a94f2c', '#e6c998', '#6a2d25', '#c67c3e'].map(hex);
   var m = L.eye.memory, cv = L.eye.cave;
   var PLASM = hex('#2a1317'), GLOW = hex('#5f2c2b'), WALL = hex('#d9a184');
   function soil(x, Y) {
@@ -347,20 +376,49 @@ function dig(L) {
     /* the wall itself, two stitches, now thicker, now thinner */
     return mix(c, mul(WALL, 0.2 + 0.36 * noise(x * 0.16, Y * 0.16, 29) + 0.24 * Math.max(-turn, 0)), 0.8 * ss(1.9, 0.7, d));
   }
+  /* The geode the words are in: a nodule, lumpy as they come out of the rock,
+     broken open. The beds were there before it and bent as it grew, some
+     more, some less, and break off against its rind. Under the rind are bands
+     of agate, which keep to its outline, lumps and all; on the last of them
+     stand crystals, and what they leave open is dark, and wide enough for the
+     words. Its middle, how far the dark goes from there, and how far the
+     rind */
+  var said = box(m), GX = m[0], GY = m[1] * RHO + (wide ? 0 : 0.5), HX = said[2] + (wide ? 1.6 : 3), HY = said[3] * RHO + (wide ? 3 : 3.4);
+  var GA = Math.min(HX + (wide ? 21.4 : 5.8), W / 2 - 2.9), GB = HY + (wide ? 20 : 15.5), RIND = wide ? 2.6 : 1.7, TURNS = 720;
+  var LUMPS = [[1, 0.012, 3.6], [2, 0.03, 0], [3, 0.012, 5], [5, 0.016, 3.3], [7, 0.014, 1.2], [11, 0.012, 4], [17, 0.006, 3]], RIM = [], ARC = [0];
+  (function () {
+    for (var i = 0; i <= TURNS; i++) {
+      var a = i / TURNS * 6.2832, c = Math.cos(a), s = Math.sin(a), n = 2.12, b = GB * (s > 0 ? 0.95 : 1.03), l = 1, r;
+      LUMPS.forEach(function (o) { l += o[1] * Math.sin(o[0] * a + o[2]); });
+      r = Math.pow(Math.pow(Math.abs(c) / GA, n) + Math.pow(Math.abs(s) / b, n), -1 / n) * l;
+      RIM.push(Math.min(r, (W / 2 - 1.4) / Math.max(Math.abs(c), 0.01)));
+      if (i) ARC.push(ARC[i - 1] + Math.hypot(RIM[i] * c - RIM[i - 1] * Math.cos(a - 6.2832 / TURNS), RIM[i] * s - RIM[i - 1] * Math.sin(a - 6.2832 / TURNS)));
+    }
+  })();
+  var ROUNDS = ARC[TURNS];
+  function turned(x, Y) { var a = Math.atan2(Y - GY, x - GX) / 6.2832 * TURNS; return a < 0 ? a + TURNS : a; }
+  function read(list, a) { var i = Math.min(Math.floor(a), TURNS - 1); return list[i] + (list[i + 1] - list[i]) * (a - i); }
+  /* a place in the beds has a level, s, which is the same all along a bed */
+  function stream(x, Y) {
+    var ex = x - GX, ey = Y - GY, R = read(RIM, turned(x, Y)), q = Math.max((ex * ex + ey * ey) / (R * R), 1), wild = ss(1, 5, q);
+    var bend = 0.46 + 0.6 * (noise(x * 0.035, ey > 0 ? 3.5 : 8.5, 40) - 0.5), way = ey * (1 - bend / q);
+    return { q: q, grad: Math.max(1 - bend / q * (1 - 2 * ey * ey / (R * R * q)), 0.3), s: way + (17 * (fbm(x * 0.016, Y * 0.02, 3, 41) - 0.5)) * (0.35 + 0.65 * wild) + ex * (wide ? 0.05 : 0.09) + 1.6 * (fbm(x * 0.09, Y * 0.12, 3, 44) - 0.5) * (0.4 + 0.6 * wild) };
+  }
+  var within = false;
   function strata(x, Y) {
-    /* the beds run round the words as water runs round a stone, and the
-       one that meets it opens, and is the geode's own banding */
-    var H1 = m[3] * RHO * 1.14, ex = (x - m[0]) / (m[2] * (wide ? 1.15 : 1.02)), ey = (Y - m[1] * RHO) / H1, q = ex * ex + ey * ey, rough = fbm(x * 0.05, Y * 0.07, 3, 48) - 0.5;
-    q *= 1 + 0.5 * rough;
-    if (q < 1) return druse(x, Y, ex, ey, q);
-    var f = 1 - 1 / q, s = ey * f * H1 * 0.92, wild = ss(1.1, 6, q);
-    s += (17 * (fbm(x * 0.016, Y * 0.02, 3, 41) - 0.5) + x * 0.05 - m[0] * 0.05) * wild + 1.6 * (fbm(x * 0.09, Y * 0.12, 3, 44) - 0.5) * (0.25 + 0.75 * wild);
-    var lam = 0.86 + 0.3 * (fbm(x * 0.35, Y * 0.35, 2, 46) - 0.5), c;
-    /* fine bands along the seam it grew in, wider the further off */
-    var sa = Math.sqrt(Math.abs(s) * 3.2 + 0.05) + 0.3 + 0.3 * rough, vein = 4 + 1.6 * (noise(x * 0.05, 5, 40) - 0.5) - 1.2 * ss(3, 14, q);
-    if (sa < vein) {
-      var ri = sa * 1.5 + 0.5 * noise(x * 0.1, s > 0 ? 4 : 9, 39) + 3, rj = Math.floor(ri);
-      return mul(AGATE[rj % 5], (0.74 + 0.3 * hash(rj, s > 0 ? 1 : 2, 38)) * lam * (sa > vein - 0.7 ? 0.7 : 1));
+    if (!deeps) grow();
+    var row = Math.floor(Y / RHO) - gy0, k = row * W + Math.floor(x), dp = row >= 0 && row < gn ? deeps[k] : -99, c;
+    within = dp > 0;
+    if (within) return druse(x, Y, k, dp);
+    var s = stream(x, Y).s, lam = 0.86 + 0.3 * (fbm(x * 0.35, Y * 0.35, 2, 46) - 0.5);
+    /* the nodule stands out from them: its shade is on them, below and to
+       the right the more */
+    if (dp > -9) lam *= 1 - (0.34 + 0.3 * lean2(norm[k])) * Math.exp(dp / (wide ? 1.8 : 1.3));
+    /* one is laid in fine bands */
+    var fine = s - 1.5, vein = 3.1 + 1.6 * (noise(x * 0.05, 5, 40) - 0.5);
+    if (Math.abs(fine) < vein) {
+      var ri = fine * 0.95 + 0.5 * noise(x * 0.1, 4, 39) + 20, rj = Math.floor(ri);
+      return mul(AGATE[rj % 5], (0.66 + 0.3 * hash(rj, 1, 38)) * lam * (Math.abs(fine) > vein - 0.5 ? 0.7 : 1));
     }
     var S = 5.2, b = Math.floor(s / S), t = s / S - b, cut = 0.25 + 0.5 * hash(b, 0, 42), sub = t > cut ? 1 : 0;
     var id = hash(b, sub, 43), edge = Math.min(Math.abs(t - cut), t, 1 - t) * S, depth = sub ? (t - cut) / (1 - cut) : t / cut;
@@ -368,121 +426,981 @@ function dig(L) {
     c = beds[Math.floor(id * beds.length)];
     return mul(c, lam * (1.16 - 0.5 * depth) * (edge < 0.45 ? 0.72 : 1));
   }
-  /* the hollow of the geode: its bands go on inward, then small crystals
-     that catch what light there is, then dark */
-  function druse(x, Y, ex, ey, q) {
-    var deep1 = (1 - Math.sqrt(q)) * (wide ? 25 : 17) + 1.6 * (noise(x * 0.13, Y * 0.16, 36) - 0.5), ink = mul(INK, 0.75 + 0.5 * fbm(x * 0.08, Y * 0.08, 3, 47));
-    if (deep1 < 1.6) return mul(AGATE[deep1 < 0.7 ? 3 : 1], 0.62);
-    var gone = ss(1.6, 3.4 + 5 * noise(x * 0.09, Y * 0.12, 37), deep1), S = 2.6, ci = Math.floor(x / S), cj = Math.floor(Y / S), best = 9, id = 0;
-    if (gone >= 1) return ink;
-    for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) {
-      var dx = x / S - ci - a - hash(ci + a, cj + b, 80), dy = Y / S - cj - b - hash(ci + a, cj + b, 81), d = dx * dx + dy * dy;
-      if (d < best) { best = d; id = hash(ci + a, cj + b, 82); }
+
+  /* For each stitch about the geode: how deep in under its outline it is
+     (less than none outside), the place on the outline that is nearest, the
+     crystal it is of, that one's own colour there, and how that face takes a
+     light. SUN is where the light comes from */
+  var gy0 = Math.floor((GY - GB * 1.25) / RHO) - 3, gn = Math.ceil(GB * 2.5 / RHO) + 6, deeps = null, norm = null, gem = null, dye = null, face = null, tips = null, GEMS = [], SUN = [-0.45, -0.68, 0.58];
+  var STONE = [['#170b26', '#46246e', '#8450b4', '#c39be2', '#f8ecff'], ['#170e2a', '#3c2f7c', '#7464bc', '#b3a8e8', '#f1efff'], ['#200b28', '#5e2468', '#a2549f', '#dfa4cf', '#fff0f4']].map(function (r) { return r.map(hex); }), CLEAR = hex('#fff4ea');
+  function ramp(r, t) { t = clamp(t, 0, 0.9999) * 4; var i = Math.floor(t); return mix(r[i], r[i + 1], t - i); }
+  /* the way out of the outline there, and how far it is turned from the light */
+  function out(i) { var a = (i - 2 + TURNS) % TURNS, b = (i + 2) % TURNS, p = 6.2832 / TURNS, dx = RIM[b] * Math.cos(b * p) - RIM[a] * Math.cos(a * p), dy = RIM[b] * Math.sin(b * p) - RIM[a] * Math.sin(a * p), l = Math.hypot(dx, dy); return [dy / l, -dx / l]; }
+  function lean2(i) { var o = out(i); return -(o[0] * SUN[0] + o[1] * SUN[1]) / 0.82; }
+  /* how deep the bands go there: less beside the words, where there is
+     little room */
+  function laid(i) { var c = Math.cos(i / TURNS * 6.2832); return RIND + (wide ? 5.6 - 1.2 * c * c : 4.7 - 2.5 * c * c) + (wide ? 1.3 : 0.8) * Math.sin(i / TURNS * 6.2832 * 3 + 1) * (1 - 0.7 * c * c); }
+  function inDark(x, Y) { var u = (x - GX) / HX, v = (Y - GY) / HY; u *= u; v *= v; return u * u * (wide ? Math.sqrt(1 / Math.max(u, 0.01)) : 1) + v * v; }
+  function grow() {
+    var n = W * gn, i, x, y, X, Y, k, p = 6.2832 / TURNS, px = [], py = [], no = 0;
+    deeps = new Float32Array(n).fill(-99); norm = new Int16Array(n); gem = new Int16Array(n); dye = new Float32Array(n * 3); face = new Float32Array(n); tips = new Float32Array(n);
+    for (i = 0; i < TURNS; i++) { px.push(GX + RIM[i] * Math.cos(i * p)); py.push(GY + RIM[i] * Math.sin(i * p)); }
+    for (y = 0; y < gn; y++) for (x = 0; x < W; x++) {
+      X = x + 0.5; Y = (y + gy0 + 0.5) * RHO; k = y * W + x;
+      var a = turned(X, Y), R = read(RIM, a), r = Math.hypot(X - GX, Y - GY), near = 1e9, at = 0;
+      if (r > R + 14) continue;
+      /* none nearer than along the ray can be further round than that is long */
+      var far = r < R * 0.35 ? TURNS / 2 : Math.min(Math.ceil(Math.asin(Math.min(Math.abs(R - r) / r, 1)) / p) + 3, TURNS / 2);
+      for (i = -far; i < far; i++) { var j = (Math.floor(a) + i + TURNS) % TURNS, d = (X - px[j]) * (X - px[j]) + (Y - py[j]) * (Y - py[j]); if (d < near) { near = d; at = j; } }
+      deeps[k] = Math.sqrt(near) * (r < R ? 1 : -1);
+      norm[k] = at;
     }
-    return mix(mul(QUARTZ, 0.06 + (wide ? 0.36 : 0.2) * id * id), ink, gone);
+    /* small ones first, all round; then larger; then the few that are the
+       largest, over them */
+    var u = wide ? 1.6 : 1, SORTS = wide ? [[2.3, 0.4, 0.25, 0.95, 0.5, 0.5], [3.7, 0.5, 0.3, 1.35, 0.5, 0.78], [6.4, 0.7, 0.35, 1.7, 0.7, 0.95], [17, 0.95, 0.1, 2.6, 0.5, 1.06]] : [[2.1, 0.35, 0.3, 0.95, 0.4, 0.36], [4.2, 0.45, 0.35, 1.05, 0.4, 0.7], [6.6, 0.62, 0.42, 1.5, 0.5, 0.97], [15, 0.95, 0.1, 2.1, 0.4, 1.08]];
+    SORTS.forEach(function (o, z) {
+      for (var s = o[0] * u * 0.5; s < ROUNDS - o[0] * u * 0.4; no++) {
+        for (i = 0; i < TURNS - 1 && ARC[i] < s; i++);
+        var w = out(i), l0 = laid(i) - 0.5, bx = px[i] - w[0] * l0, by = py[i] - w[1] * l0;
+        /* they point in, and a little to the middle, and each its own way */
+        var mx = GX + (bx - GX) * 0.45 - bx, my = GY - by, ml = Math.hypot(mx, my), tilt = (hash(no, 1, 110) - 0.5) * [0.9, 0.7, 0.6, 0.5][z];
+        var dx = -w[0] * 0.65 + mx / ml * 0.35, dy = -w[1] * 0.65 + my / ml * 0.35, dl = Math.hypot(dx, dy), t = dx * Math.cos(tilt) - dy * Math.sin(tilt);
+        dy = (dx * Math.sin(tilt) + dy * Math.cos(tilt)) / dl; dx = t / dl;
+        var room = 0;
+        while (room < 30 && inDark(bx + dx * room, by + dy * room) > 1) room += 0.25;
+        room = Math.min(room, (wide ? 19 : 12) * (0.8 + 0.3 * hash(no, 9, 110)));
+        var len = room * Math.min(o[1] + o[2] * hash(no, 2, 110) + 1.2 / (room + 1), 1.04), half = Math.min((o[3] + o[4] * hash(no, 3, 110)) * u, len * 0.48);
+        s += o[0] * u * (0.75 + 0.5 * hash(no, 8, 110));
+        if (len < 1.6) continue;
+        stand(bx, by, dx, dy, len, half, z, o[5], i);
+      }
+    });
   }
-  var lavaY = (L.cave[1] - 15) * RHO;
-  function field(x, Y) {
-    var wx = x + 9 * (fbm(x * 0.03, Y * 0.03, 2, 51) - 0.5), wy = Y + 9 * (fbm(x * 0.03, Y * 0.03, 2, 52) - 0.5);
-    var v = fbm(wx * 0.034, wy * 0.05, 4, 53) - 0.5;
-    var ex = (x - cv[0]) / (cv[2] * 1.12), ey = (Y - cv[1] * RHO) / (cv[3] * RHO * 1.12), q = ex * ex + ey * ey;
-    v += 0.34 * Math.exp(-q * q * 0.62);
-    v += 0.22 * Math.exp(-Math.pow((Y - lavaY) / 9, 2));
-    v -= 0.34 * (1 - ss(-24, 10, Y - L.cave[0] * RHO));
-    return v - 0.03;
+  function stand(bx, by, dx, dy, len, half, z, bright, at) {
+    var i = GEMS.length, R = len + half + 2, g = { arc: ARC[at], own: hash(i, 6, 110), beat: hash(i, 7, 110) }, col = STONE[hash(i, 5, 110) < 0.66 ? 0 : hash(i, 5, 110) < 0.87 ? 1 : 2], neck = 1 - Math.min(half * (wide ? 1.6 : 2.1) / len, 0.7), skew = (hash(i, 4, 110) - 0.5) * 0.5;
+    GEMS.push(g);
+    function shine(a, b, c) { /* a across, b along, c up */ var l = Math.hypot(a, b, c); return Math.max((SUN[0] * (dx * b - dy * a) + SUN[1] * (dy * b + dx * a) + SUN[2] * c) / l, 0); }
+    for (var y = Math.max(Math.floor((by - R) / RHO), gy0); y < Math.min((by + R) / RHO, gy0 + gn); y++) for (var x = Math.max(Math.floor(bx - R), 0); x < Math.min(bx + R, W); x++) {
+      var px = x + 0.5 - bx, py = (y + 0.5) * RHO - by, l = px * dx + py * dy, w = py * dx - px * dy, k = (y - gy0) * W + x, end = l / len, wide1 = half * (end < neck ? 1 : (1.04 - end) / (1.04 - neck));
+      if (l < -3 || end > 1.04 || deeps[k] < laid(norm[k]) - 0.35) continue;
+      if (Math.abs(w) > wide1) {
+        /* its shade on those behind it */
+        if (gem[k] && Math.abs(w) < wide1 + 0.9 && end > 0) { dye[k * 3] *= 0.66; dye[k * 3 + 1] *= 0.66; dye[k * 3 + 2] *= 0.66; face[k] *= 0.85; }
+        continue;
+      }
+      /* the faces of a prism, three to be seen or two, and those of its point */
+      var v = w / half - skew * 0.6, three = half > 2.3, tip = end > neck, f = v < (three ? -0.33 : 0) ? shine(-0.85, tip ? 0.6 : 0, 0.55) : v > (three ? 0.33 : 0) ? shine(0.85, tip ? 0.6 : 0, 0.55) : shine(0, tip ? 0.75 : 0, 0.8);
+      /* milky at its foot, deep in its body, clear at its point */
+      var tone = (0.1 + 0.55 * f * f + 0.1 * f + (tip ? 0.16 + 0.12 * end : 0)) * bright * (0.8 + 0.3 * g.own) * (0.7 + 0.3 * ss(-0.2, 0.5, end)), c = ramp(col, tone < 0.6 ? tone : 0.6 + 0.24 * (1 - Math.exp((0.6 - tone) / 0.24)));
+      gem[k] = i + 1;
+      dye[k * 3] = c[0]; dye[k * 3 + 1] = c[1]; dye[k * 3 + 2] = c[2];
+      face[k] = (0.25 + f) * (0.45 + 0.55 * ss(-0.1, 0.7, end)) * (0.6 + 0.4 * bright);
+      tips[k] = Math.exp(-Math.pow((end - neck - 0.1) * len, 2) / 2.2 / (wide ? 2 : 1)) * (0.4 + 0.6 * f) * 1.05;
+    }
   }
-  /* clay as the heat below has left it: red, then near black */
+  /* a stitch of a crystal that holds so much light, and has so much of a glint */
+  function jewel(k, lit, spark, out) {
+    var f = face[k], a = 1 + 1.15 * lit + 0.75 * spark, b = 0.24 * lit * lit * f * f + spark * tips[k], w = Math.min(b, 1);
+    /* a weak glint is violet, and only a strong one white */
+    out[0] = dye[k * 3] * a + 0.12 * lit * f + CLEAR[0] * b * (0.55 + 0.45 * w); out[1] = dye[k * 3 + 1] * a + 0.05 * lit * f + CLEAR[1] * b * (0.28 + 0.72 * w); out[2] = dye[k * 3 + 2] * a + 0.2 * lit * f + CLEAR[2] * b;
+    return out;
+  }
+  /* agate, from under the rind to where the crystals stand: a colour, and
+     how wide */
+  var BANDS = (wide ? [['#8a3f27', 0.12], ['#dcb37a', 0.13], ['#a9502d', 0.15], ['#e6c998', 0.08], ['#5d2f27', 0.12], ['#7f8890', 0.13], ['#d9d4cf', 0.12], ['#59607a', 0.15]] : [['#a34a28', 0.2], ['#dcb37a', 0.2], ['#6a2d2a', 0.2], ['#d9d4cf', 0.18], ['#59607a', 0.22]]).map(function (b) { return [hex(b[0]), b[1]]; });
+  var CRUST0 = hex('#2a1a16'), CRUST1 = hex('#8f6f5a');
+  function druse(x, Y, k, dp) {
+    var i = norm[k], turn = -lean2(i), to = laid(i), n;
+    if (dp < RIND) {
+      n = fbm(x * 0.45, Y * 0.45, 2, 36);
+      return mul(mix(CRUST0, CRUST1, clamp(0.1 + 0.9 * n * (0.55 + 0.6 * turn), 0, 1)), (0.8 + 0.35 * turn) * (dp > RIND - 0.6 ? 0.6 : 1));
+    }
+    if (gem[k]) return jewel(k, kept(GEMS[gem[k] - 1], gem[k], STILL), 0, [0, 0, 0]);
+    if (dp < to) {
+      n = (dp - RIND + 0.5 * (noise(x * 0.1, Y * 0.1, 37) - 0.5)) / (to - RIND);
+      for (var j = 0; j < BANDS.length - 1 && n > BANDS[j][1]; j++) n -= BANDS[j][1];
+      /* it goes down like the side of a bowl: lit across from the light */
+      return mul(BANDS[j][0], (0.8 - 0.2 * turn) * (0.9 + 0.2 * noise(x * 0.4, Y * 0.4, 38)));
+    }
+    return mul(INK, (0.7 + 0.45 * fbm(x * 0.08, Y * 0.08, 3, 47)) * (0.4 + 0.6 * ss(2.2, 0.6, inDark(x, Y))));
+  }
+
+  /* What moves in the hollow: memories come. A light comes to the crystals from
+     one side or the other, and goes on round among them for a while; those it
+     goes by wake in turn, and keep it, some a while, some long. The stone
+     round them, and the agate, only stand there: nothing shines but they */
+  var STILL = 400, EACH = wide ? 1.7 : 2.3, RUN = wide ? 15 : 9, CAME = [];
+  function comer(n) {
+    var i = ((n % 32) + 32) % 32;
+    if (CAME[i] && CAME[i].n === n) return CAME[i];
+    return (CAME[i] = { n: n, at: (n + 0.5 * hash(n, 3, 103)) * EACH, arc: ((n & 1 ? 0 : 0.5) + 0.3 * (hash(n, 4, 103) - 0.5) + 1) % 1 * ROUNDS, way: hash(n, 1, 103) > 0.5 ? 1 : -1, span: ROUNDS * (0.16 + 0.22 * hash(n, 2, 103)), much: 0.65 + 0.35 * hash(n, 5, 103) });
+  }
+  /* how far round it is from where the light o came in, the way that goes */
+  function round(o, arc) { var d = (arc - o.arc) * o.way / ROUNDS; return (d - Math.floor(d + 0.12)) * ROUNDS; }
+  /* how much light the crystal g, the ith, holds at t */
+  var KEEP = 26;
+  function kept(g, i, t) {
+    var sum = 0, long = 1.8 + 9 * g.beat * g.beat;
+    for (var n = Math.floor(t / EACH), e = Math.floor((t - KEEP - 8) / EACH); n >= e; n--) {
+      if (hash(i, n, 104) < 0.45) continue;
+      var o = comer(n), d = round(o, g.arc), past = Math.max(d - o.span, -d, 0);
+      if (past > 9) continue;
+      var age = t - o.at - Math.max(d, 0) / RUN - 0.4 * hash(i, n, 105);
+      if (age <= 0 || age > KEEP) continue;
+      sum += o.much * Math.exp(-past * past / 14) * (0.4 + 0.6 * hash(i, n, 109)) * (1 - Math.exp(-age * age * 7)) * Math.exp(-age / long) * ss(KEEP, KEEP - 9, age);
+    }
+    return 1 - Math.exp(-1.3 * sum);
+  }
+  /* and by itself it glints now and then, as if one's head had moved */
+  function winks(g, i, t) {
+    var P = 4 + 4.5 * g.own, u = t / P + g.beat, n = Math.floor(u), s = (u - n) * P - 0.2;
+    return s < 0 || s > 2 ? 0 : ss(0, 0.55, s) * ss(2, 0.6, s) * (0.3 + 0.7 * hash(i, n, 100));
+  }
+  function remember(sheet) {
+    if (!deeps) grow();
+    var y0 = Math.max(sheet.y0, gy0), y1 = Math.min(sheet.y1, gy0 + gn), x, y, k, gems = [], dark = [], used = [], lit = [], wink = [], rowLamp = [];
+    if (y0 >= y1) return null;
+    evening = sheet.dusk;
+    for (y = sheet.y0; y < sheet.y1; y++) rowLamp.push(lamp(y));
+    /* which stitches are crystal, and which the dark before them */
+    for (y = y0; y < y1; y++) for (x = 0; x < W; x++) {
+      var g = (y - gy0) * W + x, dp = deeps[g];
+      if (dp <= 0) continue;
+      k = ((y - sheet.y0) * W + x) * 4;
+      if (gem[g]) { gems.push([k, g]); used[gem[g]] = 1; }
+      else if (dp > laid(norm[g])) dark.push([k, x + 0.5, (y + 0.5) * RHO]);
+    }
+    if (!gems.length) return null;
+    var tone = [0, 0, 0];
+    return function (t, c) {
+      var i, n, k, q, o, a, u, lamps = [], lm;
+      /* a breath of the light in the dark before them */
+      for (n = Math.floor(t / EACH) - 9; n < t / EACH + 1; n++) {
+        o = comer(n);
+        var head = (t - o.at) * RUN;
+        if (head <= 0 || t - o.at >= 9) continue;
+        u = Math.min(head, o.span);
+        a = ((o.arc + o.way * u) / ROUNDS + 1) % 1 * ROUNDS;
+        for (i = 0; i < TURNS && ARC[i] < a; i++);
+        var ra = i / TURNS * 6.2832, rr = RIM[i % TURNS] * 0.66;
+        lamps.push([GX + Math.cos(ra) * rr, GY + Math.sin(ra) * rr, o.much * ss(0, 6, head) * ss(o.span + 3 * RUN, o.span, head)]);
+      }
+      for (i = 0; i < GEMS.length; i++) if (used[i + 1]) { lit[i + 1] = kept(GEMS[i], i + 1, t); wink[i + 1] = winks(GEMS[i], i + 1, t); }
+      for (i = 0; i < gems.length; i++) {
+        q = gems[i]; k = q[0]; n = gem[q[1]];
+        jewel(q[1], lit[n], wink[n], tone);
+        lm = rowLamp[Math.floor(k / 4 / W)];
+        c[k] = tone[0] * lm[0]; c[k + 1] = tone[1] * lm[1]; c[k + 2] = tone[2] * lm[2];
+      }
+      for (i = 0; i < dark.length; i++) {
+        q = dark[i]; k = q[0]; a = 0;
+        for (n = 0; n < lamps.length; n++) { var ex = q[1] - lamps[n][0], ey = q[2] - lamps[n][1], e = ex * ex + ey * ey; if (e < 120) a += lamps[n][2] * Math.exp(-e / 26) * ss(120, 80, e); }
+        if (a < 0.01) continue;
+        lm = rowLamp[Math.floor(k / 4 / W)];
+        c[k] += 0.04 * a * lm[0]; c[k + 1] += 0.018 * a * lm[1]; c[k + 2] += 0.055 * a * lm[2];
+      }
+    };
+  }
+  /* The cave: a hollow broken through the lowest of the beds, with spikes of
+     stone from its roof, walls to either side, a tunnel out of it on the
+     right, and a pool of molten rock for a floor, seen from its near shore.
+     It is all in straight lines, as stone breaks. T0 and B0 are where the
+     words in it begin and end */
+  var lavaY = (L.cave[1] - 33) * RHO, shoreY = (L.cave[1] - 4) * RHO, roofY = (L.cave[0] + (wide ? 13 : 15)) * RHO, T0 = (cv[1] - cv[3]) * RHO, B0 = (cv[1] + cv[3]) * RHO;
+  function jag(x, s) { var i = Math.floor(x), a = hash(i, s, 60); return a + (hash(i + 1, s, 60) - a) * (x - i) - 0.5; }
+  function bent(l, Y) {
+    for (var i = 1; i < l.length - 1 && Y > l[i][0]; i++);
+    return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * clamp((Y - l[i - 1][0]) / (l[i][0] - l[i - 1][0]), 0, 1);
+  }
+  /* how far each wall stands into the page at a height; where they come down
+     to the pool they go on toward us, and out of the picture */
+  var SIDE = wide ? clamp(W / 180, 0.45, 1) : 1;
+  function sides(l) { return l.map(function (p) { return [p[0], p[1] * SIDE]; }); }
+  var LEFT = sides(wide ? [[T0 - 26, 6], [T0 - 8, 20], [T0 + 6, 25], [B0 - 6, 17], [B0 + 5, 33], [B0 + 13, 36], [lavaY - 9, 26], [lavaY - 1, 31], [lavaY + 2, 27], [lavaY + 13, -3]]
+    : [[T0 - 14, 2], [T0 - 2, 3], [B0 - 10, 1.5], [B0 + 1, 4], [B0 + 8, 13], [B0 + 13, 15], [B0 + 22, 8], [lavaY - 2, 11], [lavaY + 1, 9], [lavaY + 11, -2]]);
+  var RIGHT = sides(wide ? [[T0 - 22, 8], [T0 - 2, 24], [T0 + 12, 19], [B0 - 6, 28], [B0 + 1, 25], [B0 + 5, -6], [B0 + 15, -6], [B0 + 19, 24], [lavaY - 6, 37], [lavaY + 1, 33], [lavaY + 15, -3]]
+    : [[T0 - 16, 2], [T0 - 4, 8], [T0 + 5, 11], [T0 + 14, 9], [B0 - 4, 6], [B0 + 2, -5], [B0 + 14, -5], [B0 + 18, 9], [lavaY - 6, 14], [lavaY, 13], [lavaY + 13, -2]]);
+  function roof(x) {
+    var u = (x / W - (wide ? 0.47 : 0.57)) * 2;
+    return roofY + (wide ? 30 : 25) * Math.pow(Math.abs(u), 1.7) + (wide ? 9 : 6) * jag(x / 9, 1) + 3 * jag(x / 3.5, 2);
+  }
+  /* the spikes: [x, where it is rooted, which way it points, how long, half
+     its width there, its number]; none comes down among the words */
+  function spikes(far) {
+    var o = [], S = far ? (wide ? 11 : 9) : (wide ? 9.5 : 7.4), s = far ? 1501 : 1500;
+    for (var i = 0; i < W / S; i++) {
+      var x = (i + 0.25 + 0.5 * hash(i, 1, s)) * S, r = roof(x) - 2 + (far ? 3 : 0), h = hash(i, 2, s), n = (far ? 9 : 6) + (wide ? 24 : 20) * h * h, by = Math.abs(x - cv[0]) / cv[2];
+      n = Math.min(n, (by < 1.08 ? T0 - 3 - 5 * hash(i, 3, s) : B0 - 4) - r);
+      if (n > 4) o.push([x, r, 1, n, 1.1 + (far ? 0.15 : 0.17) * n, i]);
+    }
+    /* and those that stand: far off on the other shore, or by the walls */
+    for (i = 0; i < (far ? 6 : 0); i++) {
+      h = hash(i, 4, s);
+      o.push([W * (0.5 + (i % 2 ? 1 : -1) * (wide ? [0.31, 0.27, 0.2] : [0.36, 0.27, 0.14])[i >> 1]) + 3 * h, lavaY + 1, -1, (wide ? [34, 19, 7] : [24, 11, 4])[i >> 1] * (0.8 + 0.4 * h), (wide ? [11, 8, 9] : [6, 5, 6])[i >> 1], 40 + i]);
+    }
+    if (!far) (wide ? [[42 * SIDE, 13, 4.2], [W - 42 * SIDE, 17, 4.6], [W - 33 * SIDE, 9, 4]] : [[W - 14.5, 9, 3.4]]).forEach(function (a, i) { o.push([a[0], lavaY + 1.5, -1, a[1], a[2], 60 + i]); });
+    return o;
+  }
+  var SPIKES = [spikes(false), spikes(true)], at = null;
+  /* how far a place is from the nearest of them, less than none within one,
+     which is then at */
+  function toSpike(list, x, Y, most) {
+    at = null;
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i], dx = Math.abs(x - p[0]), s = (Y - p[1]) * p[2] / p[3], d;
+      if (dx > p[4] + most || s < -0.2) continue;
+      d = s < 1 ? dx - p[4] * Math.pow(1 - Math.max(s, 0), 0.8) * (1 + 0.35 * jag(Y / 3, p[5] + 9)) : Math.hypot(dx, (s - 1) * p[3]);
+      if (d < most) { most = d; at = p; }
+    }
+    return most;
+  }
+  /* how far the nearest stone is, in stitches; less than none in it */
+  function room(x, Y) {
+    var d = Math.min((Y - roof(x)) * 0.9, x - bent(LEFT, Y) - 4 * jag(Y / 6, 3) - 1.6 * jag(Y / 2.4, 4), W - x - bent(RIGHT, Y) - 4 * jag(Y / 6, 5) - 1.6 * jag(Y / 2.4, 6));
+    return Math.min(d, toSpike(SPIKES[0], x, Y, Math.max(d, 0.01)));
+  }
+  /* and the same for the back of the cave, which is seen past them */
+  function recess(x, Y) {
+    var g = wide ? 13 * SIDE : 6.5, d = Math.min((Y - roof(x) - g * 0.8 - 3 * jag(x / 5, 9)) * 0.9, x - bent(LEFT, Y - 5) * 0.8 - g - g * 0.7 * jag(Y / 9, 10) - 3.4 * jag(Y / 3.4, 11), W - x - Math.max(bent(RIGHT, Y - 5), 1) * 0.8 - g - g * 0.7 * jag(Y / 8, 12) - 3.4 * jag(Y / 3.4, 13));
+    return Math.min(d, toSpike(SPIKES[1], x, Y, Math.max(d, 0.01)));
+  }
+  function field(x, Y) { return clamp(room(x, Y) * 0.02, -0.5, 0.3); }
+  /* clay as the heat below has left it: umber, then char. What is in the
+     hollow it has not touched */
   function baked(x, Y) {
-    var c = strata(x, Y), h = ss(-46, 34, Y - L.cave[0] * RHO + 26 * (fbm(x * 0.035, Y * 0.05, 3, 49) - 0.5)), l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
-    return mix([c[0] * (1 - 0.3 * h), c[1] * (1 - 0.75 * h), c[2] * (1 - 0.93 * h)], [0.03 + l * 0.6, 0.008 + l * 0.12, 0.008 + l * 0.08], h);
+    var c = strata(x, Y);
+    if (within) return c;
+    var h = ss(-40, 22, Y - L.cave[0] * RHO + 18 * (fbm(x * 0.035, Y * 0.05, 3, 49) - 0.5)), l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
+    l *= 0.5 + 1.5 * l;
+    return mix([c[0] * (1 - 0.3 * h), c[1] * (1 - 0.55 * h), c[2] * (1 - 0.6 * h)], [0.008 + l * 0.27, 0.0045 + l * 0.125, 0.0045 + l * 0.07], h);
   }
+  /* Stone, in facets: each its own way round, flat, and dark where it meets
+     the next. [its middle x, Y, how it is turned x, Y, its number], and how
+     far off the next one is in brink */
+  var FACETS = {}, brink = 0;
+  function facet(x, Y, S) {
+    var i0 = Math.floor(x / S), j0 = Math.floor(Y / S), d1 = 1e9, d2 = 1e9, a, b;
+    for (var j = -1; j < 2; j++) for (var i = -1; i < 2; i++) {
+      var k = (i0 + i) * 4096 + j0 + j, f = FACETS[S * 1e8 + k];
+      if (!f) f = FACETS[S * 1e8 + k] = [(i0 + i + 0.1 + 0.8 * hash(i0 + i, j0 + j, 1510)) * S, (j0 + j + 0.1 + 0.8 * hash(i0 + i, j0 + j, 1511)) * S, 2 * hash(i0 + i, j0 + j, 1512) - 1, 2 * hash(i0 + i, j0 + j, 1513) - 1, hash(i0 + i, j0 + j, 1514), null];
+      var ex = x - f[0], ey = (Y - f[1]) * 1.15 - 0.35 * ex, d = ex * ex + ey * ey;
+      if (d < d1) { d2 = d1; b = a; d1 = d; a = f; } else if (d < d2) { d2 = d; b = f; }
+    }
+    brink = Math.sqrt(d2) - Math.sqrt(d1);
+    return a;
+  }
+  var SLATE = [hex('#131118'), hex('#3a3743'), hex('#5f5a68')];
+
+  /* The fire. What is molten is never still: all of it is worked out for a
+     second t, the same whichever stitch asks, and the ground as it lies
+     still is what it was at WAS. drift is noise that turns into other noise
+     as t goes on */
+  var WAS = 62.1, GLARE = hex('#ff6a1a'), FLAME = hex('#ff7420'), fire = 0, open = 0, rim = 0, coal = 0, lot = 0, bare = false, then = null;
+  function drift(x, y, t, s) {
+    var n = Math.floor(t), u = t - n, a = noise(x, y, s + n % 997 * 7);
+    return a + (noise(x, y, s + (n + 1) % 997 * 7) - a) * u * u * (3 - 2 * u);
+  }
+  /* the near shore, which comes further up at the sides */
+  function shore(x) { return shoreY + 5 * jag(x / 8, 7) + 2.4 * jag(x / 3, 8) - (wide ? 9 : 5) * Math.pow(Math.abs(x / W - 0.5) * 2, 3); }
+  function brim(x, t) { return lavaY + 0.5 * (noise(x * 0.09, 1, 57) - 0.5) + 0.9 * (drift(x * 0.055, 4, t * 0.3, 1200) - 0.5); }
+  /* light by heat, as iron has it: black, red, orange, yellow, near white */
+  var HEAT = new Float32Array(4 * 70);
+  (function () {
+    var at = [0, 0.2, 0.42, 0.66, 0.9, 1.12, 1.3], of = ['#1c0a0a', '#48100a', '#a82409', '#f0560f', '#ff961f', '#ffcf55', '#fff0b4'].map(hex);
+    for (var i = 0; i < 70; i++) {
+      for (var h = i / 50, j = 0; j < 5 && h > at[j + 1]; j++);
+      var c = mix(of[j], of[j + 1], clamp((h - at[j]) / (at[j + 1] - at[j]), 0, 1));
+      HEAT[i * 4] = c[0]; HEAT[i * 4 + 1] = c[1]; HEAT[i * 4 + 2] = c[2];
+    }
+  })();
+
+  /* a blister in the lava: it swells, thins and brightens, gives way, and
+     what it lay on is bright for a while. [x, Y of its foot, half its width,
+     its height, its light, the light it leaves, the width of that, seconds
+     since it gave way, its number] */
+  var BLISTERS = wide ? 7 : 3;
+  function blister(i, t) {
+    var P = 8 + 4 * hash(i, 1, 1300), u = t / P + hash(i, 2, 1300), n = Math.floor(u), s = (u - n) * P, id = i * 8191 + n, G = 3.4 + hash(id, 3, 1300);
+    var x = (i + 0.2 + 0.6 * hash(id, 4, 1300)) / BLISTERS * W, p = 5 + 11 * hash(id, 5, 1300), r = (2.7 + 0.15 * p) * (0.85 + 0.4 * hash(id, 6, 1300)), q = s - G, a = clamp(s / G, 0, 1), e = a * a * (3 - 2 * a);
+    var sag = q > 0 ? Math.exp(-q * q / 0.12) : 1, left = q > 0 ? ss(0, 0.5, q) * Math.exp(-q / 1.2) * ss(4.4, 3, q) : 0;
+    return [x, brim(x, t) + p, r * (0.45 + 0.55 * e), r * 0.85 * e * sag, (0.2 + 0.8 * e * e) * sag * ss(0, 0.8, s), left, r * (1 + 0.9 * (1 - Math.exp(-Math.max(q, 0) / 0.9))), q, id];
+  }
+
+  /* what flies: the few drops a blister throws, which fall back, and the
+     embers, which rise by ways that waver, from white hot to dark red, and go
+     out. [x, Y, red, green, blue]; none is bright among the words */
+  var EMBERS = wide ? 60 : 26, RED = hex('#a8200c'), YOUNG = hex('#ffc04a');
+  function mote(o, x, Y, heat, much) {
+    var ux = (x - cv[0]) / cv[2], uy = (Y / RHO - cv[1]) / cv[3], c;
+    much *= 0.08 + 0.92 * ss(0.8, 1.7, ux * ux + uy * uy);
+    if (much < 0.004 || x < -1 || x > W + 1) return;
+    c = heat > 0.55 ? mix(lava, YOUNG, (heat - 0.55) / 0.45) : mix(RED, lava, heat / 0.55);
+    o.push([x, Y, c[0] * much, c[1] * much, c[2] * much]);
+  }
+  function motes(t, B) {
+    var o = [], i, j;
+    for (i = 0; i < B.length; i++) for (j = 0; j < 6; j++) {
+      var b = B[i], q = b[7], up = 6 + 7 * hash(b[8], j, 1301), y = b[1] - 1 - up * q + 3.4 * q * q;
+      if (q <= 0 || q > 4 || y > b[1] || hash(b[8], j, 1303) > 0.8) continue;
+      mote(o, b[0] + (hash(b[8], j, 1302) - 0.5) * 7 * q, y, Math.exp(-q / 2.6), ss(0, 0.15, q) * ss(b[1], b[1] - 2, y));
+    }
+    for (i = 0; i < EMBERS; i++) {
+      var P = 9 + 9 * hash(i, 1, 1310), u = t / P + hash(i, 2, 1310), n = Math.floor(u), s = u - n, id = i * 8191 + n, x = hash(id, 3, 1310) * W, h = 14 + 78 * Math.pow(hash(id, 4, 1310), 1.6);
+      var rise = h * (1.35 * s - 0.35 * s * s), a = hash(id, 5, 1310) * 6.28, wave = 0.7 + 0.03 * rise;
+      /* the draught carries them out past the words on either side */
+      x += wave * (1.6 * Math.sin(rise * 0.16 + a) + 0.9 * Math.sin(rise * 0.37 + a * 3) - 1.6 * Math.sin(a) - 0.9 * Math.sin(a * 3)) + (x < cv[0] ? -1 : 1) * 0.16 * rise * ss(0, 40, rise) * ss(cv[2] * 1.3, cv[2] * 0.6, Math.abs(x - cv[0]));
+      mote(o, x, brim(x, t) + 1 - rise, 1 - s * (1.1 - 0.1 * s), (0.45 + 0.55 * hash(id, 7, 1310)) * ss(0, 0.05, s) * ss(1, 0.6, s) * (0.85 + 0.15 * Math.sin(t * 1.7 + a * 5)));
+    }
+    return o;
+  }
+
+  /* The crust, in plates that jostle, seen from over the shore: smaller and
+     flatter the further out. u and v are places on the lava, one plate to
+     each square of them. Kept for a second: where the plates are */
+  var FARU = 1 / 7, ROWS = 11;
+  function plates(t) {
+    var B = [], i, j;
+    for (i = 0; i < BLISTERS; i++) B.push(blister(i, t));
+    var go = t * 0.05, u0 = Math.floor(-W / 2 * FARU + go) - 2, n = Math.ceil(W * FARU) + 5, at = new Float32Array(n * ROWS * 4);
+    for (j = 0; j < ROWS; j++) for (i = 0; i < n; i++) {
+      var a = u0 + i, k = (j * n + i) * 4, f = hash(a, j, 1320) * 6.28;
+      at[k] = a + 0.5 + 0.56 * (hash(a, j, 1321) - 0.5) + 0.17 * Math.sin(t * (0.3 + 0.25 * hash(a, j, 1322)) + f);
+      at[k + 1] = j - 1.5 + 0.56 * (hash(a, j, 1323) - 0.5) + 0.17 * Math.cos(t * (0.26 + 0.25 * hash(a, j, 1324)) + f);
+      at[k + 2] = hash(a, j, 1325);
+      /* how thick it is: some have only a skin, some are gone */
+      at[k + 3] = 0.5 + 0.5 * Math.sin(t * (0.22 + 0.2 * hash(a, j, 1326)) + f * 3);
+    }
+    return { t: t, B: B, go: go, u0: u0, n: n, at: at, brim: [] };
+  }
+  /* the lava at a stitch, F being the plates: into M, red, green, blue and
+     how much of the stitch it is */
+  var nudge = 0.5, M = [0, 0, 0, 0], FALLS = wide ? [[35.5 * SIDE, B0 + 9, 1.9], [W - 33 * SIDE, lavaY - 15, 1.5]] : [[11.5, B0 + 11, 1.7]];
+  function molten(x, Y, F) {
+    var t = F.t, top = F.brim[x | 0], i, j, k, h = 0, tone = 0;
+    if (top === undefined) top = F.brim[x | 0] = brim(x, t);
+    var p = Math.max(Y - top, 0), all = clamp((Y - top) / RHO + 0.5, 0, 1);
+    if (all > 0) {
+      var pu = 7 + 0.34 * p, u = (x - W / 2) / pu + F.go, v = 3.1 * Math.log(1 + p / 4.4), d1 = 99, k1 = 0, e = 99;
+      u += (noise(u * 1.7, v * 1.7, 1330) - 0.5) * 0.5; v += (noise(u * 1.9 + 9, v * 1.9, 1331) - 0.5) * 0.5;
+      var a = Math.floor(u) - F.u0, b = Math.floor(v) + 2, A = F.at;
+      for (j = Math.max(b - 1, 0); j < b + 2 && j < ROWS; j++) for (i = Math.max(a - 1, 0); i < a + 2 && i < F.n; i++) {
+        k = (j * F.n + i) * 4;
+        var ex = u - A[k], ey = v - A[k + 1], d = ex * ex + ey * ey;
+        if (d < d1) { d1 = d; k1 = k; }
+      }
+      /* how far the edge of its plate is, one being a plate */
+      var cu = A[k1], cv1 = A[k1 + 1], ou = u - cu, ov = v - cv1, far = 1 / (1.6 + 0.3 * p);
+      for (j = Math.max(b - 1, 0); j < b + 2 && j < ROWS; j++) for (i = Math.max(a - 1, 0); i < a + 2 && i < F.n; i++) {
+        k = (j * F.n + i) * 4;
+        if (k === k1) continue;
+        ex = A[k] - cu; ey = A[k + 1] - cv1; d = Math.sqrt(ex * ex + ey * ey);
+        d = d / 2 - (ou * ex + ov * ey) / d;
+        if (d < e) e = d;
+      }
+      /* how wide the crack beside it stands just now, and the heat that
+         goes about under it all */
+      var gap = drift(u * 0.5, v * 0.45, t * 0.2, 1340), flow = drift(u * 0.8 + t * 0.1, v * 0.8, t * 0.42, 1345), wd = 0.035 + 0.16 * ss(0.44, 0.88, gap) + 0.07 * (1 - A[k1 + 3]);
+      var in1 = ss(wd - far * 0.35, wd + far * 0.65, e), skin = 0.3 + 0.7 * ss(0.1, 0.6, A[k1 + 3]);
+      h = 0.42 + 0.5 * flow + 0.54 * ss(0.15, 0.85, drift(u * 2.3 - t * 0.12 + 1.5 * flow, v * 2.2 + t * 0.07, t * 0.55, 1347));
+      if (h > 0.92) h = 0.92 + (h - 0.92) * 0.55;
+      /* a plate is red at its edge, and dark within */
+      var on = 0.06 + 0.16 * (1 - skin) + 0.4 * Math.exp(-Math.max(e - wd, 0) / 0.09) + 0.14 * (flow - 0.5);
+      h += (on - h) * in1 * (0.86 + 0.14 * skin);
+      tone = in1 * (0.35 + 0.9 * A[k1 + 2]);
+      /* far off it is all one glare */
+      h += (0.88 + 0.3 * (gap - 0.5) - h) * 0.75 * Math.exp(-p / 1.7);
+    }
+    for (i = 0; i < FALLS.length; i++) {
+      var f = FALLS[i], dx = x - f[0] - 1.6 * jag(Y / 7, 20 + i) + (f[0] < W / 2 ? 4.5 : -4.5) * Math.exp(-Math.max(Y - f[1], 0) / 1.1), w1 = f[2] * (1 + 0.5 * ss(top - 8, top, Y));
+      if (Math.abs(dx) > 9) continue;
+      if (Y > f[1] - 1 && Y < top + 0.6 && Math.abs(dx) < w1 + 1) {
+        /* a thread of it that runs down from the wall */
+        var cov = clamp(w1 - Math.abs(dx) + 0.5, 0, 1) * ss(f[1] - 1, f[1] + 1, Y);
+        h = h * all + (0.72 + 0.62 * noise(x * 0.7 + 3 * i, Y * 0.2 - t * 0.95, 1360 + i) - 0.32 * Math.pow(dx / w1, 2)) * (1 - all);
+        tone *= all; all = Math.max(all, cov);
+      } else if (all > 0) {
+        /* and where it comes in */
+        var fy = p / 2.4; dx /= 4.6;
+        h += 0.55 * Math.exp(-dx * dx - fy * fy) * (0.75 + 0.25 * Math.sin(t * 1.3 + i));
+      }
+    }
+    for (i = 0; i < F.B.length; i++) {
+      var q = F.B[i], dy = Y - q[1], m; dx = (x - q[0]) / q[2];
+      if (q[5] > 0.01) {
+        /* the pool it leaves, and the ring that goes out from it */
+        m = (x - q[0]) / q[6]; fy = dy / (q[6] * 0.42); var r2 = m * m + fy * fy;
+        if (r2 < 4) { m = q[5] * (0.95 * Math.exp(-r2 * 2.2) + 0.4 * Math.exp(-Math.pow((Math.sqrt(r2) - 1) * 3.4, 2))); h += m * (1.25 - Math.min(h, 1.25)); }
+      }
+      if (q[3] < 0.1 || dx > 1.5 || dx < -1.5) continue;
+      dy = dy < 0 ? dy / q[3] : dy / (q[2] * 0.34);
+      m = Math.sqrt(dx * dx + dy * dy);
+      var body = ss(1.12, 0.82, m) * ss(0.1, 1.2, q[3]);
+      if (dy > -0.2) h *= 1 - 0.6 * ss(1.55, 1, m) * (1 - body) * q[4];
+      if (body > 0) {
+        /* its skin is dark at the foot and thinnest at the crown */
+        var l = 0.27 + q[4] * (0.02 + 1.1 * Math.exp(-2.2 * ((dx + 0.15) * (dx + 0.15) + (dy + 0.6) * (dy + 0.6) * 1.2)) + 0.25 * ss(0.6, 0.95, m) * ss(0.1, -0.6, dy));
+        h += (l - h) * body;
+        all = Math.max(all, body);
+      }
+    }
+    /* in small steps, each stitch at its own time: fewer are knitted again */
+    h = Math.floor(clamp(h, 0, 1.28) * 30 + nudge) / 0.6; i = h | 0; k = i * 4; h -= i; tone = 1 + 0.6 * (tone - 0.5) * (i < 20 ? 1 : 0);
+    M[0] = (HEAT[k] + (HEAT[k + 4] - HEAT[k]) * h) * tone; M[1] = (HEAT[k + 1] + (HEAT[k + 5] - HEAT[k + 1]) * h) * tone; M[2] = (HEAT[k + 2] + (HEAT[k + 6] - HEAT[k + 2]) * h) * tone;
+    M[3] = all;
+  }
+  /* whether any of it can come to a stitch */
+  function wets(x, Y) {
+    if (Y > lavaY - 5) return true;
+    for (var i = 0; i < FALLS.length; i++) if (Y > FALLS[i][1] - 2 && Math.abs(x - FALLS[i][0]) < 5) return true;
+    return false;
+  }
+  /* how much more or less than its even share of light a place over the
+     lava has: it goes up with the hot air, and most is over a blister */
+  function breath(x, up, F) {
+    var g = 1.1 * Math.exp(-up / 60) * (drift(x * 0.045, up * 0.055 - F.t * 0.2, F.t * 0.2, 1360) - 0.5), i, b, w = 6 + 0.45 * up;
+    for (i = 0; i < F.B.length; i++) { b = F.B[i]; var d = (x - b[0]) / w; if (d < 3 && d > -3) g += 3.4 / w * 0.6 * (b[4] + b[5]) * Math.exp(-d * d); }
+    return g * ss(80, 56, up);
+  }
+  /* how one coal does, id being its lot; and what light it has at a heat */
+  function glows(id, t) { var a = id * 91177; return 0.62 + 0.38 * Math.sin(t * (0.5 + 0.5 * (a * 7 % 1)) + a % 6.28); }
+  function shines(h) { h *= h; return [1.1 * h, 0.1 * h + 0.24 * h * h, 0.03 * h * h]; }
+
   function cave(x, Y) {
-    var v = field(x, Y), gx = field(x + 1, Y) - v, gy = field(x, Y + 1) - v, gl = Math.sqrt(gx * gx + gy * gy) + 1e-5;
-    var up = lavaY - Y, glow = Math.exp(-Math.max(up, 0) / 26), n = fbm(x * 0.2, Y * 0.2, 3, 54);
-    var top = lavaY + 0.9 * Math.sin(x * 0.13) + 1.4 * (noise(x * 0.09, 1, 57) - 0.5), bed = lavaY + 9 + 7 * (fbm(x * 0.04, 2, 3, 58) - 0.5) * 2;
-    if (Y > bed) return deep(x, Y, bed);
-    if (Y > top) {
-      /* a dark crust, cracked, and the light coming through it */
-      var wq = fbm(x * 0.05, Y * 0.16, 3, 55), cr = Math.abs(noise(x * 0.12 + 3 * wq, Y * 0.34, 60) - 0.5) * 2, hotq = Math.exp(-(Y - top) / 1.5);
-      var ck = Math.pow(1 - cr, 5) + 0.9 * hotq;
-      return add(add(mul(hex('#5a160c'), 0.6 + wq), lava, 0.95 * clamp(ck, 0, 1.3)), hot, 0.75 * Math.pow(clamp(ck, 0, 1.2), 3));
+    if (!then) { then = plates(WAS); then.fly = motes(WAS, then.B); }
+    if (Y > shore(x)) return deep(x, Y, shore(x));
+    var c = hall(x, Y), i, k;
+    if (bare) return c;
+    c = add(c, GLARE, fire * breath(x, Math.max(lavaY - Y, 0), then));
+    if (wets(x, Y) && (open || Y < lavaY - 5)) { molten(x, Y, then); c = mix(c, M, M[3]); }
+    if (open) for (i = 0; i < then.fly.length; i++) {
+      var f = then.fly[i], dx = 1 - Math.abs(f[0] - x), dy = 1 - Math.abs(f[1] - Y) / RHO;
+      if (dx > 0 && dy > 0) c = add(c, [f[2], f[3], f[4]], ss(0.2, 0.8, dx) * ss(0.2, 0.8, dy));
     }
-    if (v > 0) {
-      var c = add(mul(air, 1 + 0.6 * n), lava, 0.3 * glow * glow * (0.5 + 0.9 * n) + 0.05 * glow);
-      /* the far wall of the cave, faint */
-      c = add(c, walls[0], 0.2 * ss(0.5, 0.75, fbm(x * 0.07, Y * 0.09, 3, 56)));
-      /* sparks on their way up */
-      var sp = hash(Math.floor(x), Math.floor(Y / RHO), 66), ux = (x - cv[0]) / cv[2], uy = (Y / RHO - cv[1]) / cv[3];
-      if (sp > 0.9995 - 0.012 * glow && ux * ux + uy * uy > 0.9) c = add(c, mix(lava, hot, hash(Math.floor(x), Math.floor(Y), 67)), 0.25 + 0.6 * glow);
-      return c;
-    }
-    var d = -v / gl; /* stitches into the wall, near enough */
-    var l = clamp((gy * 0.9 + 0.25 * gx) / gl, 0, 1), w = mul(mix(walls[1], walls[0], ss(0.3, 0.7, n)), Math.max(0.85 + 3.6 * (n - fbm((x + 1) * 0.2, (Y + 1) * 0.2, 3, 54)), 0.3));
-    /* near its roof the rock is the clay still, baked */
-    var raw = 1 - ss(-8, 40, Y - L.cave[0] * RHO + 34 * (fbm(x * 0.03, Y * 0.07, 3, 50) - 0.5));
-    if (raw > 0) w = mix(w, baked(x, Y), raw);
-    w = add(w, lava, (0.1 + 0.95 * glow) * (0.18 + 0.9 * l) * Math.exp(-d / 2.6));
-    return add(w, hex('#d08a72'), 0.22 * Math.exp(-d / 1.1) * clamp(-gy / gl, 0, 1));
+    return c;
   }
-  var skyY = L.sky[0] * RHO, endY = L.H * RHO;
-  /* Out at the other side it is the end of the night, over the mountain the
-     page began under: how high the land stands at x, over the page's foot */
-  var hornX = W * (wide ? 0.815 : 0.74), hornH = wide ? 23 : 17;
-  var DAWN = ['#0b1024', '#1b2350', '#4a3f74', '#a8656f', '#e59d74', '#f6cf9a'].map(hex), FAR = hex('#1c2140'), NIGH = hex('#0a0d1a'), RIM = hex('#f0a884');
-  function land(x) {
-    var u = (x - hornX) / hornH, side = Math.abs(u) / (u < 0 ? 0.92 : 0.74), horn = side < 1 ? hornH * Math.pow(1 - side, u < 0 ? 1.2 : 1.45) : 0;
-    return 8 + 9 * (fbm(x * 0.028, 8, 3, 90) - 0.2) * (1 - 0.35 * ss(1.2, 0.4, side)) + horn + 2.6 * (fbm(x * 0.21, 9, 3, 91) - 0.5);
-  }
-  function morning(x, Y, c) {
-    var up = endY - Y, t, i, h;
-    if (up > 44) return c;
-    /* the light behind the land, brightest beside the horn */
-    t = ss(44, 7, up + 3.4 * (fbm(x * 0.022, Y * 0.13, 3, 92) - 0.5) + 6 * Math.min(Math.abs(x - hornX) / W, 0.7)) * 5;
-    i = Math.min(Math.floor(t), 4);
-    c = mix(c, mix(DAWN[i], DAWN[i + 1], t - i), ss(0, 1.6, t));
-    h = land(x) - up;
-    if (h > 0) {
-      var g = fbm(x * 0.16 + up * 0.09, up * 0.13, 3, 93), s = land(x + 1) - land(x - 1), l = clamp(0.5 + 0.34 * s + 2.4 * (g - 0.5), 0, 1.5);
-      c = mix(mul(FAR, 0.45 + 0.9 * l), NIGH, ss(3, 15, h));
-      c = add(c, RIM, 0.5 * Math.exp(-h / 0.8) * (0.4 + 0.6 * clamp(l, 0, 1)));
+  /* the cave without its lava: fire is how much of that light a stitch
+     has, open whether it is air */
+  var DUSKY = hex('#27151b'), MURK = hex('#110910');
+  function mixed(a, b, t) { return a + (b - a) * t; }
+  function hall(x, Y) {
+    var v = room(x, Y), p = at, up = Math.max(lavaY - Y, 0), glow = Math.exp(-up / 24), c, i, l;
+    open = v > 0 ? 1 : 0;
+    if (open) {
+      /* the back wall, great dull facets in the haze, lit from the pool by
+         light that goes up it in slow streams; and before it a nearer one */
+      var hush = ss(1.5, 0.75, Math.hypot((x - cv[0]) / cv[2], (Y / RHO - cv[1]) / cv[3])), n = fbm(x * 0.075, Y * 0.022, 3, 54), o = recess(x, Y);
+      var b = facet(x, Y, wide ? 10 : 8), e1 = ss(0, 1.6, brink), flat = (wide ? 0.75 : 0.45 + 0.2 * ss(4, 20, up)) * (1 - 0.65 * hush), tone = 1 + (0.75 * b[3] + 0.35 * (b[2] * (W / 2 - x) / W * 2)) * flat;
+      tone *= 1 - 0.4 * (1 - e1) * flat;
+      fire = (0.42 * Math.exp(-up / 9) + 0.17 * Math.exp(-up / 27)) * (0.45 + 1.1 * n) * tone;
+      c = mul(DUSKY, (0.45 + 0.8 * n) * (1.6 - 0.6 * tone));
+      l = ss(0.5, -0.5, o);
+      if (l > 0) {
+        b = facet(x, Y, 5);
+        c = mix(c, mul(MURK, 0.6 + 0.9 * b[4]), l * 0.92);
+        fire *= 1 - l * (0.8 - 0.42 * Math.exp(o / 1.2) - 0.1 * b[3]);
+      }
+      c = mul(c, 1 - 0.3 * hush);
+      fire *= 1 - 0.4 * hush;
+      return add(c, GLARE, fire);
     }
-    /* and the meadow, dark yet */
-    h = 3.4 + 2.2 * fbm(x * 0.05, 10, 3, 94) + 2.4 * Math.pow(hash(Math.floor(x), 1, 95), 3) - up;
-    return h > 0 ? mix(NIGH, mul(NIGH, 0.35), ss(0, 4, h)) : c;
+    var gx = room(x + 0.7, Y) - v, gy = room(x, Y + 0.7) - v, gl = Math.sqrt(gx * gx + gy * gy) + 1e-5, d = -v;
+    gx /= gl; gy /= gl;
+    /* great faces, and lesser ones cut in them; all that lies near the hollow
+       turns to it */
+    var g = facet(x + 40, Y, wide ? 15 : 12), e = brink * 0.8, f = facet(x, Y, wide ? 6 : 5), turn = Math.exp(-d / 5);
+    e = Math.min(e, brink + 0.25);
+    var nx = 0.55 * f[2] + 0.6 * g[2] + gx * turn, ny = 0.55 * f[3] + 0.6 * g[3] + gy * turn, raw, s = 0;
+    if (p) {
+      /* a spike has two faces, and an edge between them */
+      s = clamp((Y - p[1]) * p[2] / p[3], 0, 1);
+      l = x - p[0] - 0.5 * (hash(p[5], 7, 1500) - 0.5) + 0.8 * jag(Y / 4, p[5]);
+      nx = l < 0 ? -0.8 : 0.8; ny = 0.25 * p[2] + 0.35 * (hash(Math.floor(Y / 4), p[5], 1516) - 0.5); e = 2;
+      f = [x, Y, 0, 0, 0.5];
+    }
+    l = clamp(-0.5 * nx - 0.55 * ny + 0.34, 0, 1.15);
+    c = mul(mix(SLATE[0], SLATE[1], l), (0.7 + 0.5 * f[4]) * (0.75 + 0.45 * noise(x * 0.8, Y * 0.8, 1517)) * (0.55 + 0.45 * Math.exp(-d / 9)));
+    c = mul(c, 0.55 + 0.45 * ss(0.2, 1, e));
+    /* near its roof the rock is the beds yet, charred, and in its own shade */
+    raw = p && p[2] < 0 ? 0 : ss(T0 + 2, T0 - 26, Y + 14 * (fbm(x * 0.05, Y * 0.07, 3, 50) - 0.5));
+    if (p && p[2] > 0) raw = Math.max(raw * (1 - 0.6 * s), ss(0.45, 0.1, s));
+    if (raw > 0) c = mix(c, mul(baked(x, Y), p ? mixed(0.95, 0.5 + 1.1 * l, ss(0, 0.25, s)) : 1 - 0.5 * Math.exp(-d / 4)), raw);
+    /* light from the pool: on what faces it */
+    var tx = (W / 2 - x) / (W / 2) * 0.55, to = clamp((tx * nx + 0.8 * ny) + 0.08, 0, 1.25);
+    fire = (0.03 + 0.8 * glow) * to * to * (0.1 + 0.9 * Math.exp(-d / 7)) * (0.6 + 0.4 * ss(0.2, 1, e)) * (0.1 + 0.9 * ss(-0.9, -0.1, gy)) + (0.05 + 0.4 * glow) * Math.exp(-d / 0.8) * clamp(gy + 0.35, 0, 1);
+    if (p) fire += 0.035 * s * s;
+    for (i = 0; i < FALLS.length; i++) if (Y > FALLS[i][1] - 6) fire += 0.3 * Math.exp(-Math.abs(x - FALLS[i][0]) / 2.4) * ss(FALLS[i][1] - 6, FALLS[i][1] + 3, Y);
+    c = add(mul(c, 1 / (1 + 7 * fire)), FLAME, fire);
+    /* and the last of the day on its ledges */
+    return add(c, SLATE[2], 0.55 * Math.exp(-d / 0.9) * clamp(-gy, 0, 1));
+  }
+  /* what moves in the cave, in the lava and in the slag under it */
+  function simmer(sheet) {
+    var y0 = Math.max(sheet.y0, Math.floor(roofY / RHO) - 4), y1 = Math.min(sheet.y1, Math.ceil((shoreY + 44) / RHO)), n = y1 - y0;
+    if (n <= 0) return null;
+    /* what each stitch is: 1 the cave, 2 lava, or what it may come over, 3
+       slag; and what it is without its lava, its embers and its breath */
+    var kind = new Uint8Array(W * n), back = new Float32Array(W * n * 3), lit = new Float32Array(W * n), air1 = new Uint8Array(W * n), step = new Float32Array(W * n), x, y, k, o, c;
+    /* breath is worked out every fourth stitch, and evened out */
+    var gw = (W >> 2) + 2, y4 = y0 - (y0 & 3), gh4 = (y1 - y4 >> 2) + 2, grid = new Float32Array(gw * gh4), lamps = [], coals = [];
+    for (y = y0; y < y1; y++) {
+      var Y = (y + 0.5) * RHO;
+      lamps.push(lamp(y));
+      for (x = 0; x < W; x++) {
+        var X = x + 0.5, bed = shore(X);
+        k = (y - y0) * W + x; o = k * 3; step[k] = hash(x, y, 1380);
+        if (Y > bed) {
+          deep(X, Y, bed);
+          if (coal > 0.05) coals.push([k, lot, shines(coal * glows(lot, WAS)), coal]);
+          kind[k] = rim > 0.004 ? 3 : 0;
+          lit[k] = rim; back[o] = breath(X, 0, then);
+        } else {
+          bare = true; c = cave(X, Y); bare = false;
+          kind[k] = wets(X, Y) && (open || Y < lavaY - 5) ? 2 : fire > 0.002 ? 1 : 0;
+          back[o] = c[0]; back[o + 1] = c[1]; back[o + 2] = c[2];
+          lit[k] = fire; air1[k] = open;
+        }
+      }
+    }
+    return function (t, c) {
+      var F = plates(t + WAS), i, j, k, p, q, x, y, r0 = GLARE[0], r1 = GLARE[1], r2 = GLARE[2];
+      for (j = 0; j < gh4; j++) for (i = 0; i < gw; i++) grid[j * gw + i] = breath(i * 4 + 0.5, Math.max(lavaY - (y4 + j * 4 + 0.5) * RHO, 0), F);
+      for (y = y0; y < y1; y++) {
+        var l = lamps[y - y0], gy = (y - y4) >> 2, fy = (y & 3) / 4, YY = (y + 0.5) * RHO;
+        k = (y - y0) * W; p = (y - sheet.y0) * W * 4;
+        for (x = 0; x < W; x++, k++, p += 4) {
+          var kd = kind[k], g, m;
+          if (!kd) continue;
+          q = gy * gw + (x >> 2); g = (x & 3) / 4;
+          m = (grid[q] + (grid[q + 1] - grid[q]) * g) * (1 - fy) + (grid[q + gw] + (grid[q + gw + 1] - grid[q + gw]) * g) * fy;
+          i = k * 3;
+          /* in small steps, each stitch at its own time: few are knitted again */
+          m = Math.floor(m * 10 + step[k]) / 10;
+          if (kd === 3) {
+            g = lit[k] * (m - back[i]);
+            c[p] += FLAME[0] * g * l[0]; c[p + 1] += FLAME[1] * g * l[1]; c[p + 2] += FLAME[2] * g * l[2];
+            continue;
+          }
+          g = lit[k] * m;
+          var a = back[i] + r0 * g, b = back[i + 1] + r1 * g, d = back[i + 2] + r2 * g;
+          if (kd === 2) {
+            nudge = step[k];
+            molten(x + 0.5, YY, F);
+            nudge = 0.5;
+            a += (M[0] - a) * M[3]; b += (M[1] - b) * M[3]; d += (M[2] - d) * M[3];
+          }
+          c[p] = a * l[0]; c[p + 1] = b * l[1]; c[p + 2] = d * l[2];
+        }
+      }
+      for (j = 0; j < coals.length; j++) {
+        q = coals[j]; y = Math.floor(q[0] / W); p = q[0] * 4 + (y0 - sheet.y0) * W * 4;
+        if (q[3]) { m = shines(q[3] * Math.round(glows(q[1], F.t) * 40) / 40); for (i = 0; i < 3; i++) c[p + i] += (m[i] - q[2][i]) * lamps[y][i]; continue; }
+        g = glows(q[1], F.t) - glows(q[1], WAS);
+        for (i = 0; i < 3; i++) c[p + i] += q[2][i] * g * lamps[y][i];
+      }
+      var fly = motes(F.t, F.B);
+      for (i = 0; i < fly.length; i++) {
+        var f = fly[i], x1 = Math.floor(f[0] - 0.5), yy = Math.floor(f[1] / RHO - 0.5);
+        for (y = Math.max(yy, y0); y < yy + 2 && y < y1; y++) for (x = Math.max(x1, 0); x < x1 + 2 && x < W; x++) {
+          k = (y - y0) * W + x;
+          if (!air1[k]) continue;
+          g = ss(0.2, 0.8, 1 - Math.abs(f[0] - x - 0.5)) * ss(0.2, 0.8, 1 - Math.abs(f[1] / RHO - y - 0.5));
+          if (g <= 0) continue;
+          l = lamps[y - y0]; p = ((y - sheet.y0) * W + x) * 4;
+          c[p] += f[2] * g * l[0]; c[p + 1] += f[3] * g * l[1]; c[p + 2] += f[4] * g * l[2];
+        }
+      }
+    };
+  }
+
+  var skyY = L.sky[0] * RHO, endY = L.H * RHO, MOON = moonOf(L);
+  /* the box the words of a stratum stand in, half as wide and half as high */
+  function box(e) { return [e[0], e[1], (e[2] - 2) / (wide ? 1.24 : 1.16), (e[3] - 3) / (wide ? 1.42 : 1.5)]; }
+  var CERTS = box(L.eye.rock), MAIL = box(L.eye.sky);
+
+  /* a light at a place between stitches, shared among the four it lies on,
+     though mostly it is on one */
+  function dab(c, sheet, x, y, col, a) {
+    var i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), u = ss(0, 1, x - 0.5 - i), v = ss(0, 1, y - 0.5 - j);
+    for (var q = 0; q < 4; q++) {
+      var X = i + (q & 1), Yy = j + (q >> 1), w = a * (q & 1 ? u : 1 - u) * (q >> 1 ? v : 1 - v);
+      if (X < 0 || X >= W || Yy < sheet.y0 || Yy >= sheet.y1 || w <= 0) continue;
+      var o = ((Yy - sheet.y0) * W + X) * 4;
+      c[o] += (col[0] - c[o]) * w; c[o + 1] += (col[1] - c[o + 1]) * w; c[o + 2] += (col[2] - c[o + 2]) * w;
+    }
+  }
+
+  /* What moves in the cold rock: next to nothing. A lamp is carried down past
+     it, far off, and the stone it comes by is a little less dark */
+  function glint(sheet) {
+    var y0 = Math.max(sheet.y0, Math.floor(L.rock[0]) + 8), y1 = Math.min(sheet.y1, L.sky[0] - 8);
+    if (y0 >= y1) return null;
+    var top = L.rock[0] * RHO - 26, long = (L.sky[0] - L.rock[0]) * RHO + 52, pace = 3.4;
+    return function (t, c) {
+      var ly = top + t * pace % long, lx = W * (0.5 + 0.34 * Math.sin(t * 0.17)), far = wide ? 34 : 22;
+      for (var y = y0; y < y1; y++) {
+        var dy = ((y + 0.5) * RHO - ly) / 13, v = Math.exp(-dy * dy) * ss(L.rock[0] + 8, L.rock[0] + 20, y) * ss(L.sky[0] - 8, L.sky[0] - 24, y);
+        if (v < 0.03) continue;
+        for (var x = 0, k = (y - sheet.y0) * W * 4; x < W; x++, k += 4) {
+          var dx = (x - lx) / far, a = 0.42 * v * Math.exp(-dx * dx);
+          c[k] *= 1 + a * 0.8; c[k + 1] *= 1 + a * 0.9; c[k + 2] *= 1 + a;
+        }
+      }
+    };
+  }
+
+  /* The other side of the world. Whoever has read this far has dug right
+     through: the rock ends in a little black soil, and the soil in the
+     underside of a meadow, which from here hangs head down into an open
+     night, with the moon lying at the bottom of it. */
+  function verge(x) { return L.sky[0] + 1.5 + 6 * (fbm(x * 0.06, 4, 3, 120) - 0.5) + 1.6 * (noise(x * 0.55, 4, 121) - 0.5); }
+  /* where the rock lets go of the soil, in the middle of the tongues */
+  function loam(x) { return verge(x) - 12; }
+  var under = L.sky[0] - 30, NIGHT = {
+    day: { high: hex('#060a1b'), low: hex('#122149'), milk: hex('#7f93cf'), rose: hex('#a68fc0'), halo: hex('#a4b9e6'), moon: hex('#f7f2e4'), sea: hex('#a3a8b3'), ray: hex('#fffdf6'), stars: 1, soil: [hex('#0f0b0b'), hex('#33241d')], root: hex('#5a4a40'), veil: hex('#8796bd') },
+    dusk: { high: hex('#130d2a'), low: hex('#452a49'), milk: hex('#856a98'), rose: hex('#b8708a'), halo: hex('#f0a080'), moon: hex('#f3c48d'), sea: hex('#b9776c'), ray: hex('#ffe0b0'), stars: 0.55, soil: [hex('#130c0b'), hex('#3d2519')], root: hex('#6b4e42'), veil: hex('#a87488') }
+  };
+  function air2() { return evening ? NIGHT.dusk : NIGHT.day; }
+
+  /* roots, up out of the turf into the rock */
+  var bottom = new Tubes(W, 40), rise0 = L.sky[0] - 32;
+  (function () {
+    for (var i = 0; i < W / 3.8; i++) {
+      var x = hash(i, 1, 122) * W, y = verge(x) - 0.5, len = 4 + 30 * Math.pow(hash(i, 2, 122), 1.7), a = (hash(i, 3, 122) - 0.5) * 1.5, pts = [], k;
+      for (k = 0; k < len; k++) {
+        /* they stop short of the words */
+        if (y < CERTS[1] + CERTS[3] + 4 && Math.abs(x - CERTS[0]) < CERTS[2] + 3) break;
+        pts.push([x, (y - rise0) * RHO]);
+        a += (hash(i * 131 + k, 4, 122) - 0.5) * 0.7 - a * 0.05;
+        x += Math.sin(a);
+        y -= Math.cos(a) / RHO;
+      }
+      if (pts.length > 3) bottom.draw(pts, 0.36 + 0.5 * hash(i, 6, 122), 0.1, [1, 1, 1], 0.5 + 0.4 * hash(i, 7, 122), -2);
+    }
+  })();
+
+  /* The meadow, turned over: as at the top of the page, tussocks in rows, a
+     fan of blades out of a dark foot each, the nearest short and over the
+     edge of the turf, those behind them hanging further down; and here and
+     there one flower on a long stem. Row by row, so that each can sway by
+     itself: how light a stitch is, how much of it there is, which flower */
+  var HANG = L.sky[0] - 6, deepest = 34, PAD = 4, wid = W + 2 * PAD, turf = [], blossoms = [];
+  (function () {
+    var room = MAIL[1] - MAIL[3] - 7 - L.sky[0] - 1.5, big = clamp(room / 19, 0.55, 1.1), rows = [[6, 11.5, 7.8], [1.5, 0, 0], [3, 9.6, 7.2], [-1, 6.8, 6]];
+    rows.forEach(function (r, j) {
+      var l = { t: new Float32Array(wid * deepest), a: new Float32Array(wid * deepest), b: new Uint8Array(wid * deepest), way: [0.85, 1.5, 0.8, 0.55][j] }, i, x, y, q, s;
+      turf.push(l);
+      function put(x, y, t, a, b) {
+        x = Math.floor(x) + PAD; y = Math.floor(y) - HANG;
+        if (x < 0 || x >= wid || y < 0 || y >= deepest) return;
+        var k = y * wid + x;
+        l.t[k] = clamp(t, 0, 1); l.a[k] = Math.max(l.a[k], a); l.b[k] = b || 0;
+      }
+      function flower(x, y, kind, whole) {
+        put(x, y, 1, 1, kind); put(x + 1, y, 0.75, 1, kind); put(x - 1, y, 0.9, 1, kind);
+        put(x, y - 1, 0.45, 1, kind); put(x, y + 1, 0.95, 1, kind);
+        if (whole) { put(x - 1, y + 1, 0.85, 1, kind); put(x + 1, y + 1, 0.65, 1, kind); put(x, y + 2, 0.8, 1, kind); }
+        blossoms.push([Math.floor(x) + 0.5, Math.floor(y) + 1, kind]);
+      }
+      function kindAt(x, i) { return 1 + Math.floor(clamp(hash(Math.floor(x / 23), 5, 128) * 2.4 + hash(i, j, 129) * 1.6, 0, 3.99)); }
+      if (j === 1) {
+        /* the long stems */
+        var gap = wide ? 17 : 14;
+        for (i = 0; i < W / gap; i++) {
+          var X1 = (i + 0.2 + 0.6 * hash(i, 1, 130)) * gap, h1 = (12 + 6 * hash(i, 2, 130)) * big, lean = (hash(i, 3, 130) - 0.5) * 0.34, y1 = verge(X1);
+          for (s = 0; s < h1; s++) { X1 += lean * (0.4 + s / h1); put(X1, y1 + s, 0.2 + 0.42 * s / h1, 1); }
+          flower(X1, y1 + h1, kindAt(X1, i), true);
+        }
+        return;
+      }
+      var n = Math.ceil((W + 20) / r[2]);
+      for (x = -PAD; x < W + PAD; x++) {
+        var root = verge(x + 0.5) + r[0] * big, drop = r[1] * big * (0.24 + 0.36 * noise(x * 0.16 + 50, j * 7, 123));
+        for (y = Math.floor(verge(x + 0.5) - (j < 3 ? 1 : 3.4 * Math.pow(noise(x * 0.55 + 50, 9, 124), 1.4))); y < root + drop; y++) put(x, y, 0.03 + (0.04 + 0.26 * noise(x * 0.9 + 50, y * 0.3, 125 + j)) * ss(root - 2, root + drop, y), 1);
+      }
+      for (i = 0; i < n; i++) {
+        var cx = (i + 0.2 + 0.6 * hash(i, j, 126)) * r[2] - 10, size = r[1] * big * (0.46 + 0.78 * hash(i, j, 127)), y0 = verge(cx) + r[0] * big - 1, m = 7 + Math.floor(5 * hash(i, j, 131));
+        for (q = 0; q < m; q++) {
+          var side = q % 2 ? 1 : -1, out = side * (1 - q / m) * (0.7 + 0.5 * hash(i * 31 + q, j, 132)), h = size * (1 - 0.42 * Math.abs(out)) * (0.72 + 0.42 * hash(i * 31 + q, j, 133)), X = cx + out * 1.6, lum = 0.5 + 0.55 * hash(i * 31 + q, j, 134);
+          for (s = 0; s < h; s++) {
+            var u = s / h;
+            put(X, y0 + s, (0.1 + 0.46 * u + 0.38 * u * u * u) * lum, 1);
+            if (u < 0.4) put(X + side, y0 + s, (0.04 + 0.4 * u) * lum, 1);
+            X += out * (0.2 + 0.7 * u * u);
+          }
+          if (j === 2 && q === m - 1 && hash(i, j, 135) > 0.84) flower(X, y0 + h, kindAt(cx, i), hash(i, j, 136) > 0.4);
+        }
+      }
+    });
+    /* those that let go do it beside the words */
+    blossoms.sort(function (a, b) { return aside(a[0]) - aside(b[0]); });
+  })();
+  function aside(x) { return Math.max(MAIL[2] + 3 - Math.abs(x - MAIL[0]), 0); }
+  /* the yarns it is worked in, by moonlight, the far rows bluer: from the
+     foot of a blade to its tip. What a stitch of row j is, times its alpha */
+  var LEAF = { day: [['#050c10', '#15352f', '#35664f', '#8fbba0'], ['#050b09', '#1b3f28', '#47794a', '#b9d6a6']], dusk: [['#0b0c14', '#232c2e', '#4a5a40', '#c69a62'], ['#0a0c0b', '#28331f', '#5f6a36', '#e3b768']] };
+  var PETAL = { day: ['#c795c4', '#eef2f8', '#d9c98a', '#8f9ae4'].map(hex), dusk: ['#cf7f92', '#f3dcc0', '#e2ac5c', '#9379b4'].map(hex) };
+  var dyed = {};
+  function leaves() {
+    var look = evening ? 'dusk' : 'day';
+    if (dyed[look]) return dyed[look];
+    var A = LEAF[look].map(function (l) { return l.map(hex); });
+    return (dyed[look] = turf.map(function (l, j) {
+      var o = new Float32Array(wid * deepest * 4), B = A[0].map(function (c, i) { return mix(c, A[1][i], [0, 0.6, 0.5, 1][j]); });
+      for (var k = 0; k < l.a.length; k++) {
+        if (!l.a[k]) continue;
+        var t = l.t[k] * 2.999, i = Math.floor(t), c = l.b[k] ? mul(PETAL[look][l.b[k] - 1], 0.3 + 0.62 * l.t[k]) : mix(B[i], B[i + 1], t - i);
+        o[k * 4] = c[0] * l.a[k]; o[k * 4 + 1] = c[1] * l.a[k]; o[k * 4 + 2] = c[2] * l.a[k]; o[k * 4 + 3] = l.a[k];
+      }
+      return o;
+    }));
+  }
+
+  /* the moon, as it is seen from down here, which is the other way up: its
+     seas where they are, [x, y, wide, high], north down */
+  var SEAS = [[-0.25, 0.5, 0.36, 0.33], [0.27, 0.44, 0.22, 0.2], [0.46, 0.13, 0.27, 0.22], [0.8, 0.28, 0.1, 0.14], [0.74, -0.08, 0.15, 0.22], [0.52, -0.25, 0.12, 0.12], [-0.2, -0.33, 0.24, 0.18], [-0.58, -0.38, 0.14, 0.14], [-0.68, 0.22, 0.24, 0.42], [-0.4, -0.08, 0.24, 0.18], [0, 0.82, 0.46, 0.06], [0.05, 0.2, 0.13, 0.09]];
+  var PITS = [[-0.14, -0.68, 0.1, 1], [-0.33, 0.16, 0.085, 0.75], [-0.62, 0.1, 0.05, 0.6], [-0.66, 0.42, 0.05, 0.8], [0.14, -0.42, 0.075, 0.25], [0.32, -0.62, 0.085, 0.2], [0.06, -0.16, 0.06, 0.15], [0.62, 0.62, 0.07, 0.35]];
+  function moon(x, Y) {
+    var u = (x - MOON[0]) / MOON[2], v = (Y - MOON[1]) / MOON[2], d = Math.sqrt(u * u + v * v), a = clamp((1 - d) * MOON[2] / 0.9 + 0.5, 0, 1), N = air2(), i, q;
+    if (a <= 0) return null;
+    /* turned over, and leaning a little */
+    var p = -u * 0.94 - v * 0.34, w = v * 0.94 - u * 0.34, n = fbm(p * 3.2 + 7, w * 3.2 + 9, 4, 140), wp = p + 0.2 * (fbm(p * 2.6 + 3, w * 2.6, 3, 141) - 0.5), ww = w + 0.2 * (fbm(p * 2.6, w * 2.6 + 5, 3, 142) - 0.5), dry = 1, ray = 0, rel = 0;
+    for (i = 0; i < SEAS.length; i++) { q = SEAS[i]; dry *= 1 - ss(1.25, 0.7, Math.sqrt(Math.pow((wp - q[0]) / q[2], 2) + Math.pow((ww - q[1]) / q[3], 2))); }
+    for (i = 0; i < PITS.length; i++) {
+      q = PITS[i];
+      var ex = p - q[0], ey = w - q[1], e = Math.sqrt(ex * ex + ey * ey), g = e / q[2];
+      if (g > 9) continue;
+      /* what was thrown out of it, in rays; then its ring, lit across, and its floor */
+      ray += q[3] * (0.75 * Math.exp(-g * g / 3.2) + (i ? 0.3 : 0.62) * Math.exp(-g / (i ? 1.6 : 3.4)) * Math.pow(noise(Math.atan2(ey, ex) * 2.4 + 20, i * 3, 143), 2) * 2);
+      if (g < 1.5) rel += (-(ex * -0.6 + ey * 0.75) / q[2]) * Math.exp(-Math.pow((g - 0.8) / 0.35, 2)) * 0.3 - 0.16 * Math.exp(-g * g * 3);
+    }
+    var c = mix(N.moon, N.sea, clamp((1 - dry) * (0.86 + 0.5 * (n - 0.5)), 0, 1));
+    c = mix(c, N.ray, clamp(ray * 0.7, 0, 0.8));
+    c = mul(c, clamp((0.92 + 0.34 * (n - 0.5) + rel) * (0.72 + 0.28 * Math.sqrt(Math.max(1 - d * d, 0))) * (1 - 0.07 * (u + v)) * (0.97 + 0.06 * hash(Math.floor(x), Math.floor(Y / RHO), 144)), 0, 1.04));
+    return [c, a];
+  }
+  /* its light in the air round it, by how far from its edge */
+  function halo(x, Y) {
+    var dx = x - MOON[0], dy = Y - MOON[1], d = Math.max(Math.sqrt(dx * dx + dy * dy) - MOON[2], 0);
+    return 0.13 * Math.exp(-d / 3) + 0.12 * Math.exp(-d / 9) + 0.045 * Math.exp(-d / 30);
+  }
+  /* how far a place is from the words, one at the edge of their hollow */
+  function off(x, y) { var a = L.eye.sky, u = (x - a[0]) / a[2], v = (y - a[1]) / a[3]; return u * u + v * v; }
+  /* the milky way, aslant behind them */
+  function milky(x, Y) {
+    var u = (x - W * (wide ? 0.3 : 0.5)) * (wide ? 0.62 : 0.5), mid = skyY + (endY - skyY) * (wide ? 0.55 : 0.4), b = (Y - mid + u) / (wide ? 19 : 17);
+    return Math.exp(-b * b);
+  }
+  /* a star: one to a cell of the sky at most, so that no two touch */
+  function star(x, y) {
+    var ci = Math.floor(x / 4), cj = Math.floor(y / 5), h = hash(ci, cj, 145), p = 0.13 + 0.3 * milky(x, y * RHO);
+    if (h > p) return null;
+    var sx = ci * 4 + Math.floor(hash(ci, cj, 146) * 4), sy = cj * 5 + Math.floor(hash(ci, cj, 147) * 5), m = Math.pow(hash(ci, cj, 148), 3.2), large = m > 0.62, b = 0;
+    if (large) { sx = ci * 4 + 1 + (sx & 1); sy = cj * 5 + 1 + sy % 3; }
+    if (x === sx && y === sy) b = 0.1 + 0.95 * m; else if (large && Math.abs(x - sx) + Math.abs(y - sy) === 1) b = 0.07 * m;
+    if (!b || off(sx, sy) < 1.1 || sy < verge(sx) + 17 + 8 * h / p) return null;
+    b *= air2().stars * (1 - 0.92 * clamp(halo(sx, sy * RHO) * 9, 0, 1));
+    return { b: b, c: mix(hex('#d3dfff'), hex('#ffe2bd'), Math.pow(hash(ci, cj, 149), 1.6)), id: hash(ci, cj, 150), sx: sx, sy: sy };
+  }
+  function heaven(x, y) {
+    var X = x + 0.5, Y = (y + 0.5) * RHO, N = air2(), m = moon(X, Y);
+    if (m && m[1] >= 1) return m[0];
+    var c = mix(N.high, N.low, ss(-0.1, 0.95, (Y - skyY) / (endY - skyY))), thin = 0.22 + 0.78 * ss(0.5, 1.7, off(x, y)), mw = milky(X, Y), dust = fbm(X * 0.055, Y * 0.075, 4, 151), g = halo(X, Y);
+    c = add(c, N.milk, 0.34 * mw * thin * Math.pow(ss(0.26, 0.78, dust), 1.4) * (1 - ss(0.02, 0.2, g)));
+    c = add(c, N.rose, 0.1 * mw * thin * ss(0.4, 0.75, fbm(X * 0.035, Y * 0.05, 3, 152)));
+    c = add(c, N.halo, g * (0.4 + 0.6 * thin));
+    if (m) return mix(c, m[0], m[1]);
+    var s = star(x, y);
+    return s ? add(c, s.c, s.b) : c;
+  }
+  /* what is there but for the grass */
+  function naked(x, y) {
+    var e = verge(x + 0.5), X = x + 0.5, Y = (y + 0.5) * RHO, c, N;
+    if (y >= e) return heaven(x, y);
+    c = cave(X, Y);
+    N = air2();
+    var into = ss(-2.2, 2.2, (y - e + 12) * RHO + tongue(X, Y, 153, 11) + (hash(x, y, 154) - 0.5) * 1.6);
+    if (into > 0) {
+      var h = fbm(X * 0.14, Y * 0.16, 4, 155), g = fbm((X + 0.9) * 0.14, (Y + 0.9) * 0.16, 4, 155);
+      c = mix(c, mul(mix(N.soil[0], N.soil[1], ss(0.25, 0.78, h) * (1 - 0.6 * ss(-6, 0, y - e))), clamp(1 + 6 * (h - g), 0.4, 1.8)), into);
+    }
+    var k = (y - rise0) * W + x;
+    if (y >= rise0 && y < rise0 + bottom.H) {
+      c = mul(c, 1 - 0.6 * (k > W ? bottom.sh[k - W - 1] : 0) * (1 - bottom.a[k]));
+      if (bottom.a[k]) c = mix(c, mul(N.root, bottom.c[k * 3] * (0.35 + 0.4 * ss(-26, -3, y - e))), bottom.a[k]);
+    }
+    return c;
+  }
+  function beyond(x, y) {
+    var c = naked(x, y), j = y - HANG;
+    if (j < 0 || j >= deepest) return c;
+    var all = leaves(), k = (j * wid + x + PAD) * 4;
+    for (var i = 0; i < 4; i++) { var l = all[i], a = l[k + 3]; if (a) c = [c[0] * (1 - a) + l[k], c[1] * (1 - a) + l[k + 1], c[2] * (1 - a) + l[k + 2]]; }
+    return c;
+  }
+
+  /* What moves at the other side: the grass sways as slow gusts go through
+     it, the stars twinkle each to its own time, a veil goes by before the
+     moon, whose halo breathes, something falls now and then, and what the
+     flowers let go of drifts down to where down is */
+  var VEIL = 256;
+  function night(sheet) {
+    var y0 = sheet.y0, y1 = sheet.y1, c0 = sheet.c, x, y, k, i, N;
+    if (y1 <= HANG) return null;
+    evening = sheet.dusk;
+    N = air2();
+    /* the sky as it is behind the grass */
+    var ga = Math.max(HANG, y0), gb = Math.min(HANG + deepest, y1), back = ga < gb ? new Float32Array(W * (gb - ga) * 3) : null, stars = [], lit;
+    for (y = ga, k = 0; y < gb; y++) for (lit = lamp(y), x = 0; x < W; x++) { var b = naked(x, y); for (i = 0; i < 3; i++) back[k++] = b[i] * lit[i]; }
+    for (y = Math.max(y0, L.sky[0] - 3); y < Math.min(y1, H); y++) for (lit = lamp(y), x = 0; x < W; x++) {
+      if (y < verge(x + 0.5) || moon(x + 0.5, (y + 0.5) * RHO)) continue;
+      var s = star(x, y);
+      if (s && s.b > 0.02) stars.push({ i: ((y - y0) * W + x) * 4, c: [s.c[0] * s.b * lit[0], s.c[1] * s.b * lit[1], s.c[2] * s.b * lit[2]], w: 0.5 + 1.1 * s.id, p: 40 * s.id });
+    }
+    /* the veil: a length of thin cloud, joined end to end, and what each
+       stitch looks like behind it */
+    var r = MOON[2], va = Math.max(y0, Math.floor((MOON[1] - r - 9) / RHO)), vb = Math.min(y1, H), vn = Math.max(vb - va, 0), cloud = new Float32Array(VEIL * vn), behind = [], glow = new Float32Array(W * vn * 3);
+    function ring(x, y, n, s) { var a = noise(x * n / VEIL, y, s), b = noise((x - VEIL) * n / VEIL, y, s), u = ss(VEIL * 0.8, VEIL, x); return a + (b - a) * u; }
+    for (y = 0; y < vn; y++) {
+      var Yv = (va + y + 0.5) * RHO, v1 = (Yv - MOON[1]) / r, belt = Math.exp(-Math.pow((v1 - 0.12) / 0.62, 2));
+      for (x = 0; x < VEIL; x++) {
+        var bend = 3 * ring(x, Yv * 0.03, 9, 160), f = 0.5 * ring(x, Yv * 0.12 + bend, 8, 161) + 0.3 * ring(x, Yv * 0.26 + bend, 19, 162) + 0.2 * ring(x, Yv * 0.5 + bend, 40, 163);
+        cloud[y * VEIL + x] = belt * ss(0.47, 0.8, f);
+      }
+      lit = lamp(va + y);
+      for (x = 0; x < W; x++) {
+        var h = halo(x + 0.5, Yv), md = moon(x + 0.5, Yv), am = md ? md[1] : 0, o = y * W + x, calm = ss(0.9, 1.4, off(x, va + y));
+        /* thin over the moon, where it dims it; lit from behind beside it; lost further out */
+        var a = am * 0.62 + (1 - am) * 0.5 * ss(0.015, 0.14, h) * calm, tone = mul(N.veil, am * 0.62 + (1 - am) * (0.1 + 1.3 * h));
+        if (a > 0.01) behind.push([o * 4 + (va - y0) * W * 4, x, y * VEIL, a, tone[0] * lit[0], tone[1] * lit[1], tone[2] * lit[2]]);
+        for (i = 0; i < 3; i++) glow[o * 3 + i] = N.halo[i] * lit[i] * h * (1 - am) * 0.22 * calm;
+      }
+    }
+    var breath = [];
+    for (y = 0; y < vn; y++) for (x = 0; x < W; x++) if (glow[(y * W + x) * 3 + 2] > 0.0012) breath.push([((y + va - y0) * W + x) * 4, x, (y * W + x) * 3]);
+
+    var all = back ? leaves() : null, petals = PETAL[sheet.dusk ? 'dusk' : 'day'], worm = hex(sheet.dusk ? '#ffcf7a' : '#d9f08a'), streak = hex(sheet.dusk ? '#ffe2c4' : '#eaf1ff');
+    var gusts = [0, 1, 2, 3].map(function () { return new Float32Array(W * 2); }), slow = new Float32Array(W), pulse = new Float32Array(W);
+    return function (t, c) {
+      var k, x, y, i, j, o, q;
+      /* behind the grass is the night */
+      if (back) for (k = 0, o = (ga - y0) * W * 4; k < back.length; k += 3, o += 4) { c[o] = back[k]; c[o + 1] = back[k + 1]; c[o + 2] = back[k + 2]; }
+      for (k = 0; k < stars.length; k++) {
+        q = stars[k];
+        /* two slow beats that seldom meet */
+        var m = 0.42 * Math.sin(t * q.w + q.p) + 0.3 * Math.sin(t * q.w * 1.73 + q.p * 3) - 0.12;
+        c[q.i] += q.c[0] * m; c[q.i + 1] += q.c[1] * m; c[q.i + 2] += q.c[2] * m;
+      }
+      /* every fifth of a second, a third of the stitches at a time: it is slow */
+      for (x = 0; x < W; x++) { slow[x] = (Math.floor(t * 5 + x * 7 % 3 / 3) - x * 7 % 3 / 3) / 5; pulse[x] = Math.sin(slow[x] * 0.7); }
+      for (k = 0; k < breath.length; k++) { q = breath[k]; o = q[0]; i = q[2]; var b = pulse[q[1]]; c[o] += glow[i] * b; c[o + 1] += glow[i + 1] * b; c[o + 2] += glow[i + 2] * b; }
+      for (k = 0; k < behind.length; k++) {
+        q = behind[k];
+        var at = q[1] - slow[q[1]] * 1.5, w = Math.floor(at), u = at - w, a = (cloud[q[2] + (w & VEIL - 1)] * (1 - u) + cloud[q[2] + (w + 1 & VEIL - 1)] * u) * q[3];
+        if (a < 0.004) continue;
+        o = q[0];
+        c[o] += (q[4] - c[o]) * a; c[o + 1] += (q[5] - c[o + 1]) * a; c[o + 2] += (q[6] - c[o + 2]) * a;
+      }
+      fall(t, c);
+      drift(t, c);
+      if (!back) return;
+      /* the gusts, along the page, and each row of tussocks a little after
+         the one before it; the tips come after the feet */
+      for (j = 0; j < 4; j++) for (x = 0; x < W; x++) for (i = 0; i < 2; i++) gusts[j][x * 2 + i] = gust(x, t - i * 0.45 - j * 0.3, j);
+      for (y = ga; y < gb; y++) {
+        var down = clamp((y - L.sky[0]) / 17, 0, 1.2), bend = Math.pow(down, 1.3) * 1.75, row = (y - HANG) * wid;
+        for (x = 0; x < W; x++) {
+          o = ((y - y0) * W + x) * 4;
+          for (j = 0; j < 4; j++) {
+            var g = gusts[j][x * 2] * (1 - down * 0.8) + gusts[j][x * 2 + 1] * down * 0.8, s = g * bend * turf[j].way, n = Math.floor(s), l = all[j];
+            /* mostly on one stitch or the next, seldom between */
+            u = s - n; u = u < 0.05 ? 0 : u > 0.95 ? 1 : (u - 0.05) / 0.9; u = u * u * (3 - 2 * u);
+            i = clamp(row + x + PAD - n, row, row + wid - 1) * 4; k = clamp(row + x + PAD - n - 1, row, row + wid - 1) * 4;
+            a = l[i + 3] * (1 - u) + l[k + 3] * u;
+            if (a <= 0) continue;
+            b = 1 + 0.5 * down * (g - 0.25);
+            for (w = 0; w < 3; w++) c[o + w] = c[o + w] * (1 - a) + (l[i + w] * (1 - u) + l[k + w] * u) * b;
+          }
+        }
+      }
+      worms(t, c);
+    };
+    function gust(x, t, j) { var a = noise(x * 0.034 - t * 0.18, t * 0.05 + 7, 170); return 1.7 * ss(0.38, 0.85, a) - 0.25 + 0.3 * Math.sin(t * 0.8 + x * 0.16 + j * 1.9); }
+
+    /* a shooting star, once in nine seconds or so, where there is room for it */
+    function fall(t, c) {
+      var n = Math.floor(t / 9.4), s = t - n * 9.4 - 1 - 5 * hash(n, 1, 171), life = 1.25;
+      if (s <= 0 || s >= life) return;
+      var way = hash(n, 2, 171) < 0.5 ? -1 : 1, low = hash(n, 3, 171) > 0.45, h = hash(n, 4, 171), xa, ya, dx, dy, long;
+      if (wide) { xa = low ? 8 + 26 * h : W * (0.62 + 0.3 * h); ya = low ? L.sky[0] + 34 + 34 * hash(n, 5, 171) : L.sky[0] + 20 + 6 * h; if (!low) way = -way; else way = 1; dy = 0.36; long = 44; }
+      else { xa = W / 2 - way * W * (0.52 - 0.12 * h); ya = low ? L.eye.sky[1] + L.eye.sky[3] : L.sky[0] + 21.5; dy = low ? 0.1 : 0.14; long = 46; }
+      dx = way; q = Math.sqrt(dx * dx + dy * dy); dx /= q; dy /= q; ya *= RHO;
+      var f = s / life, head = long * (1 - Math.pow(1 - f, 1.5)), tail = 15, bright = Math.pow(Math.sin(Math.PI * Math.pow(f, 0.8)), 1.2), hx = xa + dx * head, hy = ya + dy * head, q;
+      var r0 = Math.max(Math.floor((hy - dy * tail - 2) / RHO), y0), r1 = Math.min(Math.ceil((hy + 2) / RHO), y1), x0 = Math.max(Math.floor(Math.min(hx, hx - dx * tail) - 2), 0), x1 = Math.min(Math.ceil(Math.max(hx, hx - dx * tail) + 2), W);
+      for (var y = r0; y < r1; y++) for (var x = x0; x < x1; x++) {
+        var ex = x + 0.5 - hx, ey = (y + 0.5) * RHO - hy, back1 = -(ex * dx + ey * dy), side = ex * dy - ey * dx;
+        if (back1 < -1.2 || back1 > tail) continue;
+        var a = bright * 1.15 * Math.exp(-side * side * 3.6) * (back1 < 0 ? 1 + back1 / 1.2 : Math.pow(1 - back1 / tail, 2.2)) * ss(0.95, 1.25, off(x, y));
+        if (a < 0.01 || moon(x + 0.5, (y + 0.5) * RHO)) continue;
+        var o = ((y - y0) * W + x) * 4;
+        c[o] += (streak[0] - c[o]) * a; c[o + 1] += (streak[1] - c[o + 1]) * a; c[o + 2] += (streak[2] - c[o + 2]) * a;
+      }
+    }
+    /* petals, down past the words on either side of them */
+    function drift(t, c) {
+      var n = wide ? 9 : 4, P1 = 31, some = Math.max(Math.floor(blossoms.length * 0.6), 1), foot = L.H - 6;
+      for (var i = 0; i < n; i++) {
+        var u = t / P1 + i / n + 0.09 * hash(i, 1, 172), r = Math.floor(u), f = u - r, b = blossoms[Math.floor(hash(i, r, 173) * some)], side = b[0] < MAIL[0] ? -1 : 1, lane = MAIL[0] + side * (MAIL[2] + (wide ? 7 : 4.6)), far = side < 0 ? Math.min(b[0], lane) : Math.max(b[0], lane);
+        var y = b[1] + (foot - b[1]) * (f < 0.1 ? f * f * 5 : f - 0.05) / 0.95, over = MAIL[1] - MAIL[3] - 4, past = MAIL[1] + MAIL[3] + 4, x = b[0] + (far - b[0]) * ss(b[1], over, y);
+        if (y > past) x += (MOON[0] + side * (MOON[2] + 5) - x) * ss(past, foot, y) * (wide ? 0.3 : 0.7);
+        x += 1.3 * Math.sin(f * 21 + i * 2) * ss(0, 0.12, f);
+        dab(c, sheet, x, y, petals[b[2] - 1], (0.62 + 0.2 * Math.sin(t * 1.5 + i)) * ss(0.005, 0.05, f) * (1 - ss(0.74, 0.96, f)) * ss(1, 9, Math.sqrt(Math.pow(x - MOON[0], 2) + Math.pow(y * RHO - MOON[1], 2)) - MOON[2]));
+      }
+    }
+    /* and glow-worms, about the tips */
+    function worms(t, c) {
+      for (var i = 0; i < (wide ? 7 : 3); i++) {
+        var on = Math.pow(ss(0.1, 1, Math.sin(t * (0.55 + 0.2 * hash(i, 1, 174)) + i * 2.1)), 1.4);
+        if (on < 0.01) continue;
+        var x = (i + 0.5) / (wide ? 7 : 3) * W + 5 * Math.sin(t * 0.13 + i * 4) + 1.6 * Math.sin(t * 0.41 + i), y = L.sky[0] + 14 + 4 * Math.sin(t * 0.17 + i * 2.3) + 1.2 * Math.sin(t * 0.53 + i);
+        dab(c, sheet, x, y, worm, 0.95 * on);
+        for (var j = 0; j < 4; j++) dab(c, sheet, x + [1, -1, 0, 0][j], y + [0, 0, 1, -1][j], worm, 0.07 * on);
+      }
+    }
   }
   function deep(x, Y, bed) {
-    var f = ss(skyY - 20, skyY + 34, Y), n = fbm(x * 0.05, Y * 0.1, 4, 61);
+    var n = fbm(x * 0.05, Y * 0.1, 4, 61);
     var g = fbm((x + 1) * 0.05, (Y + 1) * 0.1, 4, 61);
-    /* the night is thinner behind the words, and no star stands among them */
-    var a1 = L.eye.rock, a2 = L.eye.sky, y0 = Y / RHO, q1 = Math.max(Math.abs(x - a1[0]) / (a1[2] + 1), Math.abs(y0 - a1[1]) / a1[3]), e2 = (x - a2[0]) / (a2[2] * 1.15), e3 = (y0 - a2[1]) / (a2[3] * 1.2), q2 = e2 * e2 + e3 * e3, thin = ss(0.5, 1.5, q2);
+    var a1 = L.eye.rock, y0 = Y / RHO, q1 = Math.max(Math.abs(x - a1[0]) / (a1[2] + 1), Math.abs(y0 - a1[1]) / a1[3]);
     var c = mul(mix(rockB, rockA, ss(0.25, 0.75, n)), clamp(1 + 16 * (n - g), 0.5, 1.8) * (0.72 + 0.28 * ss(0.9, 1.15, q1)));
-    c = mix(c, night, f);
-    var d = Y - bed, calm = ss(0.95, 1.5, q1), warm = Math.exp(-d / 30);
+    var d = Y - bed, warm = Math.exp(-d / 10);
+    rim = coal = 0;
     if (warm > 0.02) {
-      /* slag under the lava, still hot in its cracks, and colder all the way down */
-      var wq = fbm(x * 0.06, Y * 0.07, 3, 68), hh = fbm(x * 0.09, Y * 0.12, 4, 59), g2 = fbm((x + 1) * 0.09, (Y + 1) * 0.12, 4, 59);
-      c = mix(c, mul(walls[1], clamp(0.7 + 9 * (hh - g2), 0.25, 1.8)), clamp(warm * 1.25 + 0.7 * (hh - 0.5) * warm, 0, 1));
-      var ck = Math.pow(1 - Math.abs(2 * noise(x * 0.12 + 5 * wq, Y * 0.17 + 5 * wq, 69) - 1), 11) * ss(0.16, 0.85, warm + 0.5 * (wq - 0.5)) * (0.25 + 0.75 * calm);
-      c = add(c, lava, 0.75 * ck + 0.7 * Math.exp(-d / 2.2));
-      c = add(c, hot, 0.3 * ck * ck * warm);
+      /* slag on the near shore: broken stone, dark against the lava, which
+         lights the brows of it; coals in it yet, and fire in the joints; and
+         cold a little way down */
+      var f = facet(x, Y, wide ? 5 : 4.5), e = brink, l1 = clamp(-0.5 * f[2] - 0.7 * f[3] + 0.35, 0, 1.1);
+      c = mix(c, mul(mix(SLATE[0], SLATE[1], l1 * 0.8), (e < 0.7 ? 0.35 : 0.62) * (0.8 + 0.4 * noise(x * 0.8, Y * 0.8, 1517)) * (0.5 + 0.5 * ss(0, 9, d))), clamp(1.6 * Math.exp(-d / 11), 0, 1));
+      rim = 0.95 * Math.exp(-d / 0.7) + 0.3 * Math.exp(-d / 3.2) * clamp(-0.1 - f[3], 0, 1) * ss(0.2, 1, e);
+      lot = f[4];
+      coal = Math.max(lot > 0.66 ? 1.12 * ss(-0.6, 1.9, e) * ss(17, 5, d + 10 * (lot - 0.66)) : 0, 0.85 * Math.exp(-e * e * 3.2) * Math.exp(-d / 6.5)) * ss(0, 1.6, d);
+      if (coal < 0.05) coal = 0;
+      c = add(mul(c, 1 / (1 + 7 * rim + 5 * coal)), FLAME, rim * (1 + breath(x, 0, then)));
+      c = add(c, shines(coal * glows(lot, WAS)), 1);
     }
-    /* embers let go of it, fewer and paler as they go, and are stars */
-    var eh = hash(Math.floor(x), Math.floor(Y / RHO), 70), et = 0.9975 - 0.02 * Math.exp(-d / 24);
-    if (eh > et && q1 > 1 && f < 1) c = add(c, mix(mix(hex('#ffe3bd'), hex('#ffb066'), Math.exp(-d / 40)), lava, Math.exp(-d / 13)), (0.2 + 0.7 * hash(Math.floor(x), Math.floor(Y), 73)) * (1 - 0.6 * f));
-    var band = (Y - (skyY + endY - 26) / 2) / (endY - 26 - skyY) - (x / W - 0.5) * (wide ? 0.55 : 0.3), mw = Math.exp(-band * band * 34) * f * (0.2 + 0.8 * thin), dust = fbm(x * 0.045, Y * 0.06, 5, 62);
-    c = add(c, milk, mw * 0.95 * Math.pow(ss(0.3, 0.72, dust), 1.5));
-    c = add(c, hex('#c98d8a'), mw * 0.4 * ss(0.42, 0.7, fbm(x * 0.03, Y * 0.05, 3, 63)));
-    var s = hash(Math.floor(x), Math.floor(Y / RHO), 64), th = 0.996 - 0.022 * f - 0.05 * mw;
-    var day = ss(46, 24, endY - Y);
-    if (s > th && q1 > 1 && q2 > 0.85 && s > day * 1.01) c = add(c, mix(hex('#ffffff'), hex('#ffd9a8'), hash(Math.floor(x), Math.floor(Y / RHO), 65)), 0.12 + 0.95 * Math.pow((s - th) / (1 - th), 2.2) * (1 - day));
-    return morning(x, Y, c);
+    return c;
   }
   /* one bed goes over into the next in tongues that lie along it */
   function tongue(x, Y, s, by) { return by * 2 * (0.62 * (fbm(x * 0.017, Y * 0.12, 3, s) - 0.5) + 0.38 * (fbm(x * 0.06, Y * 0.3, 2, s + 5) - 0.5)); }
+  /* how far into the clay a stitch is, less than none in the soil */
+  function clay(x, yy) {
+    var X = x + 0.5, Y = (yy + 0.5) * RHO, d = Y - L.memory[0] * RHO;
+    return d + (hash(x, yy, 72) - 0.5) * 1.6 + (Math.abs(d) < 40 ? tongue(X, Y, 74, 26) : 0);
+  }
   function lin(x, yy) {
-    var X = x + 0.5, Y = (yy + 0.5) * RHO, fl = (hash(x, yy, 72) - 0.5) * 1.6, y1 = L.memory[0] * RHO, y2 = L.cave[0] * RHO, c;
+    var X = x + 0.5, Y = (yy + 0.5) * RHO, y2 = L.cave[0] * RHO, c;
+    if (yy >= under) return beyond(x, yy);
     if (Y > y2 - 30) return cave(X, Y);
-    var into = Y - y1 + fl + (Math.abs(Y - y1) < 40 ? tongue(X, Y, 74, 26) : 0);
+    var into = clay(x, yy);
     if (into > 0) {
       c = Y > y2 - 76 ? baked(X, Y) : strata(X, Y);
       /* the first of the clay is earthy yet */
@@ -512,7 +1430,7 @@ function dig(L) {
   var NEAR = { day: ['#121c0b', '#2e431a', '#5c7530', '#aeb868'].map(hex), dusk: ['#0e1210', '#2a2f1f', '#635a2d', '#d79c57'].map(hex) };
   var BLOOM = { day: ['#e49bc8', '#fbf7ec', '#f2cb4c', '#8c8fe0'].map(hex), dusk: ['#c4738f', '#ecd2b8', '#e2a548', '#7f74b4'].map(hex) };
   /* lower where the picture is not tall */
-  var tall = L.tall || 1, NAP = 46 * tall, gh = Math.ceil(L.first + 9), tone = new Float32Array(W * gh), nigh = new Float32Array(W * gh), much = new Float32Array(W * gh), bloom = new Uint8Array(W * gh);
+  var tall = L.tall || 1, NAP = 46 * tall, gh = Math.ceil(L.first + 9), tone = new Float32Array(W * gh), nigh = new Float32Array(W * gh), much = new Float32Array(W * gh), bloom = new Uint8Array(W * gh), heads = [];
   (function () {
     function put(x, y, t, z, a, b) {
       x = Math.floor(x); y = Math.floor(y);
@@ -546,6 +1464,7 @@ function dig(L) {
           if (j && j < 3 && q === m - 1 && hash(i, j, 87) > 0.5 || !j && q > m - 3 && hash(i * 5 + q, j, 87) > 0.72) {
             var kind = 1 + Math.floor(hash(Math.floor(cx / 23), 5, 88) * 2.4 + hash(i, j, 89) * 1.6), f = y0 - h;
             put(X, f, 1, r[3], 1, kind);
+            if (X > 5 && X < W - 5) heads.push([Math.floor(X), Math.floor(f)]);
             if (j) { put(X + 1, f, 0.72, r[3], 1, kind); put(X, f - 1, 0.95, r[3], 1, kind); if (hash(i, j, 90) > 0.4) put(X - 1, f, 0.95, r[3], 1, kind); put(X, f + 1, 0.55, r[3], 1, kind); }
           }
         }
@@ -557,6 +1476,99 @@ function dig(L) {
       if (y > 0 && !much[k]) put(x, y, 0.9, -1, 0.85 - 0.02 * ((brow(x) - y) / tall - 24), 1 + Math.floor(hash(i, 3, 91) * 3.99));
     }
   })();
+  /* What moves in the meadow. Wind comes over it in gusts, from the left,
+     and between them it is all but still. Every blade is where it is in the
+     still picture, or as far to the right of it as the wind has bent it,
+     which is nothing at its foot and a stitch and a half at its tip: so each
+     stitch is what stood a little to the left of it, with as much of the
+     picture behind it seen as there. What is bent shows its paler side. */
+  var FETCH = wide ? 190 : 96, BLOWS = wide ? 17 : 10.5;
+  function gust(x, up, t) {
+    /* the tips are ahead of the feet, and no front is straight; no two are
+       alike long or strong */
+    var u = (t * BLOWS - x - 0.35 * up + 16 * (noise(x * 0.05, up * 0.07 + t * 0.12, 110) - 0.5)) / FETCH, n = Math.floor(u), v = (u - n) / (0.42 + 0.3 * hash(n, 1, 113));
+    return v >= 1 ? 0 : ss(0, 0.4, v) * ss(1, 0.4, v) * (0.5 + 0.5 * hash(n, 2, 113));
+  }
+  function lean(x, up, t) {
+    var g = gust(x, up, t);
+    return ss(1, 30 * tall, up) * (0.14 + 0.14 * Math.sin(t * 0.8 - x * 0.11) + g * (1.35 + 0.22 * Math.sin(t * 3.4 - x * 0.24 - up * 0.05)));
+  }
+  /* light over what is there: as much of a stitch as n covers, and what
+     shines on besides */
+  function over(c, k, col, n, shine) {
+    var a = c[k + 3], b = n + a * (1 - n);
+    if (b <= 0) return;
+    for (var i = 0; i < 3; i++) { var e = (Math.sqrt(col[i]) * n + Math.sqrt(c[k + i]) * a * (1 - n)) / b; c[k + i] = e * e + col[i] * shine * a; }
+    c[k + 3] = b;
+  }
+  var WORM = hex('#d8f26a'), PALE = hex('#fff6b8');
+  /* those that glow, in the afternoon: each on a round of its own, now
+     bright, now out */
+  function worms(sheet, t, c) {
+    for (var i = 0, n = wide ? 17 : 7; i < n; i++) {
+      var p = 6.2832 * hash(i, 1, 111), q = 6.2832 * hash(i, 2, 111), v = 0.13 + 0.1 * hash(i, 3, 111);
+      var x = (i + 0.2 + 0.6 * hash(i, 4, 111)) * W / n + 5 * Math.sin(t * v + p) + 2.2 * Math.sin(t * v * 2.3 + q);
+      var y = brow(clamp(x, 0, W)) - (15 + 20 * hash(i, 5, 111)) * tall + 3.6 * Math.sin(t * v * 1.3 + q) + 1.4 * Math.sin(t * v * 3.1 + p);
+      var a = ss(-0.25, 0.9, Math.sin(t * (0.42 + 0.3 * hash(i, 6, 111)) + p * 3));
+      if (a < 0.01) continue;
+      for (var b = Math.max(Math.floor(y - 6), sheet.y0); b < Math.min(y + 6, sheet.y1); b++) for (var e = Math.max(Math.floor(x - 5), 0); e < Math.min(x + 5, W); e++) {
+        var dx = e + 0.5 - x, dy = (b + 0.5 - y) * RHO, d = dx * dx + dy * dy, near = Math.exp(-d / 0.55), halo = ss(26, 0, d) * Math.exp(-d / 5);
+        if (halo < 0.01) continue;
+        over(c, ((b - sheet.y0) * W + e) * 4, near > 0.35 ? PALE : WORM, a * Math.min(near + 0.2 * halo, 1), a * 0.16 * halo);
+      }
+    }
+  }
+  /* A butterfly, by day: it comes in from one side, stays a while on a flower
+     and goes out by the other */
+  var ROUND = wide ? 56 : 41, WING = [hex('#fdfaf0'), hex('#f58f3c'), hex('#a9bdfb')], BODY = hex('#4a2d20');
+  function flutter(sheet, t, c) {
+    var n = Math.floor(t / ROUND), u = t - n * ROUND, h = heads[Math.floor(hash(n, 1, 112) * heads.length)], fly = wide ? 22 : 13, sit = 9, way = hash(n, 2, 112) > 0.5 ? 1 : -1;
+    if (!h || u > 2 * fly + sit) return;
+    var hx = h[0] + 0.5 + lean(h[0], brow(h[0]) - h[1], t), hy = h[1] - 0.5, a, x, y, open, from = way > 0 ? -6 : W + 6, to = way > 0 ? W + 6 : -6, rest = u >= fly && u <= fly + sit;
+    if (rest) { x = hx; y = hy; open = 0.5 + 0.5 * Math.cos((u - fly) * 1.5); }
+    else {
+      /* a is how far it is from the flower, 1 at the page's edge */
+      a = u < fly ? 1 - u / fly : (u - fly - sit) / fly;
+      var g = a * a * (1.5 - 0.5 * a), z = ss(0, 0.25, a);
+      x = hx + ((u < fly ? from : to) - hx) * g + z * 2.6 * Math.sin(a * 17 + n);
+      y = hy - z * (5 + 5 * Math.sin(a * 5 + n)) * tall + z * 1.6 * Math.sin(a * 25);
+      open = 0.5 + 0.5 * Math.cos(6.2832 * 1.3 * a * fly);
+    }
+    /* its body, and a wing to each side, or both up together */
+    var dye = WING[Math.floor(hash(n, 3, 112) * 3)], i0 = Math.floor(x - 0.5), j0 = Math.floor(y - 0.5), fx = ss(0.1, 0.9, x - 0.5 - i0), fy = ss(0.1, 0.9, y - 0.5 - j0);
+    function spot(dx, dy, col, much) {
+      for (var b = 0; b < 2; b++) for (var e = 0; e < 2; e++) {
+        var X = i0 + dx + e, Y = j0 + dy + b, w = (e ? fx : 1 - fx) * (b ? fy : 1 - fy) * much;
+        if (w > 0.01 && X >= 0 && X < W && Y >= sheet.y0 && Y < sheet.y1) over(c, ((Y - sheet.y0) * W + X) * 4, col, w, 0);
+      }
+    }
+    spot(-1, -1, dye, open); spot(1, -1, dye, open);
+    spot(0, -1, mul(dye, 0.75), 1 - 0.75 * open);
+    spot(0, 0, BODY, 0.9);
+  }
+  function breeze(sheet) {
+    var y0 = Math.max(sheet.y0, 0), y1 = Math.min(sheet.y1, gh), blades = [], c0 = sheet.c, x, y;
+    for (y = y0; y < y1; y++) for (x = 0; x < W; x++) {
+      var up = brow(x + 0.5) - y;
+      if (up > 1 && up < NAP + 3) blades.push(x, y, up);
+    }
+    if (!blades.length) return null;
+    return function (t, c) {
+      for (var i = 0; i < blades.length; i += 3) {
+        var x = blades[i], y = blades[i + 1], up = blades[i + 2], d = lean(x, up, t), n = Math.floor(d), f = ss(0.16, 0.84, d - n), row = (y - sheet.y0) * W;
+        var k = (row + x) * 4, p = (row + Math.max(x - n, 0)) * 4, q = (row + Math.max(x - n - 1, 0)) * 4, a = c0[p + 3] * (1 - f), b = c0[q + 3] * f, s = a + b;
+        if (s <= 0) { c[k + 3] = 0; continue; }
+        var pale = 1 + 0.34 * ss(0.35, 1.5, d);
+        if (b <= 0) { c[k] = c0[p] * pale; c[k + 1] = c0[p + 1] * pale; c[k + 2] = c0[p + 2] * pale; }
+        else if (a <= 0) { c[k] = c0[q] * pale; c[k + 1] = c0[q + 1] * pale; c[k + 2] = c0[q + 2] * pale; }
+        /* one goes over into the other as the eye has it */
+        else for (var j = 0; j < 3; j++) { var e = (Math.sqrt(c0[p + j]) * a + Math.sqrt(c0[q + j]) * b) / s; c[k + j] = e * e * pale; }
+        c[k + 3] = s;
+      }
+      (sheet.dusk ? worms : flutter)(sheet, t, c);
+    };
+  }
+
   /* what stands over the ground at a stitch, and how much of it: four
      numbers, or nothing */
   function sward(x, y, dusk) {
@@ -577,34 +1589,61 @@ function dig(L) {
     return [c[0], c[1], c[2], a];
   }
 
-  /* rows y0 to y1 (y1 left out) in a look's light, four bytes a stitch: the
-     afternoon's is lower and redder, and leaves the cave its own fire. Over
-     the brow of the ground there is only the grass, and between its blades
-     the picture is seen */
-  function rows(y0, y1, dusk) {
-    var out = new Uint8ClampedArray(W * (y1 - y0) * 4), c, k = 0;
+  /* rows y0 to y1 (y1 left out) in a look's light, four numbers a stitch,
+     linear: the afternoon's is lower and redder, and leaves the cave its own
+     fire. Over the brow of the ground there is only the grass, and between
+     its blades the picture is seen */
+  function lamp(y) {
+    if (!evening) return [1, 1, 1];
+    var Y = (y + 0.5) * RHO, fire = ss(L.cave[0] * RHO - 4, L.cave[0] * RHO + 10, Y) * (1 - ss(L.rock[0] * RHO - 6, L.rock[0] * RHO + 6, Y));
+    var f = ss(L.sky[0] * RHO - 30, L.sky[0] * RHO + 10, Y), dim = 1 - (1 - fire) * (1 - 0.7 * f) * 0.46;
+    return [dim, dim * (0.86 + 0.14 * f), dim * (1 + 0.16 * (1 - fire))];
+  }
+  function light(y0, y1, dusk) {
+    var out = new Float32Array(W * (y1 - y0) * 4), c, k = 0;
     evening = dusk;
-    for (var y = y0; y < y1; y++) for (var x = 0; x < W; x++, k += 4) {
-      if (y < 0 || y >= H) continue;
-      var up = y < gh ? brow(x + 0.5) - y : 0, g = y < gh ? sward(x, y, dusk) : null;
-      if (up > 0 && !g) continue;
-      if (up > 0) c = g;
-      else {
-        c = lin(x, y);
-        if (dusk) {
-          var Y = (y + 0.5) * RHO, fire = ss(L.cave[0] * RHO - 4, L.cave[0] * RHO + 10, Y) * (1 - ss(L.rock[0] * RHO - 6, L.rock[0] * RHO + 6, Y));
-          var f = ss(L.sky[0] * RHO - 30, L.sky[0] * RHO + 10, Y), dim = 1 - (1 - fire) * (1 - 0.7 * f) * 0.46;
-          c = [c[0] * dim, c[1] * dim * (0.86 + 0.14 * f), c[2] * dim * (1 + 0.16 * (1 - fire))];
+    for (var y = y0; y < y1; y++) {
+      var lit = lamp(y);
+      for (var x = 0; x < W; x++, k += 4) {
+        if (y < 0 || y >= H) continue;
+        var up = y < gh ? brow(x + 0.5) - y : 0, g = y < gh ? sward(x, y, dusk) : null;
+        if (up > 0 && !g) continue;
+        if (up > 0) c = g;
+        else {
+          c = lin(x, y);
+          c = [c[0] * lit[0], c[1] * lit[1], c[2] * lit[2]];
+          /* the roots of the blades lie over the first of the soil */
+          if (g) c = mix(c, g, g[3]);
         }
-        /* the roots of the blades lie over the first of the soil */
-        if (g) c = mix(c, g, g[3]);
+        out[k] = c[0]; out[k + 1] = c[1]; out[k + 2] = c[2];
+        out[k + 3] = up > 0 ? g[3] : 1;
       }
-      for (var i = 0; i < 3; i++) out[k + i] = 255 * Math.pow(clamp(c[i], 0, 1), 1 / 2.2);
-      out[k + 3] = up > 0 ? 255 * g[3] : 255;
     }
     return out;
   }
-  return { rows: rows, field: field, lava: lavaY / RHO, plan: P };
+  function rows(y0, y1, dusk) { return seen8(light(y0, y1, dusk)); }
+
+  /* What moves in the ground. Each of these is given a sheet of rows, { y0,
+     y1, dusk, c: their light as it lies still }, and gives back what makes
+     them live, function (t, c): c is that light again, four numbers a stitch
+     from [0, y0], to be changed for the second t; or nothing, where it has
+     no part in those rows. */
+  var lives = [breeze, remember, simmer, glint, night];
+  function alive(y0, y1, dusk) {
+    var still = light(y0, y1, dusk), now = new Float32Array(still.length), sheet = { y0: y0, y1: y1, dusk: dusk, c: still };
+    var acts = lives.map(function (f) { return f(sheet); }).filter(Boolean);
+    if (!acts.length) return null;
+    /* much is how far it has woken, 0 to 1 */
+    return function (t, much, out) {
+      var i, n = now.length;
+      now.set(still);
+      evening = dusk;
+      for (i = 0; i < acts.length; i++) acts[i](t, now);
+      if (much < 1) for (i = 0; i < n; i++) now[i] = still[i] + (now[i] - still[i]) * much;
+      return seen8(now, out);
+    };
+  }
+  return { rows: rows, alive: alive, field: field, lava: lavaY / RHO, plan: P, moon: MOON };
 }
 
 /* ---------------------------------------------------------- the knitting */
@@ -716,6 +1755,42 @@ function mover() {
       had = col;
       col = was;
       r.clear = clear;
+      return r;
+    }
+  };
+}
+
+/* What lives in the ground is knitted so too, a strip at a time: only the
+   stitches that have changed since it was last asked for that strip */
+function quickener() {
+  var ground = null, W = 0, cloth = null, grey = null, kept = [];
+  return {
+    lay: function (m) {
+      ground = dig(m.L);
+      W = m.L.W;
+      cloth = weave(m.S);
+      grey = m.grey;
+      kept = [];
+    },
+    beat: function (m) {
+      var key = m.y0 + (m.dusk ? 'e' : 'd'), k = null, i, n = m.y1 - m.y0;
+      for (i = 0; i < kept.length; i++) if (kept[i].key === key) k = kept.splice(i, 1)[0];
+      if (!k) k = { key: key, act: ground.alive(m.y0 - 2, m.y1 + 2, m.dusk), had: null, spare: null };
+      kept.push(k);
+      if (kept.length > 6) kept.shift();
+      if (!k.act) return { still: true };
+      var had = m.px ? k.had : null, into = had ? m.px : null, col = k.act(m.t, m.much, k.spare), top = n, end = -1, a, b;
+      if (had) {
+        a = new Uint32Array(col.buffer);
+        b = new Uint32Array(had.buffer);
+        for (i = 0; i < a.length; i++) if (a[i] !== b[i]) { var y = Math.floor(i / W) - 2; if (y < top) top = y; if (y > end) end = y; }
+      } else { top = 0; end = n; }
+      var r = knit(col, W, n, m.y0, cloth, grey, 0, into, had), rh = cloth.S * RHO;
+      k.spare = k.had;
+      k.had = col;
+      /* the px rows that have changed */
+      r.from = Math.max(Math.floor((top - 2) * rh), 0);
+      r.to = end < 0 ? r.from : Math.min(Math.ceil((end + 3) * rh), r.h);
       return r;
     }
   };
@@ -841,13 +1916,21 @@ Bench.prototype.yarn = function (p, dye, dusk, twist) {
         sink = zc;
       }
     }
+    var fib = Math.sin(across * 7.5 + this.s[k] * 0.9 + which * 2) * 0.5 + Math.sin(across * 15 - this.s[k] * 1.7 + which) * 0.35;
+    /* its two ends are drawn together, and round */
+    var tuck = 1 - ss(0.2, 1.7, Math.min(this.s[k] - p[0].s, p[p.length - 1].s - this.s[k]) / r);
+    if (tuck > 0) {
+      var qe = clamp(e / r, 0, 0.96), re = Math.sqrt(1 - qe * qe);
+      top = mix1(top, r * re, tuck);
+      hu = mix1(hu, clamp(-clamp(u / r, -0.96, 0.96) / re, -2, 2), tuck);
+      hs *= 1 - 0.7 * tuck;
+    }
     var body = clamp((r * 1.02 - e) * D + 0.5, 0, 1), over = z + top;
     /* what stands higher than it there hides it: a leg of the cloth, or the
        needle's eye */
     body *= ss(-0.35, 0.35, over - this.z[k]);
     if (body <= 0.003) continue;
     /* fibres, along the ply and not quite with it */
-    var fib = Math.sin(across * 7.5 + this.s[k] * 0.9 + which * 2) * 0.5 + Math.sin(across * 15 - this.s[k] * 1.7 + which) * 0.35;
     hu += fib * 0.16;
     hs = clamp(hs + zs, -1.6, 1.6);
     var nx = -(hu * -ty + hs * tx), ny = -(hu * tx + hs * ty), nl = 1 / Math.sqrt(nx * nx + ny * ny + 1);
@@ -875,6 +1958,7 @@ Bench.prototype.steel = function (X, Y, cs, sn, k, lie, dusk, glint) {
     var px = this.x0 + (x + 0.5) / D - X, py = this.y0 + (y + 0.5) / D - Y, u = (px * cs + py * sn) / k, v = (-px * sn + py * cs) / k;
     if (u < -10 || u > LONG + 5 || v < -9 || v > 9) continue;
     var g = girth(clamp(u, -6.5, LONG - 0.01)), z = lie(u);
+    if (z < -50) continue;
     /* its shade on the cloth, from where it stands */
     var su = u + (SUN[0] * cs + SUN[1] * sn) * 2.1, sv = v + (-SUN[0] * sn + SUN[1] * cs) * 2.1, sg = su > -6.5 && su < LONG ? girth(su) : 0;
     var up = ss(-1.5, 2.5, z), a = 1 - (1 - 0.55 * up * ss(sg + 0.9, sg - 0.9, Math.abs(sv)) * (sg > 0 ? 1 : 0)) * (1 - 0.4 * (0.4 + 0.6 * up) * Math.exp(-Math.max(Math.abs(v) - g, 0) / 1.1) * ss(-8, -5, u) * ss(LONG + 3, LONG - 3, u));
@@ -929,17 +2013,20 @@ Bench.prototype.out = function (into) {
 
 /* One stitch as it lies, from a to b along the way at gives: up out of the
    cloth, over it, and down into it again. free leaves that end up: the end
-   the needle has, at the height it is given; up leaves the other so */
+   the needle has, at the height it is given */
 function rise1(t) { return t >= 1 ? 1 : t <= 0 ? 0 : Math.sin(t * 1.5708); }
-function lie1(at, a, b, r, g, free, up) {
-  var p = [], n = Math.max(Math.ceil((b - a) / 2.2), 2), high = 0.36 * g.w + 0.5 * r, low = -0.3 * g.w, end = Math.min(5.5, (b - a) * 0.4), i;
+function lie1(at, a, b, r, g, free) {
+  /* the ends are round, so that the line stops short by as much */
+  a = Math.min(a + 1.15 * r, (a + b) / 2);
+  if (free === undefined) b = Math.max(b - 1.15 * r, (a + b) / 2);
+  var p = [], n = Math.max(Math.ceil((b - a) / 2.2), 2), high = 0.36 * g.w + 0.5 * r, low = 0.36 * g.w, end = Math.min(5.5, (b - a) * 0.4), i;
   for (i = 0; i <= n; i++) {
     var s = a + (b - a) * i / n, q = at(s), u = i / n;
-    var z = low + (high - low) * (up ? 1 : rise1((s - a) / end)) * (free === undefined ? rise1((b - s) / end) : 1);
+    var z = low + (high - low) * rise1((s - a) / end) * (free === undefined ? rise1((b - s) / end) : 1);
     if (free !== undefined) z = mix1(z, free, ss(0.4, 1, u));
     /* a float stands highest in its middle, and is thinnest where it is pulled in */
     z += r * 0.3 * 4 * u * (1 - u);
-    p.push({ x: q[0], y: q[1], s: s, z: z, r: r * (0.62 + 0.38 * (up ? 1 : rise1((s - a) / 5)) * (free === undefined ? rise1((b - s) / 5) : 1)) });
+    p.push({ x: q[0], y: q[1], s: s, z: z, r: r * (0.92 + 0.08 * rise1((s - a) / 5) * (free === undefined ? rise1((b - s) / 5) : 1)) });
   }
   return p;
 }
@@ -961,14 +2048,14 @@ function knitter() {
 
 if (typeof document === 'undefined') {
   if (typeof module !== 'undefined') {
-    module.exports = { Bench: Bench, lie1: lie1, LONG: LONG, plan: plan, Patch: Patch, anaphase: anaphase, bytes: bytes, weave: weave, knit: knit, dig: dig, knitter: knitter, mover: mover, way: way };
+    module.exports = { Bench: Bench, lie1: lie1, LONG: LONG, plan: plan, moonOf: moonOf, Patch: Patch, anaphase: anaphase, bytes: bytes, weave: weave, knit: knit, dig: dig, knitter: knitter, quickener: quickener, mover: mover, way: way };
     return;
   }
   var mine = null;
   self.onmessage = function (ev) {
     var m = ev.data;
     if (m.L) {
-      mine = m.box ? mover() : mine || knitter();
+      mine = m.box ? mover() : m.quick ? quickener() : mine || knitter();
       mine.lay(m);
       return;
     }
@@ -977,9 +2064,9 @@ if (typeof document === 'undefined') {
       self.postMessage({ id: m.id, hill: c }, [c.buffer]);
       return;
     }
-    var r = m.t === undefined ? mine.strip(m) : mine.at(m);
+    var r = m.t === undefined ? mine.strip(m) : m.much === undefined ? mine.at(m) : mine.beat(m);
     r.id = m.id;
-    self.postMessage(r, [r.px.buffer]);
+    self.postMessage(r, r.px ? [r.px.buffer] : []);
   };
   return;
 }
@@ -1124,6 +2211,8 @@ function fill(s, over) {
     cv.getContext('2d').putImageData(new ImageData(r.px, r.w, r.h), 0, 0);
     var old = s.cv;
     s.cv = cv;
+    s.px = null;
+    s.woke = 0;
     s.el.appendChild(cv);
     var ms = reduced.matches ? 0 : over;
     if (ms && cv.animate) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-in-out' });
@@ -1133,6 +2222,7 @@ function fill(s, over) {
     }, ms + 60);
     root.classList.add('dug');
     near();
+    wake();
   };
   /* a row more than its own, which the next lies over, or the paper would
      show between them as a hair */
@@ -1160,9 +2250,11 @@ function near() {
   strips.forEach(function (s) {
     var a = at + s.top - y - h, b = y - (at + s.top + s.h), far = Math.max(a, b, 0);
     if (s.busy) busy++;
+    /* its px are only kept for the strip that moves */
+    if (far > 0.3 * h && !s.busy) s.px = null;
     if (far > 2.5 * h && s.cv && !s.busy) {
       empty(s.cv);
-      s.cv = null;
+      s.cv = s.px = null;
       if (s.y0) s.el.style.background = s.plain;
     }
     if (s.busy || far > 1.2 * h || (s.cv && s.look === dusk())) return;
@@ -1219,6 +2311,70 @@ function lay(again) {
   near();
   spin();
   sow();
+  rouse();
+}
+
+/* ---------------------------------------------------------- what moves */
+/* The strips in the window are knitted afresh some fifteen times a second
+   where something in them moves, by a hand that does nothing else; those out
+   of it rest, and so does all of it where no motion is wanted. The next round
+   is asked for when the last has come and is laid down, a strip to a frame.
+   Where the frames come late the rounds come further apart, until they don't;
+   and while the page itself goes fast nobody sees them, so there are none. */
+
+var quick = null, beating = 0, beat = 0, owed = 0, round = 0, fresh = [], tact = { at: 0, y: 0, lag: 16, best: 16, gap: 60, fast: 0 };
+function rouse() {
+  if (quick) quick.terminate();
+  quick = null;
+  owed = 0;
+  fresh = [];
+  round++;
+  if (!worker) return;
+  try {
+    quick = new Worker(HERE);
+    quick.onmessage = function (ev) { answer(ev.data); };
+    quick.onerror = function () { quick = null; };
+    quick.postMessage({ L: L, S: S, grey: grey(S), quick: true });
+  } catch (err) { quick = null; }
+  wake();
+}
+function wake() { if (!beating && quick && !reduced.matches) beating = requestAnimationFrame(pulse); }
+function pulse(now) {
+  beating = 0;
+  if (!quick || reduced.matches) return;
+  var y = window.pageYOffset - L.top, h = window.innerHeight, look = dusk(), any = false, mine = round, dt = now - tact.at;
+  if (dt > 0 && dt < 400) {
+    tact.lag += (dt - tact.lag) * 0.12;
+    /* late is what is later than this page's frames can be: some come thirty
+       a second at best */
+    tact.best = Math.min(tact.best * 1.002, tact.lag);
+    tact.gap = tact.lag > Math.max(tact.best * 1.35, 22) ? Math.min(tact.gap * 1.06, 500) : Math.max(tact.gap * 0.99, 60);
+    tact.fast += (Math.abs(y - tact.y) / dt - tact.fast) * 0.25;
+  } else tact.fast = 0;
+  tact.at = now;
+  tact.y = y;
+  if (fresh.length) fresh.shift()();
+  var due = !owed && !fresh.length && now - beat > tact.gap && tact.fast < 0.9;
+  if (due) beat = now;
+  strips.forEach(function (s) {
+    if (!s.cv || s.still || s.top - y > h * 1.04 || s.top + s.h < y - h * 0.04) return;
+    any = true;
+    if (!due || s.busy || s.look !== look) return;
+    if (!s.woke) s.woke = now;
+    var id = ++serial, cv = s.cv, much = Math.min((now - s.woke) / 1600, 1), px = s.px;
+    s.px = null;
+    owed++;
+    asked[id] = function (r) {
+      if (mine !== round) return;
+      owed--;
+      if (r.still) { s.still = true; return; }
+      if (s.cv !== cv) return;
+      s.px = r.px;
+      if (r.to > r.from) fresh.push(function () { if (s.cv === cv && s.look === look) cv.getContext('2d').putImageData(new ImageData(r.px, r.w, r.h), 0, 0, 0, r.from, r.w, r.to - r.from); });
+    };
+    quick.postMessage({ id: id, y0: s.y0, y1: Math.min(s.y1 + 1, L.H), dusk: look, t: now / 1000, much: much * much * (3 - 2 * much), px: px }, px ? [px.buffer] : []);
+  });
+  if (any) beating = requestAnimationFrame(pulse);
 }
 
 /* ------------------------------------------------------------ the thread */
@@ -1229,12 +2385,12 @@ function lay(again) {
    stitch it is making grows as it goes. Those that are done are kept on small
    canvases, a few to each, and only near the window; the one being made and
    the needle have one of their own that goes along with them. It has no loose
-   end anywhere: it is the floss the name is sewn with, which ends in a tail
-   (Knit.tail) and goes on as a yarn from where that goes into the cloth, and
-   it runs from there through the eye of the needle. */
+   end anywhere: it comes up at the foot of the name's last letter, in stitches
+   like all the rest, and runs from there through the eye of the needle. */
 
 var yarn = null, stitches = [], groups = [], line = null, sFar = 0, where = 0, raf = 0;
-var hill = null, bench = null, live = null, D = 2;
+/* as sharp as the letters it comes out of */
+var hill = null, bench = null, live = null, D = (window.devicePixelRatio || 1) > 2.4 ? 3 : 2;
 /* the name's own white (style.css, --sew-thread) */
 var FLAX = [246 / 255, 243 / 255, 236 / 255];
 
@@ -1279,23 +2435,31 @@ function foot() {
   return [r.right + window.pageXOffset - Math.max(m.width - m.actualBoundingBoxRight, 0) - (parseFloat(cs.letterSpacing) || 0), y, parseFloat(cs.fontSize)];
 }
 
-/* the name's tail, on the page: as it is sewn (sew.js), or as it would be */
-function tail() {
-  if (Knit.tailed) return { p: Knit.tailed, sewn: true };
+/* the way the thread goes from there: on along the foot, as a pen would end a
+   signature, and out and down. How far it runs before it is clear of the foot
+   comes with it */
+function flourish() {
   var n = foot();
-  return n && Knit.tail ? { p: Knit.tail(n[0], n[1], n[2], root.clientWidth - n[0]), x: n[0], sewn: false } : null;
+  if (!n) return null;
+  var x = n[0], y = n[1] - n[2] * 0.036, room = root.clientWidth - x, a = Math.min(n[2] * 0.86, Math.max(room - 34, n[2] * 0.3)), b = Math.max(n[2] * 0.5, a * 0.72), out = [], i, t, v;
+  for (i = 0; i <= 24; i++) {
+    t = i / 24;
+    v = 1 - t;
+    out.push([x + 3 * v * v * t * a * 0.34 + 3 * v * t * t * a * 0.74 + t * t * t * a, y + (3 * v * t * t * 0.1 + t * t * t) * b]);
+  }
+  return out;
 }
 
 function course() {
-  var gw = L.g.w, gh = L.g.h, W = root.clientWidth, off = L.top, m = L.wide ? Math.max(Math.min(W * 0.06, (L.W / 2 - plan(L).len) * gw * 0.5), 22) : 13, p = [];
+  var gw = L.g.w, gh = L.g.h, W = root.clientWidth, off = L.top, m = L.wide ? Math.max(Math.min(W * 0.06, (L.W / 2 - plan(L).len) * gw * 0.5), 22) : 19, p = [];
   function Y(r) { return off + r * gh; }
-  var c = L.eye.cell, e = L.eye.memory, mail = stratum('sky').querySelector('h3 a').getBoundingClientRect(), t = tail(), g0 = Y(L.first), n = null, d;
+  var c = L.eye.cell, e = L.eye.memory, mail = stratum('sky').querySelector('h3 a').getBoundingClientRect(), t = flourish(), g0 = Y(L.first), n = null, d;
   var R = W - m, lx = m, soil = L.now, bed = L.memory, cv = L.cave;
-  /* out of the name's tail and on the way that goes, over the valley, and
+  /* out of the name's last letter and on the way that points, over the valley, and
      down through the meadow */
   if (t) {
-    n = t.p[t.p.length - 1];
-    d = t.p[t.p.length - 4];
+    n = t[t.length - 1];
+    d = t[t.length - 3];
     d = [n[0] - d[0], n[1] - d[1]];
     c = Math.hypot(d[0], d[1]) || 1;
     d = [d[0] / c, d[1] / c];
@@ -1319,17 +2483,14 @@ function course() {
   p.push([R, Y(L.rock[0] - 6)], [R, Y((L.rock[0] + L.rock[1]) / 2)], [R - m * 0.2, y4]);
   var left = mail.left + window.pageXOffset, wide = mail.width;
   var cy = Math.max(y4 + 10, by - (L.wide ? 210 : 190));
-  p.push([W * 0.7, cy], [W * 0.42, cy - 8], [Math.max(left - wide * 0.12, m), cy + (by - cy) * 0.5], [Math.max(left - 14, 12), by - 10], [left + wide * 0.16, by + 3], [left + wide * 0.5, by + 3], [Math.min(left + wide * 0.86, W - 104), by + 3], [Math.min(left + wide + 18, W - 84), by + 3]);
-  p = ease(through(p), L.wide ? 46 : 26, by - 60);
-  if (!t) { p.from = 0; p.sewn = true; return p; }
-  /* behind it the tail itself, along which it starts where none is sewn */
-  d = t.p.map(function (q) { return [q[0], q[1]]; });
-  c = d.concat(p.slice(1));
-  c.tip = d.length - 1;
-  c.sewn = t.sewn;
-  for (c.from = 0; !t.sewn && c.from < c.tip - 2 && d[c.from][0] < t.x - 2;) c.from++;
-  if (t.sewn) c.from = c.tip - 5;
-  return c;
+  /* and down to the moon, where the needle is put away as in a cushion:
+     round all the words where it lies below them, or under the address and
+     on, where it lies beside them */
+  var M = moonOf(L), mx = M[0] * gw, my = off + M[1] * gw, mr = M[2] * gw, far = left + wide, beside = mx - mr > left + wide * 0.8;
+  if (beside) p.push([W * 0.7, cy], [W * 0.42, cy - 8], [Math.max(left - wide * 0.12, m), cy + (by - cy) * 0.5], [Math.max(left - 14, 12), by - 10], [left + wide * 0.16, by + 3], [left + wide * 0.5, by + 3], [left + wide * 0.84, by + 3], [far + (mx - mr - far) * 0.4, by + 1], [mx - mr * 1.04, by + (my - by) * 0.1], [mx - mr * 0.62, my - mr * 0.42 + (by - my) * 0.12], [mx - mr * 0.1, my - mr * 0.2]);
+  else p.push([W * 0.72, cy - 4], [W * 0.4, cy - 4], [Math.max(left - 24, 20), cy + (by - cy) * 0.42], [Math.max(left - 40, 18), by - 6], [Math.max(left - 26, 22), by + (my - mr - by) * 0.52], [mx - mr * 0.78, my - mr * 0.86], [mx - mr * 0.42, my - mr * 0.5], [mx + mr * 0.02, my - mr * 0.14]);
+  p = ease(through(p), L.wide ? 46 : 26, beside ? by - 60 : 1e9);
+  return t ? t.concat(p.slice(1)) : p;
 }
 
 /* drawn taut, as thread is: each place goes to the middle of its
@@ -1367,9 +2528,15 @@ function spin() {
   for (i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   /* how far down the page the thread has been, by its length */
   for (i = 0; i < pts.length; i++) top.push(Math.max(pts[i][1], i ? top[i - 1] : -1e9));
-  line = { p: pts, s: len, top: top, all: len[len.length - 1], from: len[pts.from] };
+  line = { p: pts, s: len, top: top, all: len[len.length - 1], from: 0 };
   var k = Math.min(Math.max(L.g.w / 8, 0.8), 1.3), on = 32 * k, gap = 5 * k;
   line.k = k;
+  /* the first comes up as clear of the letter's foot as the next does of it.
+     Before it there is only the way the needle comes, point first, up out of
+     the cloth between the two */
+  line.from = gap * 1.9;
+  line.out = line.from - 4 * k;
+  line.low = line.out - (LONG + 4) * k;
   line.fat = (L.wide ? 2.3 : 2.42) * k;
   yarn = document.createElement('div');
   yarn.className = 'yarn';
@@ -1381,8 +2548,7 @@ function spin() {
   /* by hand, so no two are quite of a length */
   function odd(w, m, n) { var u = Math.sin(w * m) * n; return u - Math.floor(u); }
   for (var s = line.from, w = 0; ; w++) {
-    /* with no tail sewn, the first is that tail */
-    var long = !w && !pts.sewn ? len[pts.tip] - s : on * (0.97 + 0.06 * odd(w, 12.9898, 43758.5453)), skip = gap * (0.94 + 0.12 * odd(w, 78.233, 12543.123)), t = { from: s, end: s + long, next: s + long + skip, on: false, first: !w };
+    var long = on * (0.97 + 0.06 * odd(w, 12.9898, 43758.5453)), skip = gap * (0.94 + 0.12 * odd(w, 78.233, 12543.123)), t = { from: s, end: s + long, next: s + long + skip, on: false };
     stitches.push(t);
     /* the last few are never sewn: the needle rests in them, its eye up */
     if (t.next + on * REST > line.all) { if (t.from > line.all + 130 * k) break; }
@@ -1402,15 +2568,19 @@ function spin() {
   });
   for (i = 0; stitches[i].sewn; i++);
   line.all = rest(i);
+  line.dive = line.all + 71 * k;
   /* the stitch being made and the needle */
   live = sheet(1, 1);
   live.className = 'live';
   live.was = '';
   yarn.appendChild(live);
-  if (begun) yarn.classList.add('begun');
   document.body.insertBefore(yarn, layer.nextSibling);
   if (reduced.matches) where = line.all;
-  where = Math.min(Math.max(where, line.from), line.all);
+  if (coming < 0) where = Math.min(Math.max(where, line.from), line.all);
+  else {
+    where = line.low;
+    coming = 0;
+  }
   goal = -1;
   held = 0;
   /* how high the cloth stands, from whoever knits it */
@@ -1430,9 +2600,14 @@ function at(s) {
   return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 }
 
-/* past its end the curve goes straight on */
+/* past its ends the curve goes straight on */
 function ahead(s) {
   var a = at(s);
+  if (s < 0) {
+    a = [line.p[0], line.p[2]];
+    s /= Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) || 1;
+    return [a[0][0] + (a[1][0] - a[0][0]) * s, a[0][1] + (a[1][1] - a[0][1]) * s];
+  }
   if (s <= line.all) return a;
   var b = at(line.all - 12), c = at(line.all), d = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, f = (s - line.all) / d;
   return [c[0] + (c[0] - b[0]) * f, c[1] + (c[1] - b[1]) * f];
@@ -1451,7 +2626,7 @@ function twist() { return 9.5 * line.k; }
 
 /* a stitch that is done, as px */
 function bake(t) {
-  var p = lie1(at, t.from, t.end, line.fat, L.g, undefined, t.first), b = table(t.box), im = new ImageData(b.w, b.h);
+  var p = lie1(at, t.from, t.end, line.fat, L.g), b = table(t.box), im = new ImageData(b.w, b.h);
   b.trace(p, 5);
   b.shade(p, 1);
   b.yarn(p, FLAX, dusk(), twist());
@@ -1531,7 +2706,7 @@ function paint() {
 
 /* everything as it is now; false if there is more to draw yet */
 function draw() {
-  if (!hill) return true;
+  if (!hill || !begun) return true;
   var i, t, k = line.k, g = L.g, now = 0, sNow = where;
   for (i = 0; i < stitches.length; i++) {
     t = stitches[i];
@@ -1544,7 +2719,14 @@ function draw() {
   var whole = paint();
   t = stitches[now];
   /* the needle is stiff: it lies from its eye to where its point has got to */
-  var long = LONG * k, h = ahead(sNow), e = ahead(sNow + long), a = Math.atan2(e[1] - h[1], e[0] - h[0]), cs = Math.cos(a), sn = Math.sin(a);
+  var long = LONG * k, h = ahead(sNow), e = ahead(sNow + long), back = line.out - sNow;
+  /* and while it comes up, through the place where it does */
+  if (back > 0) {
+    h = ahead(line.out);
+    e = ahead(Math.max(sNow + long, line.out + 9 * k));
+  }
+  var a = Math.atan2(e[1] - h[1], e[0] - h[0]), cs = Math.cos(a), sn = Math.sin(a);
+  if (back > 0) h = [h[0] - back * cs, h[1] - back * sn];
   var key = [sNow, dusk()].join();
   if (live.was === key) return whole;
   live.was = key;
@@ -1553,19 +2735,24 @@ function draw() {
   for (i = Math.max(now - 1, 0); i < stitches.length; i++) {
     var x0 = (stitches[i].end - sNow) / k, x1 = (stitches[i].next - sNow) / k;
     if (x0 > LONG + 12) break;
+    /* on the moon it lies whole, and only its point is in */
+    if (stitches[i].from < line.all && stitches[i].end >= line.all) break;
     holes.push([(x0 + x1) / 2, (x1 - x0) / 2]);
   }
-  if (!now) holes.push([(stitches[0].from - sNow) / k - 6, 6]);
+  if (!now) holes.push([(line.out - sNow) / k, 4]);
   function lie(u) {
+    /* what has not come up yet is not seen */
+    if (sNow + u * k < line.out) return -99;
     var z = up;
     for (var q = 0; q < holes.length; q++) z -= dip * ss(holes[q][1] + 2.6, holes[q][1] * 0.5, Math.abs(u - holes[q][0]));
-    return z;
+    /* at the end of its way its point goes into the moon, and stays there */
+    return z - dip * ss(-3, 3, u - (line.dive - sNow) / k);
   }
   /* the thread, up out of the cloth and over the rim of the eye, and down
      through it */
   var end = sNow + 3.4 * k, p = [];
   if (sNow < t.end && end - t.from > 2) {
-    p = lie1(function (s) { return s < sNow ? at(s) : [h[0] + (s - sNow) * cs, h[1] + (s - sNow) * sn]; }, Math.min(t.from, end - 1), end, line.fat, g, up + 2 * k, t.first);
+    p = lie1(function (s) { return s < sNow ? at(s) : [h[0] + (s - sNow) * cs, h[1] + (s - sNow) * sn]; }, Math.min(t.from, end - 1), end, line.fat, g, up + 2 * k);
     p.forEach(function (o) {
       var u = (o.s - sNow) / k;
       if (u < -9) return;
@@ -1662,7 +2849,7 @@ function settle() {
   if (!raf) { then = 0; raf = requestAnimationFrame(pull); }
 }
 
-var then = 0, rate = 0;
+var then = 0, rate = 0, coming = 0;
 function pull(now) {
   raf = 0;
   if (reduced.matches) {
@@ -1671,38 +2858,57 @@ function pull(now) {
   }
   var dt = then ? Math.min((now - then) / 1000, 0.05) : 0.016;
   then = now;
+  /* the first time it comes up out of the cloth by the name and sews its way
+     down to where it is wanted, in one pull; should the reader go on
+     meanwhile it goes after them instead */
+  if (coming >= 0) {
+    if (!hill) return;
+    coming = Math.min(coming + dt / 2.4, 1);
+    var from = where, all = sFar - line.low;
+    if (all > 700) coming = -1;
+    else {
+      where = line.low + all * ss(0, 1, coming);
+      rate = (where - from) / dt;
+      if (coming === 1) { coming = -1; where = sFar; rate = 0; }
+      if (!draw() || where !== sFar) raf = requestAnimationFrame(pull);
+      return;
+    }
+  }
   /* drawn after the reader as by a hand that starts softly and stops
      softly, and quicker the further behind it is */
   var w = 10, d = where - sFar, c = rate + w * d, x = Math.exp(-w * dt), most = Math.max(2400, Math.abs(d) * 4) * dt, step = (d + c * dt) * x - d;
   rate = (rate - w * c * dt) * x;
   if (Math.abs(step) > most) { step = Math.sign(step) * most; rate = step / dt; }
-  where = Math.min(Math.max(where + step, line.from), line.all);
+  where = Math.min(Math.max(where + step, Math.min(where, line.from)), line.all);
   if (Math.abs(sFar - where) < 0.15 && Math.abs(rate) < 4) { where = sFar; rate = 0; }
   if (!draw() || where !== sFar) raf = requestAnimationFrame(pull);
 }
 
-/* It waits for the name to be sewn and to come to rest, and is let go of
-   then; at once where the reader is past it, and in any case after a time */
+/* Nothing of it is seen until the page has loaded: the name sewn from end to
+   end, the picture up and the ground under it. Then it comes. At once where
+   the reader is past it, and in any case after a time */
 var begun = false;
 function begin() {
   if (begun) return;
   begun = true;
-  if (yarn) yarn.classList.add('begun');
   follow();
+  settle();
 }
 (function () {
-  if (reduced.matches || !document.querySelector('.letterhead') || window.pageYOffset > window.innerHeight * 0.5) { begun = true; return; }
-  function worded() { if (root.classList.contains('worded')) { mo.disconnect(); setTimeout(begin, 1100); } }
-  var mo = new MutationObserver(worded);
+  if (reduced.matches || !document.querySelector('.letterhead') || window.pageYOffset > window.innerHeight * 0.5) { begun = true; coming = -1; return; }
+  var sewn = 0, mo = new MutationObserver(loaded), c = root.classList;
+  function loaded() {
+    if (!sewn && c.contains('worded')) sewn = performance.now() + 1500;
+    if (!sewn || !c.contains('dug') || !(c.contains('live') || c.contains('still'))) return;
+    mo.disconnect();
+    /* the name takes as long to be sewn (style.css, along) */
+    setTimeout(begin, Math.max(sewn - performance.now(), 900));
+  }
   mo.observe(root, { attributes: true, attributeFilter: ['class'] });
-  worded();
-  setTimeout(begin, 4500);
+  loaded();
+  setTimeout(begin, 7000);
   addEventListener('scroll', function past() { if (window.pageYOffset > window.innerHeight * 0.2) { removeEventListener('scroll', past); begin(); } }, { passive: true });
 })();
-
-/* the name's tail has been sewn, or lies elsewhere */
-document.addEventListener('tail', function () { if (line && relief) spin(); });
-
 
 /* -------------------------------------------------------------- the cell */
 /* It divides as the reader comes to it, knitted afresh at every step in
@@ -1815,17 +3021,18 @@ function soon() {
   late = setTimeout(function () { lay(false); }, 160);
 }
 
-addEventListener('scroll', function () { near(); follow(); pace(); }, { passive: true });
+addEventListener('scroll', function () { near(); follow(); pace(); wake(); }, { passive: true });
 addEventListener('resize', soon);
 document.addEventListener('gaugechange', soon);
 if ('ResizeObserver' in window) new ResizeObserver(soon).observe(host);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon, function () {});
-if (reduced.addEventListener) reduced.addEventListener('change', function () { follow(); pace(); });
+if (reduced.addEventListener) reduced.addEventListener('change', function () { follow(); pace(); wake(); });
 new MutationObserver(function () {
   turn = ms(getComputedStyle(root).getPropertyValue('--turn'));
   near();
   follow();
   pace();
+  wake();
 }).observe(root, { attributes: true, attributeFilter: ['data-look'] });
 
 hire();

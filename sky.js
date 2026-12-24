@@ -212,6 +212,7 @@ buttons.forEach(function (b) {
     if (n === look) return;
     try { sessionStorage.setItem('look', n); } catch (err) {}
     setLook(n, false);
+    if (!view && window.first) window.first.lay();
   });
 });
 
@@ -274,53 +275,6 @@ function meadowAlone() {
 }
 
 /* -------------------------------------------------------------- the bar */
-/* While the picture is made, a hairline under the words fills as it
-   comes: the programs, then the land traced and shaded. It fades as the
-   picture comes up. */
-
-var bar = null, fill = null, filled = 0, barred = false;
-var began = performance.now();
-
-/* it starts with the build: at once, or, on a page opened on another
-   place (?scene=), once the meadow is first turned to */
-function startBar() {
-  if (bar || barred) return;
-  bar = document.createElement('span');
-  fill = document.createElement('i');
-  bar.className = 'load';
-  bar.setAttribute('aria-hidden', 'true');
-  bar.appendChild(fill);
-  (hero.querySelector('.words') || hero).appendChild(bar);
-  began = performance.now();
-  progress(0.06);
-}
-if ((root.getAttribute('data-place') || 'meadow') === 'meadow') startBar();
-
-function progress(p) {
-  if (!fill || !(p > filled)) return;
-  filled = Math.min(p, 1);
-  fill.style.transform = 'scaleX(' + filled.toFixed(3) + ')';
-}
-
-/* the bar runs out to its end, and fades from wherever its own fade in
-   had got to */
-function ready() {
-  barred = true;
-  if (!bar) return;
-  progress(1);
-  var b = bar;
-  bar = fill = null;
-  setTimeout(function () {
-    if (!b.animate) {
-      b.remove();
-      return;
-    }
-    b.animate([{ opacity: getComputedStyle(b).opacity }, { opacity: 0 }], {
-      duration: 600, easing: 'ease', fill: 'forwards'
-    }).onfinish = function () { b.remove(); };
-  }, reduced.matches ? 0 : 320);
-}
-
 /* ------------------------------------------------------------ shaders */
 
 function taps(rings) {
@@ -2251,7 +2205,6 @@ function buildStep(b) {
     b.rows = Math.max(4, Math.min(Math.round(budget * rows / Math.max(ms, 0.5)), Math.round(b.rows * 1.5)));
   }
   b.y += rows;
-  if (b !== view) progress(shade ? 0.6 + 0.38 * b.done / b.sum : 0.36 + 0.24 * b.y / b.y1);
   if (b.y >= b.y1) {
     if (b.phase === 0) for (b.sum = 0, i = 0; i < b.h; i++) b.sum += Math.max(b.prof[i], 0.002);
     if (b.phase === 1) maskPass(b);
@@ -2604,7 +2557,6 @@ function frame(now) {
   raf = 0;
   if (lost || failed || away) return;
   if (!glUp()) {
-    progress(0.06 + 0.2 * (1 - Math.exp((began - now) / 900)));
     if (!failed) raf = requestAnimationFrame(frame);
     return;
   }
@@ -2662,7 +2614,6 @@ function warm(b, now) {
     maskPass(b);
     settle(b.mask.fbo, false);
     warmed = 1;
-    progress(0.28);
     return;
   }
   /* knitted, the canvas is sized by the frame itself, and the loom's
@@ -2681,7 +2632,6 @@ function warm(b, now) {
   draw(now);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX8);
   warmed = 2;
-  progress(0.36);
 }
 
 /* the first build learns how quick the GPU is from its first pass, which
@@ -2842,7 +2792,8 @@ function reveal(swap) {
   canvas.classList.add('drawn');
   root.classList.remove('still');
   root.classList.add('live');
-  ready();
+  /* the first cloth has the living one over it now (index.html) */
+  if (window.first) setTimeout(window.first.done, 1200);
 }
 
 /* something the picture needs is missing: the page keeps its poster */
@@ -2854,12 +2805,10 @@ function fail() {
   poster();
 }
 
-/* the page keeps the still of its look, faded in once it is ready; the
-   head of the page has fetched it already where it matches the live
-   picture's first frame */
+/* the page keeps the still of its look, faded in over the cloth the page
+   opened on once it is ready */
 function poster() {
   root.classList.add('still');
-  ready();
   if (root.classList.contains('pic')) return;
   var m = /url\(\s*['"]?([^'")]+)/.exec(getComputedStyle(root).getPropertyValue('--poster'));
   if (!m) return;
@@ -2956,14 +2905,12 @@ document.addEventListener('place', function (ev) {
   if (!a) themeColor(wCur);
   if (a === away) return;
   away = a;
-  if (bar) bar.style.visibility = away ? 'hidden' : '';
   if (away) {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     return;
   }
   begin();
-  if (!view) startBar();
   if (staleSize) {
     staleSize = false;
     resize();

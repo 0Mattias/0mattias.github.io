@@ -195,7 +195,6 @@ a:active {
 }
 
 html.turning a,
-html.turning .looks button,
 html.turning .places button {
     transition: none;
 }
@@ -321,6 +320,36 @@ html:not(.js) .scene::after {
     transition: opacity 0.8s ease, visibility 0s 1.4s;
 }
 
+/* The first cloth, which the page opens on (index.html): the picture in its
+   stitches, sharp from the start. It comes up out of the white of the page
+   before it, once, and the living picture comes up over its like. Should it
+   never be laid the white goes anyway */
+.letterhead::before {
+    content: none;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #fff;
+    pointer-events: none;
+    animation: lift 0.7s cubic-bezier(0.3, 0, 0.3, 1) 2.5s both;
+}
+
+html.js .letterhead::before { content: ''; }
+html.js.laid .letterhead::before { animation-delay: 0s; }
+
+.first {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    max-width: none;
+}
+
+html.js:not(.still) .scene::before,
+html.js:not(.still) .scene::after { content: none; }
+
+html.js .scene { background: linear-gradient(var(--sky) 60%, transparent 90%); }
+
 #sky,
 .under {
     position: absolute;
@@ -347,10 +376,8 @@ html:not(.js) .scene::after {
 
 #sky {
     opacity: 0;
-    transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), filter 1.8s cubic-bezier(0.5, 0, 0.15, 1);
+    transition: opacity 1.4s ease-in-out;
 }
-
-html:not(.live) #sky { filter: blur(var(--soft)); }
 
 #sky.drawn { opacity: 1; }
 
@@ -389,31 +416,30 @@ html.afar .scene::after {
     top: -4vh;
 }
 
-/* The name and the line under it rise already sewn: they hold, unseen,
-   at the foot of their rise until the thread has sewn them (sew.js marks
-   the page worded), or has given up, and rise then. Should no word of
-   either ever come they are shown as they are, printed, after a while.
-   The bar under them waits with them. */
-.letterhead .name,
-.letterhead .dateline {
-    animation: rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both, show 0.6s ease 2.6s forwards;
-}
-
-.letterhead .dateline { animation-delay: 0.14s, 2.6s; }
-
+/* The name and the line under it are not shown until they are sewn (sew.js
+   marks the page worded), and then in one go, as they will stay: from their
+   first letter to their last. Should no word of them ever come they are shown
+   as they are, printed */
 html.js:not(.worded) .letterhead .name,
-html.js:not(.worded) .letterhead .dateline {
-    animation-play-state: paused, running;
+html.js:not(.worded) .letterhead .dateline { animation: fade 0.8s ease 5s both; }
+
+html.js.worded .letterhead [data-sew]:not(.sewn) { animation: fade 0.8s ease both; }
+
+.letterhead .sewn > .thread {
+    -webkit-mask: linear-gradient(to right, #000 46%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to right, #000 46%, transparent 60%) 100% 0 / 250% 100% no-repeat;
 }
 
-html.js:not(.worded) .load { animation-play-state: paused; }
-
-@keyframes show {
-    to { opacity: 1; transform: none; }
+html.worded .letterhead .sewn > .thread {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    animation: along 1.5s cubic-bezier(0.4, 0.1, 0.4, 1) backwards;
 }
 
-@keyframes rise {
-    from { opacity: 0; transform: translateY(12px); }
+html.worded .letterhead .dateline.sewn > .thread { animation-delay: 0.35s; }
+
+@keyframes along {
+    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
 }
 
 @keyframes fade {
@@ -421,56 +447,11 @@ html.js:not(.worded) .load { animation-play-state: paused; }
     to { opacity: 1; }
 }
 
-.load {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    width: 120px;
-    height: 1px;
-    margin: 26px 0 0 -60px;
-    overflow: hidden;
-    background: rgba(246, 243, 236, 0.2);
-    box-shadow: 0 1px 12px rgba(20, 30, 60, 0.22);
-    pointer-events: none;
-    animation: fade 0.7s ease 0.2s both;
-}
-
-.load i {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to right, rgba(246, 243, 236, 0.5), rgba(246, 243, 236, 0.95));
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    transition: transform 0.9s cubic-bezier(0.22, 0.7, 0.25, 1);
-}
-
-.load::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 40%;
-    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.85), transparent);
-    animation: glint 1.8s cubic-bezier(0.45, 0, 0.55, 1) 0.6s infinite both;
-}
-
-.load.soon { animation-duration: 0.35s; animation-delay: 0s; }
-
-@keyframes glint {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(250%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .letterhead .name, .letterhead .dateline, .load { animation: none; }
-    .load::after { display: none; }
-}
-
 .letterhead .name {
     font: 400 clamp(46px, 7vw, 100px)/1.08 var(--serif);
     letter-spacing: -0.012em;
-    text-shadow: 0 2px 22px rgba(20, 30, 60, 0.34);
+    --e: rgba(38, 44, 62, 0.92);
+    text-shadow: 1.2px 0 var(--e), -1.2px 0 var(--e), 0 1.2px var(--e), 0 -1.2px var(--e), 0.9px 0.9px var(--e), -0.9px 0.9px var(--e), 0.9px -0.9px var(--e), -0.9px -0.9px var(--e), 1px 2px 2px rgba(20, 26, 50, 0.55);
     --sew-thread: rgb(246, 243, 236);
     --sew-edge: rgb(38, 44, 62);
 }
@@ -479,7 +460,8 @@ html.js:not(.worded) .load { animation-play-state: paused; }
     margin: 14px 0 0;
     font: 400 clamp(16px, 1.7vw, 20px)/1.5 var(--serif);
     color: rgb(246, 243, 236);
-    text-shadow: 0 1px 2px rgba(20, 30, 60, 0.45), 0 1px 12px rgba(20, 30, 60, 0.5);
+    --e: rgba(38, 44, 62, 0.8);
+    text-shadow: 0.8px 0 var(--e), -0.8px 0 var(--e), 0 0.8px var(--e), 0 -0.8px var(--e), 0.6px 0.6px var(--e), -0.6px 0.6px var(--e), 0.6px -0.6px var(--e), -0.6px -0.6px var(--e), 0.5px 1px 1.5px rgba(20, 26, 50, 0.55);
     text-wrap: balance;
     --sew-thread: rgb(246, 243, 236);
     --sew-edge: rgb(38, 44, 62);
@@ -511,6 +493,10 @@ html.js:not(.worded) .load { animation-play-state: paused; }
 
 .basting > .thread { animation: fade 0.6s ease both; }
 
+@media (prefers-reduced-motion: reduce) {
+    .basting > .thread, html.worded .letterhead .sewn > .thread, .letterhead::before { animation-duration: 0.01s; animation-delay: 0s; }
+}
+
 @media (forced-colors: active) {
     .sewn > .thread,
     .basting > .thread { display: none; }
@@ -519,77 +505,79 @@ html.js:not(.worded) .load { animation-play-state: paused; }
     [data-sew].sewn a { text-decoration-color: currentColor; }
 }
 
+/* Two buttons covered in cloth of the skies they turn to, the sun high on
+   the one and going down on the other, both sewn; round the one whose look
+   is on runs a ring of stitches. The pictures are 60 px across with the
+   shadow they throw, and 48 answer a finger */
 .looks {
     position: absolute;
-    left: max(22px, env(safe-area-inset-left));
-    top: max(22px, env(safe-area-inset-top));
+    z-index: 2;
+    left: max(14px, env(safe-area-inset-left));
+    top: max(14px, env(safe-area-inset-top));
     display: none;
-    gap: 10px;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.9s ease, visibility 0s 0.9s;
+    gap: 6px;
 }
 
-html.sky .looks { display: flex; }
-
-html.live .looks,
-html.still .looks,
-html.placed .looks {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.9s ease 0.5s, visibility 0s 0.5s;
-}
+html.js .looks { display: flex; }
 
 .looks button {
     position: relative;
-    width: 18px;
-    height: 18px;
+    width: 48px;
+    height: 48px;
     padding: 0;
+    border: 0;
     border-radius: 50%;
-    border: 1px solid var(--underline);
-    background: var(--sw);
+    background: none;
     color: transparent;
     font-size: 0;
     cursor: pointer;
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.looks button[data-look="day"] { --sw: #7ea9de; --sew-edge: #4f72a3; }
-.looks button[data-look="dusk"] { --sw: #d8938a; --sew-edge: #9b5c55; }
-
-.looks button {
-    --sew-thread: var(--sw);
-    --sew-size: 40;
-    --sew-ring: var(--quiet);
-}
-
-.looks.sewn button {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-}
-
-.looks button::before {
+.looks button::before,
+.looks button::after {
     content: '';
     position: absolute;
-    inset: -5px;
-    border-radius: 50%;
+    inset: -6px;
+    background: center / 100% no-repeat;
+    pointer-events: none;
+    transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s ease, filter 0.22s ease;
 }
 
-.looks button:hover { transform: scale(1.15); }
+.looks button[data-look="day"]::before { background-image: url(data:image/webp;base64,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); }
+.looks button[data-look="dusk"]::before { background-image: url(data:image/webp;base64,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); }
 
-.looks button:active { transform: scale(0.96); transition-duration: 0.08s; }
+.looks button::after {
+    background-image: url(data:image/webp;base64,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);
+    opacity: 0;
+    transform: rotate(-40deg) scale(0.86);
+}
 
-.looks button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--quiet); }
+.looks button[aria-pressed="true"]::after { opacity: 1; transform: none; }
+
+.looks button:not([aria-pressed="true"])::before { filter: brightness(0.88); }
+
+@media (hover: hover) {
+    .looks button:hover::before { transform: scale(1.06); filter: brightness(1.06); }
+}
+
+.looks button:active::before { transform: scale(0.92); filter: brightness(0.9); transition-duration: 0.07s; }
+
+.looks button:focus { outline: none; }
 
 .looks button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
+    outline: 2px solid #fffdf6;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 5px rgba(28, 32, 52, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .looks button::before, .looks button::after { transition: none; }
 }
 
 @media (forced-colors: active) {
-    .looks button { forced-color-adjust: none; border-color: CanvasText; }
+    .looks button { forced-color-adjust: none; }
     .looks button[aria-pressed="true"] { box-shadow: 0 0 0 2px Canvas, 0 0 0 4px Highlight; }
     .looks button:focus-visible { outline-color: CanvasText; }
 }
@@ -846,9 +834,6 @@ html.deep .certs li { font-size: 17px; }
 .yarn canvas { position: absolute; display: block; }
 .yarn .live { left: 0; top: 0; }
 
-/* it is drawn on out of the last letter of the name, so it waits for that */
-.yarn { opacity: 0; transition: opacity 0.5s ease; }
-.yarn.begun { opacity: 1; }
 
 html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 
@@ -881,8 +866,6 @@ html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
 .gone a { color: var(--accent); }
 
 @media (pointer: coarse) {
-    .looks { gap: 16px; }
-    .looks button::before { inset: -8px; }
     .places { left: calc(max(22px, env(safe-area-inset-left)) + 104px); }
     .places button { width: 36px; height: 36px; margin: -9px 0; }
 }

@@ -50,10 +50,10 @@ var LOOKS = { day: [1, 0, 0], dusk: [0, 1, 0] };
 /* the tile the page's cloth is laid with (cloth.js, sky.js) */
 var TILE = [24, 30];
 
-/* how long words nobody has seen yet wait, unseen, for their first
-   stitches before they are let rise as they are; and how long words
-   already seen take to turn into stitches (the stylesheet's .basting) */
-var WAIT = 700;
+/* how long the page waits for its first stitches before it is worded
+   without; and how long words already seen take to turn into stitches
+   (the stylesheet's .basting) */
+var WAIT = 2500;
 var TURN = 600;
 
 /* what a piece of lettering wants: to be read off the page again (and
@@ -424,14 +424,6 @@ function strands(el, tx, ty) {
     s.runs.push({ text: l.text, x: l.left - tx, base: l.base - ty, font: l.font, size: l.size, spacing: l.spacing });
     s.kerning = l.kerning;
     reach(s, l.left - tx, l.top - ty, l.right - tx, l.bottom - ty);
-    /* the last letter of the name ends in a tail (knit.js) */
-    if (l === set[set.length - 1] && el.hasAttribute('data-sew-tail') && Knit.tail && tint) {
-      tint.font = l.font;
-      var m = tint.measureText(l.text.slice(-1)), x = l.end - tx - l.spacing - Math.max(m.width - m.actualBoundingBoxRight, 0);
-      var tail = Knit.tail(x, l.base - ty, l.size, root.clientWidth - x);
-      s.runs.push({ tail: tail, base: l.base - ty, size: l.size });
-      tail.forEach(function (q) { reach(s, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]); });
-    }
     /* the running stitch under a link, line by line, stopping short of
        every letter it crosses */
     var u = underliner(l.host, el);
@@ -570,13 +562,6 @@ function place(p) {
         q.y = (Math.round((r.base - T) * px) - sy) / px;
         delete q.base;
       }
-      if (r.tail) {
-        /* with the letter it grows from, whose baseline falls on a whole px */
-        var down = (Math.round((r.base - T) * px) - sy) / px - r.base;
-        q.tail = r.tail.map(function (c) { return [c[0] - ox, c[1] + down, c[2]]; });
-        delete q.base;
-        p.tail = r.tail.map(function (c) { return [c[0] + window.scrollX, c[1] + down + oy + window.scrollY, c[2]]; });
-      }
       if (r.line) q.line = [r.line[0] - ox, (Math.round((r.line[1] - T) * px * 2) / 2 - sy) / px, r.line[2] - ox];
       if (r.dot) q.dot = [r.dot[0] - ox, r.dot[1] - oy, r.dot[2]];
       if (r.ring) q.ring = [r.ring[0] - ox, r.ring[1] - oy, r.ring[2]];
@@ -625,16 +610,6 @@ function dye(p) {
   });
 }
 
-/* whoever carries the name's thread on (ground.js) is told where its tail
-   goes into the cloth, in CSS px of the page, and told again if it moves or
-   is taken out */
-function tell(tail) {
-  var was = Knit.tailed, a = was && was[was.length - 1], b = tail && tail[tail.length - 1];
-  if (a === b || a && b && Math.abs(a[0] - b[0]) < 0.1 && Math.abs(a[1] - b[1]) < 0.1) return;
-  Knit.tailed = tail;
-  document.dispatchEvent(new CustomEvent('tail'));
-}
-
 /* the strands, sewn one after another into the shared context and each
    laid into its own corner of the piece's canvas */
 function sew(p, now, look) {
@@ -664,20 +639,16 @@ function sew(p, now, look) {
     if (!ok) return false;
     p.cx.drawImage(glc, 0, glc.height - s.h, s.w, s.h, s.x, s.y, s.w, s.h);
   }
-  if (p.tail) tell(p.tail);
   return true;
 }
 
 /* ------------------------------------------------------- showing them */
-/* Words nobody has seen yet (the stylesheet holds the name and its line
-   clear at the foot of their rise, and the dots until the picture is up)
-   are made clear at once, and are sewn before they are shown: the page
-   is marked worded once the first stitches are up, and the stylesheet
-   lets the name rise then, already sewn. If the stitches are not up
-   within WAIT ms the words are let rise as they are. Words already seen
-   are turned into stitches when those come: the canvas fades in over
-   them, and then their own letters are made clear; those out of sight
-   are simply sewn, with nobody to fade them for. */
+/* Words the stylesheet holds clear until they are sewn are made clear at
+   once, and shown once they are: the page is marked worded once the first
+   stitches are up, or after WAIT ms without. Words already seen are turned
+   into stitches when those come: the canvas fades in over them, and then
+   their own letters are made clear; those out of sight are
+   simply sewn, with nobody to fade them for. */
 
 var waiting = 0;
 
@@ -757,7 +728,6 @@ function unmark(p) {
   p.strands = [];
   if (p.cv.parentNode) p.cv.parentNode.removeChild(p.cv);
   p.el.classList.remove('sewn', 'basting');
-  if (p.tail) tell(null);
   if (p.nudge) p.el.style.left = p.el.style.top = '';
   if (sizes) sizes.unobserve(p.el);
   if (sight) sight.unobserve(p.el);
@@ -854,10 +824,8 @@ function frame(now) {
     }
   });
   if (!pieces.length) root.classList.remove('sewing');
-  /* the words held for their stitches rise once every piece that can
-     be seen has them: from the next frame, since a browser whose thread
-     linked in this one, holding it up, would start the rise from when
-     this one began and show it already half risen */
+  /* worded once every piece that can be seen has its stitches: from the
+     next frame, since a browser whose thread linked in this one held it up */
   if (!root.classList.contains('worded') && pieces.every(function (q) { return q.shown || !q.w; })) requestAnimationFrame(release);
   if (turning || warm || (any && !reduced.matches && Knit.moving())) wake();
 }
