@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YjnU7LNsFcYtJA9zXa/pFHVH5jSAR/aItVSwOZ4mwQI=' 'sha256-n8JflFa6S/by0x1JhIYqqQFQZ/BynOi+832i41whTEs='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xJv83pvj8WIVSzoOmsMHko7IQI9QO8hmq3hN37DAGg4=' 'sha256-QfE/Yu5xL3MSiQ/9fbspACxG1Q8gFB1S6S93rSS9wYA='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#6282b6">
     <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
@@ -60,8 +60,8 @@
         }, true);
         /* The page opens on its cloth, not on a blur of it: the picture, as fine as
            the stitches are, and one stitch of the knitting, here so that they are at hand
-           before anything is painted; a wide screen's, which is larger, is asked for
-           now. The script after the hero's own lays them */
+           before anything is painted; a wide screen's, which are larger, are asked
+           for now. The script after the hero's own lays them */
         function pic(src) {
             var im = new Image();
             im.src = src;
@@ -74,19 +74,19 @@
             yarn: pic(data + 'UklGRk4CAABXRUJQVlA4TEECAAAvFUAEAAFFbRsxvfFM+QO+gSGi/xNAdxmIMsl0fgYK2rZhzB9luexCCLFgsjt/0Qz6n0QEJR7GIMfWtmOvdow2IzCqzCYDyEjSZhY46E5pW7Vt2/y+X5O4H7i29rZtAIJw791bjraUKVN76TxJ9uw96tWFJMAokiQpudf7BL7rAgcoQAxukIYUIhS2bYOUhpd03jiCNDqx54n9//bk7qT+1xBzwGhmlqw/2nh95xafjB9SmDNWQXKdUic1kun8aVMcPe1UOzc61mFNl2Q0dKDSwFiIUskNFf7++RVrL4x8G/vBOgaiolUFQBoIViqloPQ39irxvjM+96jzxaEwrdLQAaKGMZAkw/Q3P+n457UVP0+O61p2/pOCGNHQKjUIUNDHghCoSuJT2Q9U99voeFIugmWsH1oUIWaExUCgAHKcL9va3sbWRUhfH2pOCI5/RvQAjEBRINxwKywDJtS04gxyJafmijNQhQrHFU8ABCkW1RZkOAIgUKooAS+hAAjBWB11s/Qt54LDgKgCQgiqCoCKhf0nT8Gmd7z0o8ODCqCKyMAJQ09j3UdnrIMrb1YW+lYFj6CS8AREKACpDntonCPj7PeD+5EfYq0lKCohqjKoyCd2nv0dGurx5PfEbTV98V0RySCAwfe/nisTb/aGtzARxnvwXFxm/wRBEREkAFQNu7l2897EipyOEVYH3FP7+q6D/4EAKCIBGA150nNpb2bPB38ISh/0Rxxh29Zt0QmGAMWhAKolT47O702PDL3zh4MAAA=='),
             of: function (look) {
                 var its = first[look];
-                if (first.tall.matches) return its.tall;
-                return its.wide || (its.wide = pic('stills/first-' + look + '.webp'));
+                if (first.tall.matches) return [its.tall, its.grass];
+                return its.wide || (its.wide = [pic('stills/first-' + look + '.webp'), pic('stills/first-grass-' + look + '.webp')]);
             }
         };
         first.of(look);
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261224c">
-    <script src="knit.js?v=20261224c" defer></script>
-    <script src="sew.js?v=20261224c" defer></script>
-    <script src="cloth.js?v=20261224c" defer></script>
-    <script src="ground.js?v=20261224c" defer></script>
-    <script src="sky.js?v=20261224c" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261224d">
+    <script src="knit.js?v=20261224d" defer></script>
+    <script src="sew.js?v=20261224d" defer></script>
+    <script src="cloth.js?v=20261224d" defer></script>
+    <script src="ground.js?v=20261224d" defer></script>
+    <script src="sky.js?v=20261224d" defer></script>
 
     <script type="application/ld+json">
     {
@@ -146,7 +146,7 @@
         }
         first.lay = function () {
             if (!cv.parentNode) return;
-            var look = d.getAttribute('data-look'), tall = first.tall.matches, im = first.of(look), grass = first[look].grass;
+            var look = d.getAttribute('data-look'), tall = first.tall.matches, its = first.of(look), im = its[0], grass = its[1];
             var wait = [im, grass, first.yarn].filter(function (i) { return !i.naturalWidth; })[0];
             if (wait) {
                 wait.onload = first.lay;
@@ -167,9 +167,9 @@
                from the brow it stands on, as high as that is far down */
             var brow = Math.round(H / kh) - 6, up = 46 * Math.min(Math.max(brow * 0.36 / 46, 0.5), 1), x;
             gx.imageSmoothingEnabled = false;
-            for (x = 0; x < n; x += 62) {
-                gx.drawImage(grass, 0, 0, 62, 46, x, brow - up, 62, up);
-                gx.drawImage(grass, 0, 46, 62, 6, x, brow, 62, m - brow);
+            for (x = 0; x < n; x += grass.naturalWidth) {
+                gx.drawImage(grass, 0, 0, grass.naturalWidth, 46, x, brow - up, grass.naturalWidth, up);
+                gx.drawImage(grass, 0, 46, grass.naturalWidth, 6, x, brow, grass.naturalWidth, m - brow);
             }
             /* one stitch, taken apart */
             var one = sheet(22, 18), ox = one.getContext('2d');

@@ -1470,10 +1470,13 @@ function dig(L) {
         }
       }
     });
-    /* flowers further off, a stitch each */
-    for (var i = 0; i < W * 0.3; i++) {
-      var x = Math.floor(hash(i, 1, 91) * W), y = Math.floor(brow(x) - (27 + 17 * hash(i, 2, 91)) * tall), k = y * W + x;
-      if (y > 0 && !much[k]) put(x, y, 0.9, -1, 0.85 - 0.02 * ((brow(x) - y) / tall - 24), 1 + Math.floor(hash(i, 3, 91) * 3.99));
+    /* flowers further off, a stitch each; on a wide page each keeps its place
+       from the left edge whatever the width, as all else here does, so that
+       the picture the page opens on (index.html) has them where they are */
+    var span = wide ? Math.max(W, 256) : W;
+    for (var i = 0; i < span * 0.3; i++) {
+      var x = Math.floor(hash(i, 1, 91) * span), y = Math.floor(brow(x) - (27 + 17 * hash(i, 2, 91)) * tall), k = y * W + x;
+      if (x < W && y > 0 && !much[k]) put(x, y, 0.9, -1, 0.85 - 0.02 * ((brow(x) - y) / tall - 24), 1 + Math.floor(hash(i, 3, 91) * 3.99));
     }
   })();
   /* What moves in the meadow. Wind comes over it in gusts, from the left,

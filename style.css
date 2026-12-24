@@ -98,6 +98,9 @@
 html {
     position: relative;
     min-height: 100%;
+    /* the bar's room is kept from the first paint, so that nothing moves over
+       when there is a page to scroll */
+    overflow-y: scroll;
     background: var(--paper) var(--cloth) 0 0 / var(--tile) repeat;
     -webkit-text-size-adjust: 100%;
 }
