@@ -1412,7 +1412,7 @@ function ink(ctx, runs, o) {
     var run = runs[r], text = String(run.text === undefined ? '' : run.text);
     var g = cut(run.size, px), gap = +run.spacing || 0, y = +run.y || 0;
     var bits = [], i, cord = rim ? g.cord : 0;
-    if (run.line || run.dot || run.ring) {
+    if (run.line || run.dot || run.ring || run.tail) {
       most = Math.max(most, g.size);
       far = Math.max(far, g.reach);
       shape(ctx, run, g, box, cord);
@@ -1474,6 +1474,22 @@ function ink(ctx, runs, o) {
   return box ? { left: box[0], top: box[1], right: box[2], bottom: box[3] } : null;
 }
 
+/* The name does not end at its last letter. The foot of it is drawn out in
+   the same floss into a tail, as a pen would end a signature: from the serif,
+   as thick as that, out and down, and finer until it is as fine as a yarn and
+   goes into the cloth. The yarn that runs down the page (ground.js) comes up
+   where it goes down. x, y is the end of the letter on its baseline, room how
+   far the page goes on to the right. Places along it, each with half its thickness */
+function tail(x, y, size, room) {
+  var a = Math.min(size * 0.86, Math.max(room - 34, size * 0.3)), b = Math.max(size * 0.42, a * 0.6), thick = size * 0.036, n = 40, out = [];
+  var p = [[x - size * 0.13, y - thick * 1.0], [x + a * 0.34, y - thick * 1.1], [x + a * 0.72, y + b * 0.12], [x + a, y + b]];
+  for (var i = 0; i <= n; i++) {
+    var t = i / n, v = 1 - t;
+    out.push([0, 1].map(function (q) { return v * v * v * p[0][q] + 3 * v * v * t * p[1][q] + 3 * v * t * t * p[2][q] + t * t * t * p[3][q]; }).concat(thick * (0.94 + 0.34 * Math.sin(Math.PI * Math.min(t * 1.25, 1)) - 0.3 * t) * Math.sqrt(Math.min((1 - t) * 7 + 0.06, 1))));
+  }
+  return out;
+}
+
 /* What is sewn and is not lettering, painted as lettering is, each
    channel as wide as its round asks: a line of thread (an underline),
    whole or in running stitches, with round ends; a padded dot; a ring.
@@ -1485,7 +1501,9 @@ function shape(ctx, run, g, box, cord) {
   for (k = 0; k < 3; k++) {
     ctx.fillStyle = ctx.strokeStyle = rounds[k][0];
     ctx.beginPath();
-    if (run.line) {
+    if (run.tail) {
+      drawn(ctx, run.tail, rounds[k][1]);
+    } else if (run.line) {
       v = run.line;
       w = Math.max(+run.width || 1, 0.25);
       ctx.setLineDash(dash);
@@ -1510,6 +1528,15 @@ function shape(ctx, run, g, box, cord) {
       ctx.stroke();
     }
   }
+  if (run.tail) {
+    run.tail.forEach(function (q) {
+      box[0] = Math.min(box[0], q[0] - q[2] - 1);
+      box[1] = Math.min(box[1], q[1] - q[2] - 1);
+      box[2] = Math.max(box[2], q[0] + q[2] + 1);
+      box[3] = Math.max(box[3], q[1] + q[2] + 1);
+    });
+    return;
+  }
   var reach = run.line ? Math.max(+run.width || 1, 0.25) / 2 : run.dot ? +run.dot[2] : +run.ring[2] + Math.max(+run.width || 1, 0.25) / 2;
   var x0 = run.line ? Math.min(+run.line[0], +run.line[2]) : +v[0], x1 = run.line ? Math.max(+run.line[0], +run.line[2]) : +v[0];
   var yc = +v[1], hair = 1;
@@ -1517,6 +1544,24 @@ function shape(ctx, run, g, box, cord) {
   box[1] = Math.min(box[1], yc - reach - hair);
   box[2] = Math.max(box[2], x1 + reach + hair);
   box[3] = Math.max(box[3], yc + reach + hair);
+}
+
+/* a line of places, each as thick as it says: its two sides and a round end,
+   in one path, and as much more round that as is asked */
+function drawn(ctx, p, more) {
+  var n = p.length - 1, left = [], right = [], i;
+  for (i = 0; i <= n; i++) {
+    var a = p[Math.max(i - 1, 0)], b = p[Math.min(i + 1, n)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * p[i][2], y = (b[0] - a[0]) / l * p[i][2];
+    left.push([p[i][0] + x, p[i][1] + y]);
+    right.unshift([p[i][0] - x, p[i][1] - y]);
+  }
+  left.concat(right).forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+  ctx.closePath();
+  ctx.fill();
+  if (more > 0) {
+    ctx.lineWidth = more;
+    ctx.stroke();
+  }
 }
 
 /* The softening, once for each mask and not once a frame: a bell laid
@@ -2039,6 +2084,7 @@ function thread(gl) {
 }
 
 window.Knit = {
+  tail: tail,
   gauge: function () { var g = gauge(); return { w: g.w, h: g.h }; },
   length: length,
   fit: fit,

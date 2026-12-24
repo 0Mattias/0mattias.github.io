@@ -841,28 +841,10 @@ html.deep .certs li { font-size: 17px; }
     z-index: 1;
     overflow: hidden;
     pointer-events: none;
-    fill: none;
-    stroke-linecap: round;
 }
 
-.yarn .shade { stroke: rgba(12, 5, 4, 0.5); }
-.yarn .body { fill: #e9dcc5; }
-/* over the meadow it is the name's own white yet */
-.yarn .body .high { fill: #f6f3ec; }
-.yarn .lit { stroke: rgba(255, 254, 248, 0.75); }
-.yarn .ply { stroke: rgba(112, 78, 54, 0.42); }
-.yarn .ridge { stroke: rgba(12, 5, 4, 0.26); }
-.yarn > g:not(.needle) > path { visibility: hidden; }
-.yarn > g:not(.needle) > path.on { visibility: visible; }
-.yarn .pits { stroke: rgba(12, 5, 4, 0.5); stroke-width: 3; }
-.yarn .cast { fill: rgba(12, 5, 4, 0.5); }
-.yarn .gleam { stroke: rgba(255, 255, 255, 0.72); stroke-width: 0.9; }
-.yarn .glint { stroke: #fff; stroke-width: 2; }
-.yarn .hole { fill: #2b1c17; }
-.yarn .in { stroke: #f1e6d2; stroke-width: 2.5; }
-.yarn .in.dark { stroke: rgba(12, 5, 4, 0.5); stroke-width: 3.8; }
-.yarn .over.dark { stroke: rgba(12, 5, 4, 0.34); stroke-width: 2.6; }
-.yarn .over.light { stroke: rgba(255, 236, 208, 0.16); stroke-width: 2; }
+.yarn canvas { position: absolute; display: block; }
+.yarn .live { left: 0; top: 0; }
 
 /* it is drawn on out of the last letter of the name, so it waits for that */
 .yarn { opacity: 0; transition: opacity 0.5s ease; }

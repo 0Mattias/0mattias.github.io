@@ -424,6 +424,14 @@ function strands(el, tx, ty) {
     s.runs.push({ text: l.text, x: l.left - tx, base: l.base - ty, font: l.font, size: l.size, spacing: l.spacing });
     s.kerning = l.kerning;
     reach(s, l.left - tx, l.top - ty, l.right - tx, l.bottom - ty);
+    /* the last letter of the name ends in a tail (knit.js) */
+    if (l === set[set.length - 1] && el.hasAttribute('data-sew-tail') && Knit.tail && tint) {
+      tint.font = l.font;
+      var m = tint.measureText(l.text.slice(-1)), x = l.end - tx - l.spacing - Math.max(m.width - m.actualBoundingBoxRight, 0);
+      var tail = Knit.tail(x, l.base - ty, l.size, root.clientWidth - x);
+      s.runs.push({ tail: tail, base: l.base - ty, size: l.size });
+      tail.forEach(function (q) { reach(s, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]); });
+    }
     /* the running stitch under a link, line by line, stopping short of
        every letter it crosses */
     var u = underliner(l.host, el);
@@ -562,6 +570,13 @@ function place(p) {
         q.y = (Math.round((r.base - T) * px) - sy) / px;
         delete q.base;
       }
+      if (r.tail) {
+        /* with the letter it grows from, whose baseline falls on a whole px */
+        var down = (Math.round((r.base - T) * px) - sy) / px - r.base;
+        q.tail = r.tail.map(function (c) { return [c[0] - ox, c[1] + down, c[2]]; });
+        delete q.base;
+        p.tail = r.tail.map(function (c) { return [c[0] + window.scrollX, c[1] + down + oy + window.scrollY, c[2]]; });
+      }
       if (r.line) q.line = [r.line[0] - ox, (Math.round((r.line[1] - T) * px * 2) / 2 - sy) / px, r.line[2] - ox];
       if (r.dot) q.dot = [r.dot[0] - ox, r.dot[1] - oy, r.dot[2]];
       if (r.ring) q.ring = [r.ring[0] - ox, r.ring[1] - oy, r.ring[2]];
@@ -610,6 +625,16 @@ function dye(p) {
   });
 }
 
+/* whoever carries the name's thread on (ground.js) is told where its tail
+   goes into the cloth, in CSS px of the page, and told again if it moves or
+   is taken out */
+function tell(tail) {
+  var was = Knit.tailed, a = was && was[was.length - 1], b = tail && tail[tail.length - 1];
+  if (a === b || a && b && Math.abs(a[0] - b[0]) < 0.1 && Math.abs(a[1] - b[1]) < 0.1) return;
+  Knit.tailed = tail;
+  document.dispatchEvent(new CustomEvent('tail'));
+}
+
 /* the strands, sewn one after another into the shared context and each
    laid into its own corner of the piece's canvas */
 function sew(p, now, look) {
@@ -639,6 +664,7 @@ function sew(p, now, look) {
     if (!ok) return false;
     p.cx.drawImage(glc, 0, glc.height - s.h, s.w, s.h, s.x, s.y, s.w, s.h);
   }
+  if (p.tail) tell(p.tail);
   return true;
 }
 
@@ -731,6 +757,7 @@ function unmark(p) {
   p.strands = [];
   if (p.cv.parentNode) p.cv.parentNode.removeChild(p.cv);
   p.el.classList.remove('sewn', 'basting');
+  if (p.tail) tell(null);
   if (p.nudge) p.el.style.left = p.el.style.top = '';
   if (sizes) sizes.unobserve(p.el);
   if (sight) sight.unobserve(p.el);
