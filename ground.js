@@ -2695,13 +2695,20 @@ function foot() {
   return [r.right + window.pageXOffset - Math.max(m.width - m.actualBoundingBoxRight, 0) - (parseFloat(cs.letterSpacing) || 0), y, parseFloat(cs.fontSize)];
 }
 
+/* how far to the right the line under the name comes */
+function under() {
+  var r = document.createRange();
+  r.selectNodeContents(document.querySelector('.dateline'));
+  return r.getBoundingClientRect().right + window.pageXOffset;
+}
+
 /* the way the thread goes from there: on along the foot, as a pen would end a
    signature, and out and down. How far it runs before it is clear of the foot
    comes with it */
 function flourish() {
   var n = foot();
   if (!n) return null;
-  var x = n[0], y = n[1] - n[2] * 0.036, room = root.clientWidth - x, a = Math.min(n[2] * 0.86, Math.max(room - 34, n[2] * 0.3)), b = Math.max(n[2] * 0.5, a * 0.72), out = [], i, t, v;
+  var x = n[0], y = n[1] - n[2] * 0.036, room = root.clientWidth - x, a = Math.min(Math.max(n[2] * 0.86, L.wide ? 0 : under() + 14 - x), Math.max(room - 34, n[2] * 0.3)), b = Math.max(n[2] * 0.5, a * 0.72), out = [], i, t, v;
   for (i = 0; i <= 24; i++) {
     t = i / 24;
     v = 1 - t;
@@ -2727,6 +2734,9 @@ function course() {
     p.push(n);
   }
   if (t && L.wide) p.push([n[0] + d[0] * 44, n[1] + d[1] * 44], [n[0] + (Math.min(W * 0.885, R - 24) - n[0]) * 0.46, n[1] + (g0 - n[1]) * 0.36], [n[0] + (Math.min(W * 0.885, R - 24) - n[0]) * 0.8, n[1] + (g0 - n[1]) * 0.68], [Math.min(W * 0.885, R - 24), g0]);
+  /* past the end of the line under the name, straight on and down beside it;
+     where there is no room for that, out to the edge first */
+  else if (t && n[0] > under() + 8) p.push([n[0] + d[0] * 26, n[1] + d[1] * 26], [n[0] + (W - 9 - n[0]) * 0.72, n[1] + (g0 - n[1]) * 0.3], [Math.min(W - 9, n[0] + 150), n[1] + (g0 - n[1]) * 0.52], [R - 3, g0]);
   else if (t) p.push([n[0] + (W - 10 - n[0]) * 0.66, n[1] + d[1] * 16], [W - 9, n[1] + (g0 - n[1]) * 0.24], [R - W * 0.03, n[1] + (g0 - n[1]) * 0.66], [R - 3, g0]);
   else p.push([W * 0.8, Y(L.first + 4)]);
   p.push([R - m * 0.4, Y(soil[0] + (soil[1] - soil[0]) * 0.22)], [R, Y(c[1])], [R - m * 0.3, Y(c[1] + c[3] * 1.4)]);
