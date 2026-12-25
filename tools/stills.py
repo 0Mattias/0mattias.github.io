@@ -21,6 +21,11 @@ straight onto its canvas as it does where there is no loom, and the
 words are left printed. The stylesheet lays the knitted relief
 (stills/knit.webp, from tools/fabric.py) over the still itself.
 
+The meadow is no part of what sky.js draws: ground.js knits it. In the
+stills as they stand it was laid over the green under it afterwards, a
+colour to a stitch, and the cloth the page opens on (stills/first-*, and
+the phones' own in index.html) was cut from the same two pictures.
+
 Run:  uv run --with playwright==1.62.0 --with pillow python tools/stills.py
 (once: uv run --with playwright==1.62.0 playwright install webkit)
 """

@@ -11,13 +11,13 @@
    of each look, two decks of cumulus lit at three scales under a veil
    of cirrus, parting about the summit, cloud shadows passing over the
    slopes; at night the moon at tonight's real phase, stars and the
-   Milky Way rising out of the gap, and a meteor now and then. In front, the meadow itself: tussocks of grass,
-   seed stalks and flowers in drifts, grown on the ground function and
-   bent at every vertex by a steady breeze whose waves run across them,
-   drawn in three planes of focus so the nearest blades blur to soft
-   streaks. Seeds and pollen drift in the light by day and fireflies
-   glow in the grass at night. A phone sits up a little and turns toward the horn so it
-   stands whole above the words. WebGL2, no libraries, no build step. */
+   Milky Way rising out of the gap, and a meteor now and then. The grass
+   and the flowers before it are no part of the picture: they are knitted
+   by the ground they grow out of (ground.js), one cloth from the reader's
+   chin to where the meadow ends against the valley, and what is drawn here
+   of the meadow is the bare green under them. A phone sits up a little and
+   turns toward the horn so it stands whole above the words. WebGL2, no
+   libraries, no build step. */
 
 'use strict';
 
@@ -64,10 +64,6 @@ var E1 = [Math.sin(RIDGE - Math.PI / 4), Math.cos(RIDGE - Math.PI / 4)];
 var E2 = [Math.sin(RIDGE + Math.PI / 4), Math.cos(RIDGE + Math.PI / 4)];
 /* the summit leans a little to the left, as the horn does from Zermatt */
 var LEAN = [-130 * Math.cos(19 * DEG), 130 * Math.sin(19 * DEG)];
-/* the grass is laid out over a wedge before the eye this wide (the
-   tangent of its half angle), enough for any frame */
-var TANG = 1.25;
-
 function dirAzEl(az, el) {
   az *= DEG; el *= DEG;
   return [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
@@ -110,8 +106,8 @@ var THEME = { day: srgb('#6282b6'), dusk: srgb('#495282'), night: srgb('#2d313e'
 /* each look: the light (sun, or the moon at night) and its colour, the
    sky's zenith and horizon, the glow about the light, the far horizon's
    tint, the sky and ground light on the land, the haze, the line the
-   last sun climbs at dusk, the halo and the sky's gradient; the clouds;
-   the grass's light */
+   last sun climbs at dusk, the halo and the sky's gradient; the
+   clouds */
 var PAL = {
   day: {
     sun: dirAzEl(-72, 31), sunc: [2.7, 2.52, 2.2],
@@ -119,17 +115,15 @@ var PAL = {
     amb: [0.30, 0.40, 0.60], bnc: [0.14, 0.13, 0.08],
     fog: [1.6e-5, 1 / 1700, 0.9, 0], alp: [0, 0, 0, 0],
     halo: [0.10, 3, 0.30, 18], sky2: [5.0, 0, 0, 1],
-    glowc: [0.8, 0.76, 0.64], clit: [1.0, 0.82, 0.6], cmid: scene('#d3c9c4'), cshd: scene('#9da0b8'), cover: 0.26,
-    gsun: 1.0, gamb: [0.25, 0.33, 0.45], gtrn: [0.8, 1.0, 0.35], expo: 1.0
+    glowc: [0.8, 0.76, 0.64], clit: [1.0, 0.82, 0.6], cmid: scene('#d3c9c4'), cshd: scene('#9da0b8'), cover: 0.26, expo: 1.0
   },
   dusk: {
     sun: dirAzEl(-64, 1.6), sunc: [6.2, 2.3, 2.15],
     zen: scene('#2b4382'), hor: scene('#dba88c'), glow: [1.0, 0.55, 0.32], belt: scene('#8a86b6'),
-    amb: [0.12, 0.15, 0.31], bnc: [0.04, 0.035, 0.05],
-    fog: [2.0e-5, 1 / 1700, 0.9, 0], alp: [3000, 260, 1, 0],
+    amb: [0.13, 0.16, 0.36], bnc: [0.04, 0.035, 0.06],
+    fog: [3.6e-5, 1 / 1700, 0.9, 0], alp: [3000, 260, 1, 0],
     halo: [0.10, 2, 0.30, 9], sky2: [15.0, 0.75, 0.8, 0],
-    glowc: [0.9, 0.52, 0.34], clit: [0.86, 0.6, 0.55], cmid: scene('#6f6890'), cshd: scene('#3e4675'), cover: 0.24,
-    gsun: 0.12, gamb: [0.09, 0.11, 0.21], gtrn: [1.0, 0.55, 0.35], expo: 1.0
+    glowc: [0.9, 0.52, 0.34], clit: [0.86, 0.6, 0.55], cmid: scene('#6f6890'), cshd: scene('#3e4675'), cover: 0.24, expo: 1.0
   },
   night: {
     sun: dirAzEl(-75, 28), sunc: [0.26, 0.31, 0.46],
@@ -137,8 +131,7 @@ var PAL = {
     amb: [0.020, 0.028, 0.052], bnc: [0.004, 0.004, 0.007],
     fog: [1.6e-5, 1 / 1700, 0.6, 0], alp: [0, 0, 0, 0],
     halo: [0.012, 6, 0.10, 60], sky2: [5.0, 0, 0, 0],
-    glowc: [0.33, 0.37, 0.48], clit: scene('#5f6a86'), cmid: scene('#2a3149'), cshd: scene('#0b0f1e'), cover: 0.05,
-    gsun: 0.35, gamb: [0.012, 0.018, 0.035], gtrn: [0.3, 0.4, 0.5], expo: 1.0
+    glowc: [0.33, 0.37, 0.48], clit: scene('#5f6a86'), cmid: scene('#2a3149'), cshd: scene('#0b0f1e'), cover: 0.05, expo: 1.0
   }
 };
 
@@ -276,20 +269,6 @@ function meadowAlone() {
 
 /* -------------------------------------------------------------- the bar */
 /* ------------------------------------------------------------ shaders */
-
-function taps(rings) {
-  var out = [];
-  rings.forEach(function (ring) {
-    for (var i = 0; i < ring[0]; i++) {
-      var a = i / ring[0] * Math.PI * 2 + ring[2];
-      out.push('vec2(' + (Math.cos(a) * ring[1]).toFixed(4) + ',' + (Math.sin(a) * ring[1]).toFixed(4) + ')');
-    }
-  });
-  return out;
-}
-
-var TAPS = taps([[1, 0, 0], [5, 0.16, 0.7], [8, 0.38, 0.3], [10, 0.55, 0.5], [12, 0.72, 0], [20, 0.87, 0.4], [16, 1, 0.15]]);
-var TAPS32 = taps([[1, 0, 0], [6, 0.34, 0.2], [10, 0.68, 0.5], [15, 1, 0.1]]);
 
 var VERT = `#version 300 es
 out vec2 uv;
@@ -1027,333 +1006,17 @@ void main() {
   o1 = vec4(c * SCALE, a);
 }`;
 
-/* a bokeh disc, gathered over rings of taps turned at random per pixel */
-function bokehSrc(k) {
-  var n = k.length;
-  return HEAD + NOISE + `
-in vec2 uv;
-out vec4 o;
-uniform sampler2D SRC;
-uniform vec2 TEXEL;
-uniform float RAD;
-const vec2 K[${n}] = vec2[${n}](` + k.join(',') + `);
-void main() {
-  float kang = hash12(uv * 517.3) * 6.2831853;
-  float kc = cos(kang), ks = sin(kang);
-  mat2 ROT = mat2(kc, ks, -ks, kc);
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < ${n}; i++) acc += texture(SRC, uv + (ROT * K[i]) * RAD * TEXEL);
-  o = acc / ${n}.0;
-}`;
-}
-
-/* the meadow: blades of grass, seed stalks and flower stems grown on
-   the ground function, bent by a wind that runs across the grass in
-   gusts; every vertex bends with it */
-var STALK = `
-uniform float T, WENV;
-uniform vec2 WIND;
-float gust(vec2 p, float t) {
-  vec2 q = p * vec2(0.42, 0.55) - vec2(t * 1.05, t * 0.12);
-  return 0.62 * vn(q) + 0.38 * vn(q * 2.3 + 11.7);
-}
-vec3 stalk(vec4 a0, vec4 a1, vec4 a2, float s, out vec3 tng) {
-  vec2 root = a0.xy;
-  float h = a0.z;
-  float y0 = meadowH(root);
-  float g = gust(root, T);
-  float flex = a2.y, ph = a1.w;
-  float bend = flex * (0.05 + WENV * (0.16 + 0.9 * g * g))
-             + flex * 0.04 * sin(T * (1.6 + 0.9 * fract(ph * 7.0)) + ph * 6.2832) * (0.25 + WENV);
-  vec2 lean = vec2(cos(a1.x), sin(a1.x)) * a1.y;
-  vec2 off = lean + WIND * bend;
-  vec3 P0 = vec3(root.x, y0, root.y);
-  vec3 P2 = P0 + normalize(vec3(off.x, 1.0, off.y)) * h;
-  P2.y = max(P2.y - a2.z * h * 0.25 * length(off), y0 + 0.06 * h);
-  vec3 P1 = P0 + vec3(off.x * 0.3, 0.6, off.y * 0.3) * h;
-  vec3 a = mix(P0, P1, s), b = mix(P1, P2, s);
-  tng = normalize(b - a);
-  return mix(a, b, s);
-}
-`;
-
-var SEG = 7;
-
-var BLADE_VS = HEAD + NOISE + MEADOW + STALK + `
-layout(location = 0) in vec4 A0;
-layout(location = 1) in vec4 A1;
-layout(location = 2) in vec4 A2;
-uniform vec4 CAM;
-uniform vec3 EYEG;
-uniform vec2 CLIP;
-uniform float PIXR;
-out vec3 vP;
-out vec3 vN;
-out vec2 vS;
-flat out vec4 vA;
-void main() {
-  int seg = gl_VertexID >> 1;
-  float side = float(gl_VertexID & 1) * 2.0 - 1.0;
-  float s = float(seg) / ${SEG}.0;
-  vec3 tng;
-  vec3 pos = stalk(A0, A1, A2, s, tng);
-  float kind = A2.x;
-  float yaw = A1.x;
-  vec3 wv = vec3(-sin(yaw), 0.0, cos(yaw));
-  float tw = A2.w * 1.6 * s;
-  wv = normalize(wv * cos(tw) + cross(tng, wv) * sin(tw));
-  float prof;
-  if (kind < 0.5) prof = (1.0 - s * s * s) * (0.6 + 0.4 * smoothstep(0.0, 0.2, s));
-  else if (kind < 1.5) prof = 0.32 + 1.5 * smoothstep(0.6, 0.78, s) * (1.0 - smoothstep(0.86, 1.0, s));
-  else prof = 0.7 - 0.2 * s;
-  float dist = length(pos - EYEG);
-  float w = max(A0.w * prof, dist * PIXR * 0.6 * step(0.02, prof));
-  pos += wv * side * w * 0.5;
-  vec3 n = normalize(cross(tng, wv));
-  n = normalize(n + wv * side * 0.35);
-  vP = pos;
-  vN = n;
-  vS = vec2(s, side);
-  vA = vec4(A1.z, kind, A2.w, A0.z);
-  gl_Position = project(pos - EYEG, CAM, CLIP);
-}`;
-
-var BLADE_FS = HEAD + `
-in vec3 vP;
-in vec3 vN;
-in vec2 vS;
-flat in vec4 vA;
-uniform vec3 EYEG, LDIR, LCOL, AMB, TRN;
-uniform float GSCALE;
-out vec4 o;
-void main() {
-  vec3 V = normalize(EYEG - vP);
-  vec3 N = normalize(vN);
-  if (dot(N, V) < 0.0) N = -N;
-  float s = vS.x, tint = vA.x, kind = vA.y, rnd = vA.z;
-  vec3 base = mix(vec3(0.028, 0.048, 0.014), vec3(0.046, 0.066, 0.018), tint);
-  vec3 tip = mix(vec3(0.125, 0.155, 0.045), vec3(0.215, 0.195, 0.07), tint);
-  vec3 alb = mix(base, tip, smoothstep(0.0, 0.9, s));
-  if (kind > 0.5 && kind < 1.5) alb = mix(alb, vec3(0.30, 0.24, 0.12), smoothstep(0.5, 0.7, s));
-  if (kind > 1.5) alb = mix(vec3(0.04, 0.07, 0.02), vec3(0.09, 0.13, 0.04), s);
-  alb = mix(alb, vec3(0.26, 0.22, 0.12), step(0.46, rnd) * smoothstep(0.1, 0.8, s));
-  float ndl = dot(N, LDIR);
-  float dif = max(ndl, 0.0);
-  float bl = pow(max(dot(-V, LDIR), 0.0), 2.0);
-  float trn = max(-ndl, 0.0) * (0.25 + 0.75 * bl);
-  float sh = mix(0.25, 1.0, smoothstep(0.15, 0.85, s));
-  float ao = mix(0.35, 1.0, smoothstep(0.0, 0.7, s));
-  vec3 Hh = normalize(LDIR + V);
-  float sp = pow(max(dot(N, Hh), 0.0), 36.0) * 0.18;
-  vec3 col = alb * (LCOL * (dif + trn * TRN) * sh + AMB * ao * (0.55 + 0.45 * abs(N.y)));
-  col += LCOL * sp * sh;
-  o = vec4(col * GSCALE, 1.0);
-}`;
-
-/* flower heads ride the tips of their stems: discs that face the sky
-   (daisies, asters, buttercups, edelweiss) and bells and balls that
-   face the eye (gentians, harebells, clover, dandelion clocks) */
-var HEAD_VS = HEAD + NOISE + MEADOW + STALK + `
-layout(location = 0) in vec4 A0;
-layout(location = 1) in vec4 A1;
-layout(location = 2) in vec4 A2;
-layout(location = 3) in vec4 A3;
-uniform vec4 CAM;
-uniform vec3 EYEG, LDIR;
-uniform vec2 CLIP;
-out vec2 vQ;
-out vec3 vP;
-out vec3 vF;
-flat out vec4 vK;
-void main() {
-  vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
-  vec3 tng;
-  vec3 tip = stalk(A0, A1, A2, 1.0, tng);
-  float kind = A3.x, size = A3.y;
-  vec3 pos, nrm;
-  if (kind < 3.5) {
-    nrm = normalize(tng * 0.6 + vec3(0.0, 0.7, 0.0) + vec3(LDIR.x, 0.0, LDIR.z) * 0.25 + vec3(cos(A3.z), 0.0, sin(A3.z)) * A3.w);
-    vec3 r = normalize(cross(nrm, vec3(0.31, 0.0, 0.95)));
-    vec3 u = cross(r, nrm);
-    pos = tip + (r * q.x + u * q.y) * size;
-  } else {
-    vec3 V = normalize(EYEG - tip);
-    vec3 r = normalize(cross(tng, V));
-    vec3 u = normalize(cross(V, r));
-    nrm = V;
-    pos = tip + (r * q.x + u * (q.y + 0.7)) * size;
-  }
-  vQ = q;
-  vP = pos;
-  vF = nrm;
-  vK = vec4(kind, A3.w, A1.z, fract(A2.w * 7.31));
-  gl_Position = project(pos - EYEG, CAM, CLIP);
-}`;
-
-var HEAD_FS = HEAD + `
-in vec2 vQ;
-in vec3 vP;
-in vec3 vF;
-flat in vec4 vK;
-uniform vec3 EYEG, LDIR, LCOL, AMB;
-uniform float GSCALE, A2C;
-out vec4 o;
-void main() {
-  vec2 q = vQ;
-  float r = length(q), a = atan(q.y, q.x);
-  float kind = vK.x, rnd = vK.w;
-  float m = 0.0, thin = 0.5, gloss = 0.0;
-  vec3 alb = vec3(0.0);
-  vec3 N = normalize(vF);
-  vec3 V = normalize(EYEG - vP);
-  if (dot(N, V) < 0.0 && kind < 3.5) N = -N;
-  if (kind < 0.5) {
-    float pet = 0.72 + 0.28 * pow(abs(cos(a * 8.0 + rnd * 6.0)), 0.6);
-    m = smoothstep(pet, pet - 0.08, r);
-    float disk = smoothstep(0.30, 0.25, r);
-    alb = mix(vec3(0.80, 0.80, 0.76), vec3(0.72, 0.48, 0.05), disk);
-    thin = 0.7 * (1.0 - disk);
-  } else if (kind < 1.5) {
-    float pet = 0.66 + 0.34 * pow(abs(cos(a * 10.0 + rnd * 6.0)), 0.8);
-    m = smoothstep(pet, pet - 0.08, r);
-    float disk = smoothstep(0.27, 0.22, r);
-    alb = mix(vec3(0.40, 0.31, 0.58), vec3(0.75, 0.55, 0.08), disk);
-    thin = 0.6 * (1.0 - disk);
-  } else if (kind < 2.5) {
-    float pet = 0.62 + 0.38 * pow(abs(cos(a * 2.5 + rnd * 6.0)), 0.45);
-    m = smoothstep(pet, pet - 0.07, r);
-    alb = mix(vec3(0.85, 0.62, 0.04), vec3(0.95, 0.75, 0.10), smoothstep(0.1, 0.6, r));
-    thin = 0.35;
-    gloss = 1.0;
-  } else if (kind < 3.5) {
-    float pet = 0.38 + 0.62 * pow(abs(cos(a * 4.5 + rnd * 6.0)), 2.2);
-    m = smoothstep(pet, pet - 0.1, r);
-    alb = mix(vec3(0.62, 0.62, 0.58), vec3(0.78, 0.76, 0.66), smoothstep(0.3, 0.0, r));
-    thin = 0.25;
-  } else if (kind < 4.5) {
-    float y = q.y * 0.5 + 0.5;
-    float w = 0.22 + 0.62 * pow(smoothstep(0.0, 1.0, y), 1.6);
-    float lob = 1.0 - 0.12 * pow(abs(sin(q.x * 7.5)), 2.0) * smoothstep(0.85, 1.0, y);
-    m = smoothstep(w, w - 0.08, abs(q.x)) * smoothstep(0.0, 0.05, y) * smoothstep(1.0 * lob, 0.95 * lob, y);
-    alb = mix(vec3(0.03, 0.06, 0.38), vec3(0.06, 0.16, 0.62), smoothstep(0.2, 0.9, y));
-    alb = mix(alb, vec3(0.02, 0.05, 0.12), smoothstep(0.08, 0.0, abs(q.x - 0.15 * sin(y * 6.0))) * 0.6);
-    thin = 0.4;
-  } else if (kind < 5.5) {
-    vec2 b = q + vec2(0.0, 0.25);
-    b = vec2(b.x * 0.97 + b.y * 0.26, -b.x * 0.26 + b.y * 0.97);
-    float y = 0.5 - 0.5 * b.y;
-    float w = 0.15 + 0.5 * pow(smoothstep(0.0, 1.0, y), 1.3);
-    m = smoothstep(w, w - 0.08, abs(b.x)) * smoothstep(-0.05, 0.05, y) * smoothstep(1.0, 0.94, y + 0.06 * abs(sin(b.x * 9.0)));
-    alb = mix(vec3(0.22, 0.20, 0.55), vec3(0.38, 0.34, 0.78), y);
-    thin = 0.55;
-  } else if (kind < 6.5) {
-    float edge = 0.78 + 0.08 * sin(a * 9.0 + rnd * 4.0) * sin(a * 5.0);
-    m = smoothstep(edge, edge - 0.08, r);
-    alb = mix(vec3(0.55, 0.16, 0.30), vec3(0.85, 0.48, 0.62), 0.5 + 0.5 * sin(a * 23.0 + r * 9.0));
-    N = normalize(N + (vec3(q, 0.0) * 0.6));
-    thin = 0.2;
-  } else {
-    float fil = pow(abs(cos(a * 24.0 + rnd * 11.0)), 6.0);
-    m = smoothstep(1.0, 0.72, r) * (0.62 + 0.38 * fil);
-    alb = mix(vec3(0.84, 0.84, 0.82), vec3(0.30, 0.27, 0.18), smoothstep(0.2, 0.08, r));
-    N = normalize(N + vec3(q, 0.0) * 0.5);
-    thin = 0.95;
-  }
-  if (A2C < 0.5 && m < 0.5) discard;
-  float ndl = dot(N, LDIR);
-  float dif = max(ndl, 0.0) * 0.85 + 0.15;
-  float trn = max(-ndl, 0.0) * thin * (0.4 + 0.6 * pow(max(dot(-V, LDIR), 0.0), 2.0));
-  vec3 Hh = normalize(LDIR + V);
-  float sp = gloss * pow(max(dot(N, Hh), 0.0), 50.0) * 0.6;
-  vec3 col = alb * (LCOL * (dif + trn * 1.4) + AMB * 0.9) + LCOL * sp;
-  o = vec4(col * GSCALE, A2C > 0.5 ? m : 1.0);
-}`;
-
-/* things that drift: dandelion seeds and pollen in the light by day,
-   fireflies in the grass at night */
-var PART_VS = HEAD + NOISE + MEADOW + `
-layout(location = 0) in vec4 P0;
-layout(location = 1) in vec4 P1;
-uniform vec4 CAM;
-uniform vec3 EYEG;
-uniform vec2 CLIP;
-uniform float T, DRIFT, PIXR, HALFW;
-uniform vec3 VIS;
-out vec4 vC;
-flat out float vKind;
-void main() {
-  float kind = P1.x, seed = P0.w, ph = P1.w;
-  float z = P0.y;
-  float wide = z * HALFW + 0.4;
-  vec3 pos;
-  float vis, glow;
-  if (kind < 1.5) {
-    float x = mod(P0.x + DRIFT * P1.z + wide, 2.0 * wide) - wide;
-    float y = max(P0.z + 0.12 * sin(T * 0.35 + ph * 6.3) + 0.05 * sin(T * 0.9 + ph * 2.1), 0.04);
-    pos = vec3(x, meadowH(vec2(x, z)) + y, z + 0.3 * sin(T * 0.21 + ph * 4.0));
-    vis = kind < 0.5 ? VIS.x : VIS.y;
-    glow = 1.0;
-  } else {
-    float tt = T * 0.12 + ph * 50.0;
-    vec2 wob = vec2(vn(vec2(tt, seed)) - 0.5, vn(vec2(seed, tt)) - 0.5) * 2.0;
-    float x = P0.x + wob.x * 1.3;
-    float y = P0.z + 0.25 * (vn(vec2(tt * 1.3, seed + 4.0)) - 0.5);
-    pos = vec3(x, meadowH(vec2(x, z)) + y, z + wob.y * 0.8);
-    float cyc = fract(T / (4.0 + 5.0 * fract(seed * 3.1)) + ph);
-    glow = smoothstep(0.0, 0.08, cyc) * (1.0 - smoothstep(0.2, 0.45, cyc));
-    vis = VIS.z;
-  }
-  vec3 rel = pos - EYEG;
-  float dist = length(rel);
-  float px = P1.y / max(dist, 0.05) / PIXR;
-  gl_PointSize = clamp(px, 1.0, 96.0);
-  vC = vec4(vis * glow, px, 0.0, 0.0);
-  vKind = kind;
-  gl_Position = project(rel, CAM, CLIP);
-}`;
-
-var PART_FS = HEAD + `
-in vec4 vC;
-flat in float vKind;
-uniform vec3 LDIR, LCOL;
-uniform vec3 EYEG;
-uniform float GSCALE;
-out vec4 o;
-void main() {
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
-  float r = length(q);
-  if (r > 1.0 || vC.x <= 0.001) discard;
-  vec3 col;
-  float a;
-  if (vKind < 0.5) {
-    float ang = atan(q.y, q.x);
-    float rays = pow(abs(cos(ang * 4.0)), 12.0) * smoothstep(1.0, 0.3, r);
-    float core = smoothstep(0.35, 0.0, r);
-    a = clamp(core + rays * 0.6, 0.0, 1.0) * vC.x;
-    col = LCOL * 0.55 + vec3(0.06);
-  } else if (vKind < 1.5) {
-    a = smoothstep(1.0, 0.0, r) * 0.7 * vC.x;
-    col = LCOL * 0.45;
-  } else {
-    a = smoothstep(1.0, 0.0, r);
-    a = (a * a * 0.6 + smoothstep(0.3, 0.0, r) * 0.8) * vC.x;
-    col = vec3(2.2, 3.0, 0.9);
-  }
-  o = vec4(col * a * GSCALE, a * (vKind > 1.5 ? 0.0 : 1.0));
-}`;
-
 /* the picture: the land shaded for each look and weighted between them,
    shadowed where the clouds pass; the sky behind it and the clouds in
-   front of it or behind by their distance; the night sky;
-   then the grass in three planes of focus, under an ACES grade, a
-   vignette and grain */
+   front of it or behind by their distance; the night sky; under an ACES
+   grade, a vignette and grain */
 var COMP = HEAD + NOISE + LOOK + PACK + `
 in vec2 uv;
 out vec4 o;
-uniform sampler2D LA0, LA1, LA2, LA3, SKA, SKB, GFAR, GMID, GNEAR;
+uniform sampler2D LA0, LA1, LA2, LA3, SKA, SKB;
 uniform vec4 CAM;
 uniform vec3 EYE, W, MOON, GN, GC, GV;
-uniform float T, G, SCALE, GSCALE, EXPO, MOONR, PH, STARS, CLT, MILKY;
+uniform float T, G, SCALE, EXPO, MOONR, PH, STARS, CLT, MILKY;
 uniform float METON, METP, METS, METL;
 uniform vec4 MET;
 vec3 aces(vec3 x) {
@@ -1480,13 +1143,6 @@ void main() {
   if (cd < td) col = cl.rgb + (1.0 - cl.a) * (land + (1.0 - al) * sky);
   else col = land + (1.0 - al) * (cl.rgb + (1.0 - cl.a) * sky);
 
-  vec4 gf = texelFetch(GFAR, px, 0);
-  col = gf.rgb / GSCALE + (1.0 - gf.a) * col;
-  vec4 gm = texture(GMID, uv);
-  col = gm.rgb / GSCALE + (1.0 - gm.a) * col;
-  vec4 gn = texture(GNEAR, uv);
-  col = gn.rgb / GSCALE + (1.0 - gn.a) * col;
-
   col = aces(col * EXPO);
   col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.92 - 0.3 * W.z);
   col = col * 0.96 + 0.01 + mix(vec3(0.006, 0.005, 0.004), vec3(0.0, 0.0015, 0.006), W.z) + W.y * vec3(0.006, 0.002, 0.0);
@@ -1548,22 +1204,12 @@ function setLooks(prog) {
 }
 
 var TRACE_U = ['CAM', 'EYE', 'RES', 'PIX'];
-var GU = ['CAM', 'EYEG', 'CLIP', 'T', 'WENV', 'WIND', 'LDIR', 'LCOL', 'AMB', 'TRN', 'GSCALE', 'PIXR'];
-var preProg, landProg, maskProg, skyProg, bokehProg, bokeh32Prog, bladeProg, headProg, partProg, compProg;
+var preProg, landProg, maskProg, skyProg, compProg;
 var progs = [], glReady = false, failed = false;
-var PSC = null, SAMPLES = 0;
+var PSC = null;
 
 var SCALE = HDR ? 1.0 : 0.5;
-var GSCALE = HDR ? 1.0 : 0.5;
 var CFMT = HDR ? gl.RGBA16F : gl.RGBA8;
-
-/* the most samples up to four that the far grass's format can take */
-function samplesFor(fmt) {
-  var s = null, best = 0;
-  try { s = gl.getInternalformatParameter(gl.RENDERBUFFER, fmt, gl.SAMPLES); } catch (err) {}
-  for (var i = 0; s && i < s.length; i++) if (s[i] <= 4 && s[i] > best) best = s[i];
-  return best;
-}
 
 /* everything the context holds, made at the start and again if a lost
    context comes back: the loom first, whose two small programs then link
@@ -1578,16 +1224,10 @@ function initGL() {
   landProg = program(LAND, TRACE_U.concat(['PREB', 'REFINE']));
   maskProg = program(MASK, ['LA0', 'LA3', 'FULL']);
   skyProg = program(SKY, ['CAM', 'EYE', 'W', 'SUN', 'CLIT', 'CMID', 'CSHD', 'GLOW', 'CLT', 'SCALE', 'COVER', 'NIGHT', 'DUSK', 'FINE', 'PEAK', 'MASKT']);
-  bokehProg = program(bokehSrc(TAPS), ['SRC', 'TEXEL', 'RAD']);
-  bokeh32Prog = program(bokehSrc(TAPS32), ['SRC', 'TEXEL', 'RAD']);
-  bladeProg = program(BLADE_FS, GU, BLADE_VS);
-  headProg = program(HEAD_FS, GU.concat(['A2C']), HEAD_VS);
-  partProg = program(PART_FS, GU.concat(['VIS', 'HALFW', 'DRIFT']), PART_VS);
-  compProg = program(COMP, ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'GFAR', 'GMID', 'GNEAR', 'CAM', 'EYE', 'W', 'MOON', 'GN', 'GC', 'GV', 'T', 'G', 'SCALE', 'GSCALE', 'EXPO', 'MOONR', 'PH', 'STARS', 'CLT', 'MILKY', 'METON', 'METP', 'METS', 'METL', 'MET']);
-  progs = [preProg, landProg, maskProg, skyProg, bokehProg, bokeh32Prog, bladeProg, headProg, partProg, compProg];
+  compProg = program(COMP, ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'CAM', 'EYE', 'W', 'MOON', 'GN', 'GC', 'GV', 'T', 'G', 'SCALE', 'EXPO', 'MOONR', 'PH', 'STARS', 'CLT', 'MILKY', 'METON', 'METP', 'METS', 'METL', 'MET']);
+  progs = [preProg, landProg, maskProg, skyProg, compProg];
   glReady = false;
   warmed = 0;
-  SAMPLES = samplesFor(CFMT);
 }
 
 /* true once every program has linked; a program that failed sends the
@@ -1623,10 +1263,10 @@ function storage(t, w, h, fmt) {
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 }
 
-/* a framebuffer with n colour textures of the given formats, and a depth
-   buffer if asked; ok says whether the driver can draw to it */
-function target(w, h, fmts, depth, filter) {
-  var r = { fbo: gl.createFramebuffer(), w: w, h: h, tex: [], depth: null, ms: null };
+/* a framebuffer with n colour textures of the given formats; ok says
+   whether the driver can draw to it */
+function target(w, h, fmts, filter) {
+  var r = { fbo: gl.createFramebuffer(), w: w, h: h, tex: [] };
   gl.bindFramebuffer(gl.FRAMEBUFFER, r.fbo);
   var bufs = [];
   fmts.forEach(function (f, i) {
@@ -1637,46 +1277,7 @@ function target(w, h, fmts, depth, filter) {
     bufs.push(gl.COLOR_ATTACHMENT0 + i);
   });
   gl.drawBuffers(bufs);
-  if (depth) {
-    r.depth = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, r.depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r.depth);
-  }
   r.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return r;
-}
-
-/* the far grass is drawn multisampled and resolved into a texture, where
-   the format allows it */
-function msTarget(w, h) {
-  var r = target(w, h, [CFMT], false, gl.NEAREST);
-  if (SAMPLES > 1) {
-    r.ms = gl.createFramebuffer();
-    r.msc = gl.createRenderbuffer();
-    r.msd = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, r.msc);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, CFMT, w, h);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, r.msd);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, gl.DEPTH_COMPONENT24, w, h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, r.ms);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, r.msc);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r.msd);
-    var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (ok) return r;
-    gl.deleteFramebuffer(r.ms);
-    gl.deleteRenderbuffer(r.msc);
-    gl.deleteRenderbuffer(r.msd);
-    r.ms = null;
-    SAMPLES = 0;
-  }
-  r.depth = gl.createRenderbuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, r.fbo);
-  gl.bindRenderbuffer(gl.RENDERBUFFER, r.depth);
-  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r.depth);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return r;
 }
@@ -1684,8 +1285,6 @@ function msTarget(w, h) {
 function drop(r) {
   if (!r) return;
   r.tex.forEach(function (t) { gl.deleteTexture(t); });
-  if (r.depth) gl.deleteRenderbuffer(r.depth);
-  if (r.ms) { gl.deleteFramebuffer(r.ms); gl.deleteRenderbuffer(r.msc); gl.deleteRenderbuffer(r.msd); }
   gl.deleteFramebuffer(r.fbo);
 }
 
@@ -1706,13 +1305,11 @@ function drop(r) {
    one.
 
    How small the picture may be was measured, each stitch's colour from
-   one live frame to the next over the grass, its flowers and drifting
-   lights, the sky and the stars, in all three looks, on a phone, a
-   laptop and a wide screen, against the picture at the size it used to
-   have: at six px to a stitch's width, the least the loom asks for, the
-   stitches change no more than they did there, so long as the grass
-   nearest the eye keeps the size it had (frameTargets); drawn smaller,
-   it moves through the stitches in jumps. Only the film grain, new every
+   one live frame to the next over the sky and the stars, in all three
+   looks, on a phone, a laptop and a wide screen, against the picture at
+   the size it used to have: at six px to a stitch's width, the least the
+   loom asks for, the stitches change no more than they did there. Only
+   the film grain, new every
    frame, is then shared by fewer px of a stitch, and stirs it by less
    than half a level. */
 var PICTURE = 6;
@@ -1786,7 +1383,7 @@ function hold(on) {
     drop(held);
     held = null;
   }
-  if (on && !held) held = target(fw, fh, [gl.RGBA8], false, gl.NEAREST);
+  if (on && !held) held = target(fw, fh, [gl.RGBA8], gl.NEAREST);
   if (!on && held) {
     drop(held);
     held = null;
@@ -1846,7 +1443,7 @@ function refit() {
 
 /* the land of the picture on screen, and the targets every frame draws
    through, all of its size */
-var landT = null, maskT = null, skyT = null, farT = null, midT = null, nearT = null, midB = null, nearB = null;
+var landT = null, maskT = null, skyT = null;
 
 /* ------------------------------------------------------------- random */
 
@@ -1857,24 +1454,6 @@ function mulberry32(a) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-}
-
-var windRnd = mulberry32(99);
-var WN = [];
-for (var wi = 0; wi < 256; wi++) WN.push(windRnd());
-
-function vnoise(x) {
-  var i = Math.floor(x), f = x - i;
-  f = f * f * (3 - 2 * f);
-  var a = WN[i & 255], b = WN[(i + 1) & 255];
-  return a + (b - a) * f;
-}
-
-/* a steady breeze: it swells and eases over half a minute or so but
-   never gusts up suddenly; the waves that run across the grass are its
-   own, in the shader */
-function windAt(t) {
-  return 0.3 + 0.22 * vnoise(t * 0.03 + 3.7);
 }
 
 /* ---------------------------------------------------------- the camera */
@@ -1891,19 +1470,11 @@ function windAt(t) {
    is a crop of that one's, turned toward the horn to keep it in its
    place, and the moon keeps its own up in the corner of the sky. */
 var FOVY = 36 * DEG, PITCH = 6 * DEG, YAW0 = 0;
-var NEAR_Z = 1.0, MID_Z = 4.0;
-var BOXT = [0.5, 0.45, 0.24, 0.09];
-
-function smooth01(a, b, x) {
-  var k = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return k * k * (3 - 2 * k);
-}
 
 var WIDE = {
   fovy: 36 * DEG,
   pitch: 6 * DEG,
   yaw: 0,
-  boxt: [0.5, 0.46, 0.24, 0.07],
   moon: dirAzEl(-20, 18),
   nightSun: dirAzEl(-75, 28)
 };
@@ -1923,8 +1494,6 @@ function layoutFor(aspect) {
     fovy: 2 * Math.atan(th),
     pitch: pitch,
     yaw: yaw,
-    /* the words take more of a narrower frame's width */
-    boxt: [0.5, 0.46, 0.24 + 0.2 * smooth01(1.15, 0.7, aspect), 0.07],
     moon: dirAzEl(maz / DEG, mel / DEG),
     nightSun: WIDE.nightSun
   };
@@ -1936,7 +1505,6 @@ function useLayout(L) {
   FOVY = L.fovy;
   PITCH = L.pitch;
   YAW0 = L.yaw;
-  BOXT = L.boxt;
   MOON = L.moon;
   PAL.night.sun = L.nightSun;
   PAL.day.orb = PAL.day.sun;
@@ -1947,149 +1515,6 @@ function useLayout(L) {
 function camFor(w, h, pitch, yaw) {
   var tanH = Math.tan(FOVY / 2);
   return [tanH * w / h, tanH, pitch, yaw];
-}
-
-/* ------------------------------------------------------------ the grass */
-
-var meadow = null;
-
-function buildMeadow(w, h) {
-  var rnd = mulberry32(20260930);
-  var cam = camFor(w, h, PITCH, YAW0);
-  var tanW = cam[0] * 1.12;
-  /* the meadow is laid out once in the world, over a wedge wide enough
-     for any frame, so every frame sees the same grass; what falls
-     outside this one is dropped */
-  var blades = [[], [], []], heads = [[], [], []], parts = [[], [], []];
-  function band(z) { return z < NEAR_Z ? 0 : z < MID_Z ? 1 : 2; }
-  function inView(x, z) {
-    var v = view(x, 0, z);
-    return v[2] > 0.05 && Math.abs(v[0]) < v[2] * tanW + 0.3;
-  }
-  function view(x, y, z) {
-    var cy = Math.cos(YAW0), sy = Math.sin(YAW0);
-    var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-    var cp = Math.cos(PITCH), sp = Math.sin(PITCH);
-    return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
-  }
-  /* keep the grass out of the words, and the nearest blades low in the
-     frame but for the edges: a blade whose tip would stand too high is
-     cut down until it clears. The far grass is left alone: its tallest
-     stalks stand up across the valley below the words, and a narrow
-     frame, whose words take its whole width, would cut them all */
-  function clip(x, z, h) {
-    if (z >= MID_Z) return h;
-    for (var k = 0; k < 10; k++) {
-      var v = view(x, h - (EYE[1] - 2300) + 0.03, z);
-      if (v[2] <= 0) return h;
-      var sx = v[0] / v[2] / cam[0] * 0.5 + 0.5, sy = 0.5 - v[1] / v[2] / cam[1] * 0.5;
-      var inX = Math.abs(sx - BOXT[0]) < BOXT[2] + 0.07, inY = sy < BOXT[1] + BOXT[3] + 0.05;
-      var edge = Math.abs(sx - 0.5) > 0.38;
-      var top = z < NEAR_Z ? (edge ? 0.36 : 0.6) : edge ? 0.3 : 0.5;
-      if (!(inX && inY) && sy > top) return h;
-      h *= 0.82;
-    }
-    return h;
-  }
-  function place(z, u) {
-    return [u * (z * TANG + 0.3), z];
-  }
-  var ZMAX = 13;
-  var area = ZMAX * ZMAX * TANG;
-  var i, j, z, p, h;
-  /* the grass grows in tussocks: a clump of blades fanning out from one
-     root, a few of them gone to seed */
-  var nc = Math.round(area * 26);
-  var near = Math.round(4 * 4 * TANG * 26 * 3.2);
-  for (i = 0; i < nc + near; i++) {
-    z = i < nc ? 0.12 + (ZMAX - 0.12) * Math.sqrt(rnd()) : 0.12 + 3.88 * Math.sqrt(rnd());
-    var thin = z > 9 && rnd() < (z - 9) / 4;
-    p = place(z, rnd() * 2 - 1);
-    var nb = 4 + Math.floor(rnd() * 9);
-    var tall = 0.55 + 0.9 * rnd() * rnd();
-    var tint0 = rnd(), dry0 = rnd() < 0.12;
-    var keep = !thin && inView(p[0], p[1]);
-    for (j = 0; j < nb; j++) {
-      var ang = rnd() * Math.PI * 2, rr = 0.05 * Math.sqrt(rnd());
-      var x = p[0] + Math.cos(ang) * rr, zz = p[1] + Math.sin(ang) * rr;
-      var kind = rnd() < 0.07 ? 1 : 0;
-      h = kind === 1 ? 0.26 + 0.3 * rnd() : (0.06 + 0.24 * Math.pow(rnd(), 1.3)) * tall;
-      var bl = [x, zz, h, kind === 1 ? 0.0022 : 0.0028 + 0.0035 * rnd(),
-        ang + (rnd() - 0.5) * 0.6, 0.12 + 0.34 * rnd(), Math.min(1, Math.max(0, tint0 + (rnd() - 0.5) * 0.3)), rnd(),
-        kind, 0.6 + 0.8 * rnd(), 0.4 + 0.8 * rnd(), dry0 ? 0.47 : rnd() * 0.9 - 0.45];
-      if (!keep) continue;
-      bl[2] = clip(x, zz, h);
-      Array.prototype.push.apply(blades[band(z)], bl);
-    }
-  }
-  /* flowers grow in drifts of one kind: buttercups, daisies, clover,
-     asters, harebells, gentians, dandelion clocks, now and then an
-     edelweiss */
-  var KW = [0.24, 0.09, 0.27, 0.05, 0.10, 0.09, 0.12, 0.04];
-  var KS = [0.018, 0.015, 0.012, 0.014, 0.012, 0.013, 0.011, 0.02];
-  function pick() {
-    var r = rnd(), k = 0;
-    while (k < 7 && r > KW[k]) { r -= KW[k]; k++; }
-    return k;
-  }
-  var drifts = [];
-  for (i = 0; i < 64; i++) drifts.push([2.0 + 16 * Math.pow(rnd(), 1.1), rnd() * 2 - 1, pick()]);
-  var nf = Math.round(area * 13);
-  for (i = 0; i < nf; i++) {
-    var dr = drifts[Math.floor(rnd() * drifts.length)];
-    z = Math.max(1.1, dr[0] * (0.7 + 0.6 * rnd()));
-    p = place(z, Math.max(-1, Math.min(1, dr[1] + (rnd() - 0.5) * 0.3)));
-    var kd = rnd() < 0.8 ? dr[2] : pick();
-    if (kd === 7 && z < 3.5) kd = 0;
-    var size = KS[kd] * (0.8 + 0.45 * rnd());
-    h = 0.1 + 0.26 * rnd();
-    var st = [p[0], p[1], h, 0.002, rnd() * Math.PI * 2, 0.05 + 0.15 * rnd(), rnd(), rnd(), 2, 0.5 + 0.6 * rnd(), 0.3, rnd() - 0.5];
-    var fl = [kd, size, rnd() * Math.PI * 2, 0.2 + 0.25 * rnd()];
-    if (!inView(p[0], p[1])) continue;
-    st[2] = clip(p[0], p[1], h);
-    var b = band(z);
-    Array.prototype.push.apply(blades[b], st);
-    Array.prototype.push.apply(heads[b], st.concat(fl));
-  }
-  /* seeds and pollen in the light by day, fireflies at night, all low
-     over the grass */
-  for (i = 0; i < 150; i++) {
-    var k = i < 34 ? 0 : i < 96 ? 1 : 2;
-    z = k === 2 ? 1.6 + 9 * Math.pow(rnd(), 0.9) : (k === 0 ? 2.0 : 0.8) + 11 * Math.pow(rnd(), 1.4);
-    var px = (rnd() * 2 - 1) * z * tanW;
-    parts[band(z)].push(px, z, k === 2 ? 0.03 + 0.27 * rnd() : 0.08 + 0.42 * rnd(), rnd() * 100,
-      k, k === 0 ? 0.012 : k === 1 ? 0.004 : 0.03, k === 2 ? 0 : 0.25 + 0.6 * rnd(), rnd());
-  }
-  return { blades: blades, heads: heads, parts: parts };
-}
-
-function upload(m) {
-  if (meadow && meadow.bufs) {
-    meadow.bufs.forEach(function (b) { gl.deleteBuffer(b); });
-    meadow.vb.concat(meadow.vh, meadow.vp).forEach(function (v) { gl.deleteVertexArray(v); });
-  }
-  var out = { src: m, bufs: [], vb: [], vh: [], vp: [], nb: [], nh: [], np: [] };
-  function vao(data, stride) {
-    var buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.length ? data : [0]), gl.STATIC_DRAW);
-    out.bufs.push(buf);
-    var v = gl.createVertexArray();
-    gl.bindVertexArray(v);
-    for (var i = 0; i < stride / 4; i++) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, stride * 4, i * 16);
-      gl.vertexAttribDivisor(i, 1);
-    }
-    gl.bindVertexArray(null);
-    return v;
-  }
-  for (var b = 0; b < 3; b++) {
-    out.vb.push(vao(m.blades[b], 12)); out.nb.push(m.blades[b].length / 12);
-    out.vh.push(vao(m.heads[b], 16)); out.nh.push(m.heads[b].length / 16);
-    out.vp.push(vao(m.parts[b], 8)); out.np.push(m.parts[b].length / 8);
-  }
-  return out;
 }
 
 /* ----------------------------------------------------- the land build */
@@ -2108,21 +1533,16 @@ function makeBuild(sz) {
   var w = sz[0], h = sz[1];
   var b = {
     w: w, h: h, lay: layoutFor(w / h), phase: 0, y: 0, y1: h, x0: 0, x1: w, rows: 8, cost: 0,
-    prof: new Float32Array(h), k: [0, 4, 16], done: 0, sum: 1, gw: sz[2] || w, gh: sz[3] || h
+    prof: new Float32Array(h), k: [0, 4, 16], done: 0, sum: 1
   };
   /* knitted, the box it is made for, which the canvas may leave */
   if (knit) {
     var bx = place();
     b.box = [bx.w, bx.h];
   }
-  /* its grass is grown now, while the GPU has the build, so the frame
-     that takes the build to the screen has less to do */
-  useLayout(b.lay);
-  b.grass = buildMeadow(w, h);
-  if (view) useLayout(view.lay);
-  b.pre = target(w, h, [gl.RGBA8], false, gl.NEAREST);
-  b.land = target(w, h, [CFMT, CFMT, CFMT, CFMT], false, gl.NEAREST);
-  b.mask = target(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)), [gl.RGBA8], false, gl.NEAREST);
+  b.pre = target(w, h, [gl.RGBA8], gl.NEAREST);
+  b.land = target(w, h, [CFMT, CFMT, CFMT, CFMT], gl.NEAREST);
+  b.mask = target(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)), [gl.RGBA8], gl.NEAREST);
   if (!b.pre.ok || !b.land.ok || !b.mask.ok) {
     dropBuild(b);
     fail();
@@ -2332,91 +1752,8 @@ function sunDir(w, key) {
 var raf = 0, last = 0, frameNo = 0;
 var visible = !document.hidden, inView = true;
 var cloudT = 120;
-/* how far the breeze has carried the seeds, summed frame by frame so a
-   change in its strength never jolts them */
-var drift = 0;
 
 function u3(loc, v) { gl.uniform3f(loc, v[0], v[1], v[2]); }
-
-function bokeh(prog, src, w, h, dst, rad) {
-  gl.useProgram(prog.p);
-  gl.uniform1i(prog.u.SRC, 0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
-  gl.viewport(0, 0, dst.w, dst.h);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, src);
-  gl.uniform2f(prog.u.TEXEL, 1 / w, 1 / h);
-  gl.uniform1f(prog.u.RAD, rad);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-}
-
-var RN = 12, RM = 3;
-
-function grassUniforms(prog, cam, eyeg, t, env, w, pixr) {
-  var u = prog.u;
-  gl.useProgram(prog.p);
-  gl.uniform4f(u.CAM, cam[0], cam[1], cam[2], cam[3]);
-  u3(u.EYEG, eyeg);
-  gl.uniform2f(u.CLIP, 0.03, 400);
-  gl.uniform1f(u.T, t);
-  gl.uniform1f(u.WENV, env);
-  gl.uniform2f(u.WIND, 0.94, -0.33);
-  var sun = sunDir(w);
-  u3(u.LDIR, sun);
-  var sc = blend('sunc', w), gs = blend('gsun', w);
-  u3(u.LCOL, sc.map(function (v) { return v * gs; }));
-  u3(u.AMB, blend('gamb', w));
-  u3(u.TRN, blend('gtrn', w));
-  gl.uniform1f(u.GSCALE, GSCALE);
-  gl.uniform1f(u.PIXR, pixr);
-}
-
-function drawBand(b, tgt, cam, eyeg, t, env, w, pixr, vis, msaa) {
-  var fbo = msaa && tgt.ms ? tgt.ms : tgt.fbo;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  gl.viewport(0, 0, tgt.w, tgt.h);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clearDepth(1);
-  gl.enable(gl.DEPTH_TEST);
-  gl.depthMask(true);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  if (meadow.nb[b]) {
-    grassUniforms(bladeProg, cam, eyeg, t, env, w, pixr);
-    gl.bindVertexArray(meadow.vb[b]);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (SEG + 1), meadow.nb[b]);
-  }
-  if (meadow.nh[b]) {
-    grassUniforms(headProg, cam, eyeg, t, env, w, pixr);
-    var a2c = msaa && tgt.ms;
-    gl.uniform1f(headProg.u.A2C, a2c ? 1 : 0);
-    if (a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    gl.bindVertexArray(meadow.vh[b]);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, meadow.nh[b]);
-    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  }
-  if (meadow.np[b]) {
-    grassUniforms(partProg, cam, eyeg, t, env, w, pixr);
-    gl.uniform3f(partProg.u.VIS, vis[0], vis[1], vis[2]);
-    gl.uniform1f(partProg.u.HALFW, cam[0] * 1.1);
-    gl.uniform1f(partProg.u.DRIFT, drift);
-    gl.depthMask(false);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(meadow.vp[b]);
-    gl.drawArraysInstanced(gl.POINTS, 0, 1, meadow.np[b]);
-    gl.disable(gl.BLEND);
-    gl.depthMask(true);
-  }
-  gl.bindVertexArray(null);
-  gl.disable(gl.DEPTH_TEST);
-  if (msaa && tgt.ms) {
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, tgt.ms);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, tgt.fbo);
-    gl.blitFramebuffer(0, 0, tgt.w, tgt.h, 0, 0, tgt.w, tgt.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-  }
-}
 
 /* the look on its way from one to the next, eased as the page's colours
    are */
@@ -2436,20 +1773,11 @@ function draw(now) {
   var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   var t = still ? 1000 : now / 1000;
   var w = wCur;
-  var wind = 1 - 0.8 * w.n;
-  var env = still ? 0.4 : windAt(t) * wind;
   if (!still) cloudT += dt * (1 - w.n);
-  if (!still) drift += dt * (0.6 + 0.8 * env);
   if (!still) stepEvents(t, w);
   /* knitted, the picture has a size of its own, the frame targets' */
   var W2 = knit ? fw : canvas.width, H2 = knit ? fh : canvas.height;
   var cam = camFor(W2, H2, PITCH, YAW0);
-  var sun = sunDir(w);
-
-  /* the head rises and falls with the breath: the grass shifts against
-     the far land, which stays put */
-  var breath = still ? 0 : 0.0025 * Math.sin(t * 1.3);
-  var eyeg = [EYE[0], EYE[1] + breath, EYE[2]];
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, skyT.fbo);
   gl.viewport(0, 0, skyT.w, skyT.h);
@@ -2477,17 +1805,6 @@ function draw(now) {
   gl.uniform1i(u.MASKT, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-  var pixr = 2 * cam[1] / H2;
-  /* the middle and nearest grass keep the px of the picture unknitted */
-  var gpixr = knit ? 2 * cam[1] / fgh : pixr;
-  var vis = [w.d + 0.5 * w.u, w.d + 0.6 * w.u, w.n];
-  drawBand(2, farT, cam, eyeg, t, env, w, pixr, vis, true);
-  drawBand(1, midT, cam, eyeg, t, env, w, gpixr, vis, false);
-  drawBand(0, nearT, cam, eyeg, t, env, w, gpixr, vis, false);
-
-  bokeh(bokeh32Prog, midT.tex[0], midT.w, midT.h, midB, RM);
-  bokeh(bokehProg, nearT.tex[0], nearT.w, nearT.h, nearB, RN);
-
   var bx = null, crop = null, into = null;
   if (knit) {
     bx = place();
@@ -2498,8 +1815,8 @@ function draw(now) {
   gl.viewport(0, 0, W2, H2);
   gl.useProgram(compProg.p);
   u = compProg.u;
-  var texs = [landT.tex[0], landT.tex[1], landT.tex[2], landT.tex[3], skyT.tex[0], skyT.tex[1], farT.tex[0], midB.tex[0], nearB.tex[0]];
-  var names = ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'GFAR', 'GMID', 'GNEAR'];
+  var texs = [landT.tex[0], landT.tex[1], landT.tex[2], landT.tex[3], skyT.tex[0], skyT.tex[1]];
+  var names = ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB'];
   texs.forEach(function (tx2, i) {
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, tx2);
@@ -2516,7 +1833,6 @@ function draw(now) {
   gl.uniform1f(u.T, t);
   gl.uniform1f(u.G, still ? 0.37 : (frameNo++ % 977) * 0.013);
   gl.uniform1f(u.SCALE, SCALE);
-  gl.uniform1f(u.GSCALE, GSCALE);
   gl.uniform1f(u.EXPO, blend('expo', w));
   gl.uniform1f(u.MOONR, MOON_R);
   gl.uniform1f(u.PH, P);
@@ -2541,7 +1857,9 @@ function draw(now) {
    changes. */
 
 var slow = false, lost = false, losses = 0, lostTimer = 0;
-var MINQ = 0.45, quality = 1, calibrated = false, probing = true, retunes = 0, times = [];
+/* pace is the least time from one picture to the next, ms: a GPU that
+   draws one in a few ms draws about sixty a second, and any other thirty */
+var pace = 30, MINQ = 0.45, quality = 1, calibrated = false, probing = true, retunes = 0, times = [];
 var warmed = 0;
 var LIM = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
 
@@ -2579,7 +1897,7 @@ function frame(now) {
     }
     if (view && animating() && now > last) {
       var busy = tr || meteor.on;
-      if (now - last >= (busy ? 0 : 30)) {
+      if (now - last >= (busy ? 0 : pace)) {
         if (probing) timed(now);
         else draw(now);
         last = now;
@@ -2622,13 +1940,12 @@ function warm(b, now) {
     canvas.width = b.w;
     canvas.height = b.h;
   }
-  frameTargets(b.w, b.h, b.gw, b.gh);
+  frameTargets(b.w, b.h);
   framed = b;
   landT = b.land;
   maskT = b.mask;
   setLooks(skyProg);
   setLooks(compProg);
-  meadow = upload(b.grass);
   draw(now);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX8);
   warmed = 2;
@@ -2664,6 +1981,7 @@ function timed(now) {
   var med = times[6];
   times = [];
   probing = false;
+  pace = med < 6 ? 12 : 30;
   if (med < 28) return;
   /* knitted, the fabric gives up first what it can best spare, the
      depth of its stitches under the eye and its finest light, which
@@ -2696,10 +2014,10 @@ function timed(now) {
 }
 
 /* a finished build takes the screen: the canvas takes its size, the
-   targets every frame draws through and the grass are made for it, and
+   target every frame draws the sky into is made for it, and
    it fades in over what was there, the picture the page opened with or
    the last frame of the size before */
-var under = null, veil = 0, fw = 0, fh = 0, fgw = 0, fgh = 0;
+var under = null, veil = 0, fw = 0, fh = 0;
 
 function show(b, now) {
   var swap = !!view && canvas.classList.contains('drawn');
@@ -2715,46 +2033,24 @@ function show(b, now) {
     canvas.height = b.h;
   }
   useLayout(b.lay);
-  frameTargets(b.w, b.h, b.gw, b.gh);
+  frameTargets(b.w, b.h);
   framed = b;
   landT = b.land;
   maskT = b.mask;
   setLooks(skyProg);
   setLooks(compProg);
-  if (!meadow || meadow.src !== b.grass) meadow = upload(b.grass);
   view = b;
   draw(now);
   last = now;
   reveal(swap);
 }
 
-function frameTargets(cw, ch, gw, gh) {
-  if (skyT && fw === cw && fh === ch && fgw === gw && fgh === gh) return;
+function frameTargets(cw, ch) {
+  if (skyT && fw === cw && fh === ch) return;
   fw = cw;
   fh = ch;
-  fgw = gw;
-  fgh = gh;
-  [skyT, farT, midT, nearT, midB, nearB].forEach(drop);
-  var hw = Math.max(1, Math.round(cw * 0.5)), hh = Math.max(1, Math.round(ch * 0.5));
-  /* the middle and nearest grass are drawn small, at half and a quarter
-     of the picture on a wide canvas, and softened; a narrow canvas draws
-     them larger, so their blades keep their shape under the blur. They
-     are sized from the picture the canvas would have unknitted (gw by
-     gh): the knitted picture is smaller, and grass drawn smaller than it
-     was moves through the stitches in jumps */
-  var ms = Math.min(1, Math.max(0.5, 1000 / gw)), ns = Math.min(0.5, Math.max(0.25, 500 / gw));
-  var mw = Math.max(1, Math.round(gw * ms)), mh = Math.max(1, Math.round(gh * ms));
-  var nw = Math.max(1, Math.round(gw * ns)), nh = Math.max(1, Math.round(gh * ns));
-  skyT = target(hw, hh, [CFMT, CFMT], false);
-  farT = msTarget(cw, ch);
-  midT = target(mw, mh, [CFMT], true);
-  nearT = target(nw, nh, [CFMT], true);
-  midB = target(mw, mh, [CFMT], false);
-  nearB = target(nw, nh, [CFMT], false);
-  /* the softness is sized to the frame: the nearest grass is a wash,
-     the middle grass soft strokes, on every frame alike */
-  RN = 0.04 * gh * ns;
-  RM = 0.0055 * gh * ms;
+  drop(skyT);
+  skyT = target(Math.max(1, Math.round(cw * 0.5)), Math.max(1, Math.round(ch * 0.5)), [CFMT, CFMT]);
 }
 
 /* the last frame of the old size, kept on a plain canvas under the new
@@ -2793,7 +2089,11 @@ function reveal(swap) {
   root.classList.remove('still');
   root.classList.add('live');
   /* the first cloth has the living one over it now (index.html) */
-  if (window.first) setTimeout(window.first.done, 1200);
+  if (window.first) setTimeout(function done() {
+    /* and its grass the ground's, where there is one to come */
+    if (root.classList.contains('deep') && !root.classList.contains('dug')) setTimeout(done, 300);
+    else window.first.done();
+  }, 1200);
 }
 
 /* something the picture needs is missing: the page keeps its poster */
@@ -2805,10 +2105,16 @@ function fail() {
   poster();
 }
 
-/* the page keeps the still of its look, faded in over the cloth the page
-   opened on once it is ready */
+/* the page keeps the cloth it opened on, whose picture is knitted as the
+   living one is (index.html). Where there is none, or the living one has
+   taken its place, the still of its look is faded in */
 function poster() {
   root.classList.add('still');
+  if (window.first && window.first.up) {
+    root.classList.add('held');
+    return;
+  }
+  root.classList.remove('held');
   if (root.classList.contains('pic')) return;
   var m = /url\(\s*['"]?([^'")]+)/.exec(getComputedStyle(root).getPropertyValue('--poster'));
   if (!m) return;
@@ -2843,15 +2149,14 @@ function canvasSize() {
   var full = Math.min(scale * quality, LIM / w, LIM / h);
   var sz = [Math.max(1, Math.round(w * full)), Math.max(1, Math.round(h * full))];
   if (!knit) return sz;
-  /* knitted, the picture needs only so many px to a stitch; the grass
-     nearest the eye keeps the size it always had (frameTargets) */
+  /* knitted, the picture needs only so many px to a stitch */
   var pic = Math.min(Math.min(scale, PICTURE / Knit.gauge().w) * quality, LIM / w, LIM / h);
-  return [Math.max(1, Math.round(w * pic)), Math.max(1, Math.round(h * pic)), sz[0], sz[1]];
+  return [Math.max(1, Math.round(w * pic)), Math.max(1, Math.round(h * pic))];
 }
 
-/* whether a build is of that size, its grass's included */
+/* whether a build is of that size */
 function sized(b, sz) {
-  return b.w === sz[0] && b.h === sz[1] && b.gw === (sz[2] || sz[0]) && b.gh === (sz[3] || sz[1]);
+  return b.w === sz[0] && b.h === sz[1];
 }
 
 /* a window being dragged rebuilds once it settles, the picture on screen
@@ -2973,8 +2278,7 @@ canvas.addEventListener('webglcontextlost', function (ev) {
   raf = 0;
   clearTimeout(pending);
   view = pend = null;
-  landT = maskT = skyT = farT = midT = nearT = midB = nearB = null;
-  meadow = null;
+  landT = maskT = skyT = null;
   glReady = false;
   /* the loom went with the context; another is asked for on the one
      that comes back */
