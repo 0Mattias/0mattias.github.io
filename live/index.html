@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YLsBMMyfcnkU/JfEbEuEJYEZ3u/p33Fh5lzalxIUK90=' 'sha256-DS4YvXzQIrphKbTry3Mjj3w2rhn8xAXMhpVG6dlLfFA='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="theme-color" content="#6282b6">
+    <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta name="author" content="Mattias Rask">
+    <title>Mattias Rask</title>
+
+    <link rel="canonical" href="https://0mattias.github.io/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://0mattias.github.io/">
+    <meta property="og:title" content="Mattias Rask">
+    <meta property="og:description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta property="og:image" content="https://0mattias.github.io/og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The name Mattias Rask, with Applied AI, Cybersecurity, Networking beneath it, embroidered over a knitted alpine meadow and the Matterhorn, a needle drawing the thread on out of its last letter.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mattias Rask">
+    <meta name="twitter:description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta name="twitter:image" content="https://0mattias.github.io/og.jpg">
+
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%23211f19'/%3E%3Ctext%20x='32'%20y='47'%20font-family='Charter,Georgia,serif'%20font-size='42'%20fill='%23f6f3ec'%20text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+    <script>
+    (function () {
+        var d = document.documentElement, look = '', sky = { day: '#6282b6', dusk: '#495282' };
+        try {
+            look = new URLSearchParams(location.search).get('look') || sessionStorage.getItem('look') || '';
+        } catch (err) {}
+        /* no look asked for and none chosen on this visit: the reader's own
+           hour. Day while their sun is well up, the afternoon's from five
+           until seven the next morning */
+        if (!/^(day|dusk)$/.test(look)) {
+            var hr = new Date().getHours();
+            look = hr >= 7 && hr < 17 ? 'day' : 'dusk';
+        }
+        d.setAttribute('data-look', look);
+        d.className += ' js deep';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', sky[look]);
+        /* the meadow's script never came: its still stands sharp, as it does without WebGL;
+           the cloth's never came: the paper laid ahead of time is the cloth */
+        addEventListener('error', function (ev) {
+            var src = ev.target && ev.target.src || '';
+            if (/\/sky\.js/.test(src)) d.classList.add('still');
+            if (/\/cloth\.js/.test(src)) d.classList.add('clothed');
+            if (/\/sew\.js/.test(src)) d.classList.add('worded');
+            /* nor the ground's: the words stand on the paper, as they do with no script */
+            if (/\/(ground|knit)\.js/.test(src)) {
+                d.classList.remove('deep');
+                first.free();
+            }
+        }, true);
+        /* The page opens on its cloth, not on a blur of it: the picture, as fine as
+           the stitches are, and one stitch of the knitting, here so that they are at hand
+           before anything is painted; a wide screen's, which are larger, are asked
+           for now. The script after the hero's own lays them */
+        function pic(src) {
+            var im = new Image();
+            im.src = src;
+            return im;
+        }
+        var data = 'data:image/webp;base64,', first = window.first = {
+            tall: matchMedia('(max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px)'),
+            slim: matchMedia('(max-width: 699px)'),
+            day: { tall: pic(data + 'UklGRiwLAABXRUJQVlA4TCALAAAvTgAjAH/CKJIkRYvH/Lvn+Vd0Kphmh2wwiiRJ0Rwzo39TZ4F/FzuwxEaSbVPftmLlf/+7+fWib1vnzX+sR1GSFfAPzQOJR3AhZilLkj8lhOhUHz0QKeAXE4fgxEoE9IqiA/whvIQ4FN0YOchAAmTA9LWfZySi3+xseFK3+BEk0v18s75RV4Ki4OU5x1iTSQxFIcniTZZBTG4+sxG4stDk8kulGdLx6hwINEXBk/NzuJLwiDwB+CCjAkV9DHmyyHPB9h3e/zWtOdWaYoh0wceHjiSeeYgVpaAoBEUpOnJi2TNlJTIGg7aNJMX8ae9/ByAiJqChprrObI5JrZHKuPwoBdu2qsbWEJC/BpSoSY+SenVf/7sTQa20YO+I/jtw2zaS5KTXdjKZs7NfoKht25NGmpntaoJk+4IlmGIvS3B6Jc5wqSTnfzr//0FwT2DfJ6L/Dty2jSQrs5umlzezr1harZWy10Yhb4d6tHoeyZrITvbDzSo3BKuXJz/JnIKkPpaO/YizgSeCkNpqSWcl+2W74XEEa7gf5Hqx4AlYblpIUlDbXsLlXwdu5wUGHcv2FUqKUpAdew2ptHXUzAvPjTHjBFx03pzaHZI9hHS/0FLfcMnwJ45+SroDBHorNegGaknc8gUHTnnw4lAWHaXSzqpe/brbr5J692v2ne4iqHsbBquktv0ve/zm9XkVfKWyKg4pOi1FD0tt3e/y5LcL6heOy5qUhpDsLUA3bNfBN3gseD5C1LInCdXr3/Q8gdc7h893XZQhr+G2uuoRkqTG31i/UORy612Ugr0iKW1+nEJ+tbuQQcnd9zmi338nr3nhnzZs6yGXKh61xWfQbc/LcBhbW/9gj5hBu2OdAnl78g8FiNr5l25+ksMe22plBua/AID19nltn5/zwfq9Lais07QhtfxxYl5Oa5Co5qJK2kpttQs2LNsJOZQT35phnLGE24ZcPvf9WmU99C4grW58PM+KGC7U5Fp4Npy1tApcHk3YdchkwXpAQQ1UPH2AqFVMp8B1kNTpseSw1U94Cm7IYWtZ0FRqPHtdpA7CVLNyaQ22E9qGvOS4VPvbMFo/5vW8YFa6LCtTu4eg9tdyHmMYrMuNZdGxH5b0aTT7eZQhYn3yAKDpinFB9EO9rmQtpPgYoV1kWmuDFTqmNbvSrjDLmD6tK9B3Oijj4wqkBcVoJQBS2lu5DbnZoNhhKw+uG1lXOeFxTGOZvhMfz2VdMrCMgqSWQgqbilMx5ZKwB8XJU7Sm7WgZfDRgSV5Wi6sKY9QiDMZ2gOz3ZGx0UlAzsgoJHqqEpfkuIfcL2BIEyY6QFABIEABIAL2GoIRl5Ofcrjwm5cfZs98w1FCycVKy3lRSQUjrVFrGMMTtxEDyCkCUVe5VWzaqBmQvtJUq0ZJa0i4n8DKpAwRqNSO9kAQAaterslI6K3qdvwSqmRRSNJB91dKEDW5YRqucFlTLt1CCPUApSLTSVttgqWO6Dc5KLTRxS+v2FXx1QxIk2xFqSwYXGaJFMFDSOq2A9BVS9U2ndE8CIGAd9V5xSDFoGzHEoAS1dd8BphPaHp0N0oHaEiEtOY1DzHaAUXA2bfgKSVC7ZisHCwAEYmAZh3XZUjR+VIDOB29eEESAkEy9VvcoXNR7F6xGCCAgl9tYtnVbsleRhuFgVa1KSaiOIzAIHXSI1hGRYTfi89uaS7VSJePTWhgitnUsG44+ABpLCRsLAofIgSEG68JtWbdPiSrDyHXDfsJzYK5Z1j+AUYVyJwY6jYI0pJDy4fJcLfqrKZ9uGeIeuqxD+Qvw8U4yBiVkXlHuWHFEM7WJeweAFNP9jBk4DMKdUQnJMeX7eiJvyvkFoj8fTmNr1Q52aIQUViGkM9R4yhjyOV6nuVSNaW6co5KwITGcNIsdzpNu8ljRRlr3AtjrWNoC3kaOSOWEMN6rfRzS+KGmGZjGYf5YObJ8J0Eek/zZOd/WawrjPFEZn6aZhlPbIMkDUkxzCWZYvyHFFAFoGIiOprp4qQy4cy7NQDEqpOgNyjcQVB1I1GKsrh5VukeYcWpuiTjfR0TiG3SHEqSeZkwp+AnGf5JvVEiSEV9g6iBAykpaCRs9AjHe5/iZdaI18c4/QZJGklWrJwU7aWniyFTu88RWc+KdcbiXiGtQx6htvSZZTRISgipM9QNw4CZMd8aAdjeAkEQDvBiCkhqwjMFBqw4QZj6xaPYpnNpL+BvNGYUMFLLXYBgxBAfZUzDNlWpSs0/E9ixN1/Gy+obpNeDS5IWykOhEnA90h6FPOxPImRw90nWimXtJaEhtg1GdCMYGSZMOACbOqOAHBB/H+TIwPmkFkD3pjOjoUzQKOs5XlOowBC8hCECQSgNS95ZUHZR/jd4EM54wvTDG6hriWrw6f0Z0vWQntAvUPoY47Xr5OJ0YzTjNXxGFtroXlg5aDdOLFeDI6ZCR85c0GSmMgg60WphxwliD5vS8MU/Rw8SDs/1XG5X+8SaQMEqY99Qq+iq0MuP0NiTa0MK/X9PI68Uc7Pv1fkVvCG1w0OG4E+ILCIIBwIzpbTqBqjce5164eh0vkm/jY0B8HapKCQDpDfc86KMSlIIdVZyOFPR/vXhSjG96sOUnKN+k8DbBCBUYPV6TV7L6Sg/TIeUgaiBv8G79HV5B8P36ie8PMEr4txIIMXSQvbYMr+O0t4Pkj1q9Sb6q0Ra+3v+MIPFJIL6DMqz+s4qPa+t8fE087G8ncVL7q3b48671OpjuFXz8Me8XjdpdEJSaeyLTSV/TOIkv6ppwIs+DfGBCdeIDIEgqAx/fr1MNtpz2SaLfmuh42D9JtUGClKa6DueUW40GiaSLp3VsHWlG6ASlAsybPKdbZptRIkT/aR3YN5QRslca5iit18G1LbPtdERMf0RR+XMD+9PwSgLefIorSjOtnfqmZJx0gtCdIx0MjfQjpCGV8FcI0l/WkasVTtHARNRPOAvaOj/UcMo/tTvxc4Gs3K6SEcQJ6hOHXr2+iIvgrNs8/vM/UML4nTqvg7rMJl4IABV74gj1woL22fmhEftPyf/+CVWlcJIRmVIqe+PdmkQqDkGhCLq9OCii46Eh+F+oT30ul7Hz0rTUj9//vN4xCSduaSjF6tPTWdMEu05pZZ4Ju/Um3UB6t9JGMGA6GUTuSIBCkcL94b+hXGVbNmirFLF5lW5SlqS76UQ7KTaCnhT+1D1KOvlJtxnSnZT6C1LDcpVOZztYiakU9/qKRNGVWsdT6WTagn8wyC1YMpeGE4Cp0G4y9l8RCJ2fqjLlbpuZvdIrYAnMbnNdDjHy14yTgS+5kMLDSQrcOc66Gy3yWuY3t8PxcAzgPmbD5NIkhuiECL7NletWN7dunaRcblQxMB4aLpnMxsNLSUywSfHwyMMz6fGnR+ABMPtevs5vrOsb+bpM5UZ+lN/ejxkydvtmuscG2Aida5fQ7rQefpL7Ra7+/avXC+c6t75V2WpuufZxOdL9fCbNqfZHEgM72T3rhuc6o9Xpnuus/Vu3fL1gTqWj17eSao67NgxNBq7oRz4X1WIUdiE4B6QQ+Pe1lrlfoVxyzm8Mt/YxiZ91uXwCbk2VQWwjwCDQ18Vrlrlrp2Sb642bV3V9BRLSGO5d0cy6jArSyP65Cv0WQiF9+zrP9XohjOdKN65BwjXCewFkXjmqAnV3jAZAP7ZM7/2bWjjdeL/mSxIAGs8qofc1fLAnvaPiATMST/D2Hfogydj5YKg4k3Mg3gJvhCQBn+AjGANvLZ8qNjAGjMuqI+Om6s7ZqPiz3pHhswCQVHFkAESdR0kSqnPlZfjyv1AI'), grass: pic(data + 'UklGRpAKAABXRUJQVlA4TIQKAAAvP0ANEP8EIbIlRVLhMoOPlbYWVw4z3XX9KhuQa9ttGwH8IJ3jhA6nmulpttPG7HN0xP9wHNlu2+ADUPQpduJmfXV1OWeT+Jj/eJ/3f4eX9+/D9/Cw6xX/3H0KBue3fcL0eapsInzpfbj4Hp8WtdYuiVGV/5F/MIyHgqsORDUXR/DosBrelQDCCupfHorDeUvpRsO4k3Wn3ShAbA5JpYQMSEoSVBEBJOpBB/hwr9efjOr48pFMIEGprFAoASiAG6T9EP6kwv81gcSqQoqqR9mqcuIQSVUpS6RSKpUVYGJzPshClf8QvpBELJIUZiiLJkiGLCgFSEiFJpUksfAvRQxwlaSgkAohARKUmBQmIgmikGBRK2CFUAJTkIIJSjeQDRAoAWg3Fs4XwoYym9BpUPZ8mO68s34XFsoAAtCmFKAAhfJQv6NJCbat2W7CADad2Tz8jdaOs+Wt0w5meP9ns+r2tIIM28cNhoK2bZge/qjPRiEiJgBv5+BZb9rStjmNnKrt+oua9MOuIw2b0EmDhILd7iBmNM4EERvn7OuJjLOpQaV7dc6nEf2fAHnS9sVt0yX72lqV9R9WhJdrKMb0BAEZY0J+FAORVfcYXhQlM3tmqoNH9D9oadvbtpU2cNrUy9PLOtoepEf2I8dyNBoWA6BIAuDEJc1ZgJV7LdbP7CGi/2rbtmFckoz1ConWthmSE1sV1pwT25g6a1RYsf976t8V/cu73c5FRPRfgds2ypgPX3H8v34YPXaM/h4+HUeP294CD2J9Mv/rkOPRtygfR45+NM/HUY9jNmGm7L+ERydJSRwyu4rHMRoljQWG5UlWnCwoopbijwmP8fGI1J9OxtVEFhGRh4VfH5DK1VqhVhoqpamoda2KHIWlDyGlGHvrFV1M3jStJrmeJn9aTVRxW46M1GPnCSpA6S6D+XKbAGqiPaW1RrVGWy4oysMk+BrXmNOi2mfT5O2xrlRFVp3noVp4PqIG13cgbYwxnq40kZVi2s75WqCqWDFFNp9iinyyaVaWU0wWK18pu1K11eUMe2xODbAWwe0rXRGSiZyUdo2FjoVmyIVtFzKiXArl2wdColUlSz/PSg/cEDFc3r/D7oPPzelgaZLXRGS1yKQeY4taglhU07nae2hXHldqrtedznVXQBgBg+V92ILj+Fu8kwxgnNO667ooPtUVsUolLSWUULJUUu+1jTor7Y5UJGetw68Ma4CBv9lteAtgemgax708jRznykms01wWz1n3hc60loVdqiLXeZnlRV1VzOfAGsZ6aAFS4/TbvjdtO5zuTndJf2rMNtzef/767t3r7+7vvrPKss6LWst9WVdFfR84/tRwt58vwE23bju0N/Dzpv3688ie5SPfjvz+Pblf6qVJgdwcjh6zD+9yhQ8L7z/d+7xy6dTd2EGAGPj9LZgw2aXmqkmb5qYpZd/S2/Jsc7mUbKV0ZbUU7pGhgcP7u5O7ezYX99xdGmMQHWBmB3AKQw+QDkM7TFMpl0rkKJXLTIpccwJX6lDdFC49/Prj7ub9iyd2hrmNaTgkl5BeJrvW9ABt21bIOZr3S5cmArlPPQOYKCtZCJP79sapU6uTt/4GNrhLksT0ifl52/50A8MwdQcqRVpML0nM9AgzV0SiNuYoBQDcjQeXgCmg47ip07cQPDHM+qZ9rZnllEqdyS2VSDO1qWtjIkI0Em/RU6sG4EvgNt9d+9BvU2juY/DaDGbB7bs3QwOIMmmXZp45sZo1UmBTVjkaYq7dwaXJ/jdeuP7qq+CJxjh9mibBu0+8+OD29ofZM92VJ95T1EoNndFMkJlYDNxM1CzYSD97/asvvgjebIM2eBgET3345oNX3vr+09dmz2Z43wFJMNMD3IRojAkijqXbG/sO6rree9hsH+vdz9+IyzhjNKEEhAJFc0cjpk2TNu0+PpcSDsMgg6jK9oaqbHbbm+Yxa+qv2yyjCiihkvecJblLioRTuJRadwDSHjY4oe3AKMgQiXH3/7N+q9Euu8lQ7LwD60xkgxccE8VuhdXqZt2pWXdHHGwwQSJmooHHvt16ryZkk3eoDWVwZRIz6mNd8AKEdtq7iqigS2jTgcRYRcaaQZBxs6mbDAlEpZApGi9DTBIhci6UZLYNYR8TEnVi6h4mJqr7DhDif8vhwDjf/WdcG+6dsVSwlAsGkgkN2tD2o+xtl/emrSMH9I4sojpeoLLyDTXMc2vAupCmAUlQjICy2oGxkLN3ZdR27Rn/JhwN8G7oqrJzkWOStq+fexkpUQbvQ5YSwk1quXfcByGdI1IKA4/r7zH7jW5OT8+ah6bZbmtU4+aheaprjHOWPlhgIETaGVOb+lORhlaFMpQhKAANLm7wHspIVJ9vbx6bq72nhO5inNR42+CcS514F9JYJEJIRk9PzzhpP3QVHBjtbOvCGdnbO4g4fyqaZteJ9g6Y5ByzcW9XI8CAszJDhFNwhulEnFv+/O5fbWXBu9C2H5W/9keSDxWSV6PNS/zCoxeIYiU4xgQhHGdJFDMQlgboR1L5yUA9S4+WJpRevVdGDnvT4XDQ+wXjqxGdTSWeWYYSbpOIIxqyhGU9qrRUsuMDGD7rmj/walc+lEqZ4XARTc31vPs69bP+vH871xpLGo8l5kxNxm1BBr1raQyYaipPnbsTL/fazsKyqm7BmGFvKatyXhYSytnLbLIwZjEAQZmOx/Z62rYfYpAX1t05F57ZbTn29vmvKe+qavViHYyiwlQv1XK1elktzVzLez/zE9LlhWGcdtP5u5l0unIa7jt6cXVqluLv8s+/wWLl0FB7OZ+PpmZJiOQA4dc0TL6z1ldNte4W/36sp+u2tptpvbJ/wt/b518v/Bd8dm+/bN/9XX83v39upy9L17eL6c+mITRL2y5W3rXNsrNu/fnnqjF969Z2GN62+BnPL5sv9McS67dY10ProWkX2IH9u283XbdewfXCdAP4vuutd+3wa+iubP/B9Na2A9Gy6/+waWGob6jfeItn/236ZtCfqwmsORuycO2NA2sAkEx/vTC9s9VA4Ichjf8Y+FBl4NH1IwBhcPRtevtHCM6R8d50KRA8O0LvA4WIxgKCw40HMj4PyTqsgVESJhipWtKqnb6ffaQICQEQcwhXHgIBfvHOjtYTIbgImBPwr+T9iEsWyZpDrq6GtOq+g4OcM3EgHAPH6IjOAakGn5zHEJAuT8EZBTJDIpaKc+GaZUu8rhsi3LOwaAjZqHMYsA90xh4Y/vYxhDDm8Fk4qCITZ5FfwoVFlJLIxqXQ3IiqagtcFGCMCUOAAEHInN9661P/rCpGS5KOs2glUkRUL8Nux8z9Zy1FAUlyKZRJUo4pjo0obmv44LJtixYtomIuve5UOlHl7rKJzIJX+8PxcURVKSVcNiJROF8GpQ1unGRfyqUQsSLzfqdqVa3o45xUREc8HvePGfniIKqlxCJMpXCGQKIMuRR1XuQgctjf7I73ql7L/Zz5v91TTne3hxOLaohx1FLKaY6kGqMIxSzMmBm9B5G9c8fdzW6e7xEATk8sN/OJ+e729kGUQogxx/v7+emYs0jOpaQoKhwyH04nZN4fYd7vDvfH+f/Yn04C') },
+            dusk: { tall: pic(data + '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'), grass: pic(data + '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') },
+            yarn: pic(data + 'UklGRk4CAABXRUJQVlA4TEECAAAvFUAEAAFFbRsxvfFM+QO+gSGi/xNAdxmIMsl0fgYK2rZhzB9luexCCLFgsjt/0Qz6n0QEJR7GIMfWtmOvdow2IzCqzCYDyEjSZhY46E5pW7Vt2/y+X5O4H7i29rZtAIJw791bjraUKVN76TxJ9uw96tWFJMAokiQpudf7BL7rAgcoQAxukIYUIhS2bYOUhpd03jiCNDqx54n9//bk7qT+1xBzwGhmlqw/2nh95xafjB9SmDNWQXKdUic1kun8aVMcPe1UOzc61mFNl2Q0dKDSwFiIUskNFf7++RVrL4x8G/vBOgaiolUFQBoIViqloPQ39irxvjM+96jzxaEwrdLQAaKGMZAkw/Q3P+n457UVP0+O61p2/pOCGNHQKjUIUNDHghCoSuJT2Q9U99voeFIugmWsH1oUIWaExUCgAHKcL9va3sbWRUhfH2pOCI5/RvQAjEBRINxwKywDJtS04gxyJafmijNQhQrHFU8ABCkW1RZkOAIgUKooAS+hAAjBWB11s/Qt54LDgKgCQgiqCoCKhf0nT8Gmd7z0o8ODCqCKyMAJQ09j3UdnrIMrb1YW+lYFj6CS8AREKACpDntonCPj7PeD+5EfYq0lKCohqjKoyCd2nv0dGurx5PfEbTV98V0RySCAwfe/nisTb/aGtzARxnvwXFxm/wRBEREkAFQNu7l2897EipyOEVYH3FP7+q6D/4EAKCIBGA150nNpb2bPB38ISh/0Rxxh29Zt0QmGAMWhAKolT47O702PDL3zh4MAAA=='),
+            of: function (look) {
+                var its = first[look];
+                /* a tablet held upright has a phone's sky over a wide screen's meadow */
+                return [first.tall.matches ? its.tall : its.wide || (its.wide = pic('stills/first-' + look + '.webp')), first.slim.matches ? its.grass : its.broad || (its.broad = pic('stills/first-grass-' + look + '.webp'))];
+            }
+        };
+        first.of(look);
+        /* The ground under the hero is knitted while the page opens, from the top
+           down (ground.js). Whoever sets off before all of it is there glides as
+           far as it reaches, slower towards its edge, and on as it grows, so that
+           nobody ever sees it come: for no more than three seconds, however slow
+           it is. A flick runs out as it would have by itself */
+        var sum = 0, at = 0, speed = 0, then = 0, last = 0, beat = 0, ease = 0, limit = 0, held = false, free = false, how = { passive: false };
+        first.reach = 0;
+        first.down = function () { beat = beat || sum && requestAnimationFrame(glide); };
+        function glide(now) {
+            var by = Math.min(Math.max(now - last, 8), 50), room = Math.floor(first.reach - innerHeight - window.pageYOffset), y = sum;
+            last = now;
+            beat = 0;
+            if (!held) y *= 1 - Math.exp(-by / ease);
+            if (!free) y = Math.min(y, Math.max(room, 0) * (1 - Math.exp(-by / 70)));
+            y = y > 0 ? Math.ceil(y) : Math.floor(y);
+            sum = Math.abs(sum - y) < 1 ? 0 : sum - y;
+            if (y) window.scrollBy({ top: y, behavior: 'instant' });
+            if (sum && (free || room > 0)) first.down();
+            else if (!sum && free && !held) leave();
+        }
+        function on(ev, by, soft) {
+            if (!ev.cancelable) return;
+            ev.preventDefault();
+            sum += by;
+            ease = soft;
+            first.asked = !free;
+            first.down();
+            if (sum > 0) limit = limit || setTimeout(function () { first.free(); }, 3000);
+        }
+        function wheel(ev) {
+            if (!ev.ctrlKey) on(ev, ev.deltaY * [1, 18, innerHeight][ev.deltaMode], 30);
+        }
+        function touch(ev) {
+            /* a finger stops the page where it is going, and one that waits still waits */
+            if (beat || free) sum = 0;
+            speed = 0;
+            if (free) return leave();
+            at = ev.touches[0].clientY;
+            then = ev.timeStamp;
+        }
+        function move(ev) {
+            if (ev.touches.length > 1) return;
+            var y = ev.touches[0].clientY, ms = Math.max(ev.timeStamp - then, 1);
+            held = true;
+            speed += ((at - y) / ms - speed) * Math.min(ms / 30, 1);
+            on(ev, at - y, 325);
+            at = y;
+            then = ev.timeStamp;
+        }
+        function lift(ev) {
+            if (!held) return;
+            held = false;
+            if (ev.timeStamp - then < 60) sum += speed * 325;
+            if (sum) first.down();
+            else if (free) leave();
+        }
+        function key(ev) {
+            var by = { PageDown: 0.9, ' ': 0.9, ArrowDown: 0.06, End: 99 }[ev.key];
+            if (by && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !/^(A|BUTTON)$/.test(ev.target.tagName)) on(ev, by * innerHeight, 60);
+        }
+        var all = { wheel: wheel, touchstart: touch, touchmove: move, touchend: lift, touchcancel: lift, keydown: key };
+        function leave() {
+            for (var n in all) removeEventListener(n, all[n], how);
+        }
+        first.free = function () {
+            clearTimeout(limit);
+            first.free = function () {};
+            free = true;
+            first.asked = false;
+            if (sum) first.down();
+            else if (!held) leave();
+        };
+        for (var n in all) addEventListener(n, all[n], how);
+        /* no ground is coming */
+        addEventListener('load', function () { if (!d.classList.contains('deep')) first.free(); });
+    })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=20261225a">
+    <link rel="preload" href="stills/knit.webp?v=20261114a" as="image" crossorigin="anonymous" fetchpriority="high">
+    <script src="knit.js?v=20261225a" fetchpriority="high" defer></script>
+    <script src="ground.js?v=20261225b" fetchpriority="high" defer></script>
+    <script src="sew.js?v=20261225a" defer></script>
+    <script src="cloth.js?v=20261225a" fetchpriority="low" defer></script>
+    <script src="sky.js?v=20261225a" fetchpriority="low" defer></script>
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Mattias Rask",
+        "url": "https://0mattias.github.io/",
+        "jobTitle": "Software Engineer",
+        "description": "Software engineer in Boston building security tools, AI agents, and low-level systems.",
+        "address": {"@type": "PostalAddress", "addressLocality": "Boston", "addressRegion": "MA", "addressCountry": "US"},
+        "hasCredential": [
+            {"@type": "EducationalOccupationalCredential", "name": "Claude Certified Architect, Professional (CCAR-P)", "credentialCategory": "certification", "recognizedBy": {"@type": "Organization", "name": "Anthropic"}, "url": "https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Network Associate (CCNA)", "credentialCategory": "certification", "url": "https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: Cybersecurity", "credentialCategory": "certification", "url": "https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: Networking", "credentialCategory": "certification", "url": "https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: IT Support", "credentialCategory": "certification", "url": "https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Anthropic Cyber Verification Program", "credentialCategory": "verification"},
+            {"@type": "EducationalOccupationalCredential", "name": "Claude Partner Badge: Claude Code (Anthropic)", "credentialCategory": "certification", "url": "https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url"}
+        ],
+        "sameAs": ["https://github.com/0Mattias", "https://www.linkedin.com/in/mattiasrask"]
+    }
+    </script>
+</head>
+
+<body>
+
+    <a class="skip" href="#main">skip to content</a>
+
+    <header class="letterhead">
+        <div class="scene" aria-hidden="true"><canvas id="sky"></canvas></div>
+        <div class="words">
+            <h1 class="name" data-sew>Mattias Rask</h1>
+            <p class="dateline" data-sew><span>Applied AI,</span> <span>Cybersecurity,</span> <span>Networking</span></p>
+        </div>
+        <div class="looks" role="group" aria-label="Time of day">
+            <button type="button" data-look="day" title="Day" aria-pressed="false">day</button>
+            <button type="button" data-look="dusk" title="Afternoon" aria-pressed="false">afternoon</button>
+        </div>
+    <script>
+    /* The first cloth: the picture knitted on a canvas, each stitch in its own
+       colour, with what shows of the rows above and below it, and the light and
+       shade of the yarn over them. The living one (sky.js) comes up over it, and
+       it is taken away. Until that listens, the buttons answer from here */
+    (function () {
+        var d = document.documentElement, first = window.first, scene = document.querySelector('.scene'), looks = document.querySelector('.looks'), cv = document.createElement('canvas'), laid = '';
+        function sheet(w, h) {
+            var c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            return c;
+        }
+        function pressed() {
+            Array.prototype.forEach.call(looks.children, function (b) {
+                b.setAttribute('aria-pressed', String(b.getAttribute('data-look') === d.getAttribute('data-look')));
+            });
+        }
+        first.lay = function () {
+            if (!cv.parentNode) return;
+            var look = d.getAttribute('data-look'), tall = first.tall.matches, its = first.of(look), im = its[0], grass = its[1];
+            var wait = [im, grass, first.yarn].filter(function (i) { return !i.naturalWidth; })[0];
+            if (wait) {
+                wait.onload = first.lay;
+                return;
+            }
+            /* a phone says it is resized whenever its bars come or go */
+            var W = scene.offsetWidth, H = scene.offsetHeight, key = [W, H, window.devicePixelRatio, im.src.length, im.src.slice(-40)].join();
+            if (key === laid) return;
+            laid = key;
+            cv.style.cssText = 'width:var(--kw)';
+            var kw = parseFloat(getComputedStyle(cv).width) || 7, kh = kw * 0.8;
+            var n = Math.ceil(W / kw), m = Math.ceil(H / kh), S = Math.round(kw * Math.min(window.devicePixelRatio || 1, 3)), h = Math.round(m * S * 0.8), w = n * S;
+            /* each stitch's colour, off the picture as the hero is covered by it */
+            var g = sheet(n, m), gx = g.getContext('2d'), as = tall ? 0.7 : 3225 / 806, pw = Math.max(W, H * as), ph = pw / as;
+            gx.imageSmoothingQuality = 'high';
+            gx.drawImage(im, (W - pw) * (tall ? 0.835 : 0.5) / kw, (H - ph) * (tall ? 0.662 : 0.5) / kh, pw / kw, ph / kh);
+            /* and the meadow before it (ground.js), which grows from the left edge and
+               from the brow it stands on, as high as that is far down */
+            var brow = Math.round(H / kh) - 6, up = 48 * Math.max(brow / 121, 0.5), x;
+            gx.imageSmoothingEnabled = false;
+            for (x = 0; x < n; x += grass.naturalWidth) {
+                /* where it is laid again it lies lower, clear of the skyline that comes */
+                gx.drawImage(grass, 0, 0, grass.naturalWidth, 48, x, brow - up + (x ? 9 : 0), grass.naturalWidth, up);
+                gx.drawImage(grass, 0, 48, grass.naturalWidth, 6, x, brow, grass.naturalWidth, m - brow);
+            }
+            /* one stitch, taken apart */
+            var one = sheet(22, 18), ox = one.getContext('2d');
+            ox.drawImage(first.yarn, 0, 0);
+            var px = ox.getImageData(0, 0, 22, 18), cx = cv.getContext('2d'), t = sheet(w, h), tx = t.getContext('2d');
+            function part(c, k) {
+                var p = ox.createImageData(22, 18), i, s = sheet(22, 18), q;
+                for (i = 0; i < p.data.length; i += 4) {
+                    p.data[i] = p.data[i + 1] = p.data[i + 2] = px.data[i];
+                    p.data[i + 3] = k ? px.data[i + k] : 255;
+                }
+                s.getContext('2d').putImageData(p, 0, 0);
+                q = c.createPattern(s, 'repeat');
+                c.save();
+                c.scale(S / 22, h / m / 18);
+                c.fillStyle = q;
+                c.fillRect(0, 0, n * 22, m * 18);
+                c.restore();
+            }
+            function dyed(c, by) {
+                c.imageSmoothingEnabled = false;
+                c.drawImage(g, 0, by * h / m, w, h);
+            }
+            cv.width = w;
+            cv.height = h;
+            dyed(cx, 0);
+            dyed(cx, -1);
+            [[2, 1], [1, 0]].forEach(function (o) {
+                tx.globalCompositeOperation = 'copy';
+                tx.fillStyle = 'transparent';
+                tx.fillRect(0, 0, w, h);
+                tx.globalCompositeOperation = 'source-over';
+                part(tx, o[0]);
+                tx.globalCompositeOperation = 'source-in';
+                dyed(tx, o[1]);
+                cx.drawImage(t, 0, 0);
+            });
+            cx.globalCompositeOperation = 'overlay';
+            part(cx, 0);
+            t.width = t.height = 1;
+            cv.style.cssText = 'width:' + n * kw + 'px;height:' + m * kh + 'px';
+            d.classList.add('laid');
+            first.up = true;
+        };
+        first.done = function () {
+            first.up = false;
+            removeEventListener('resize', first.lay);
+            if (cv.parentNode) cv.parentNode.removeChild(cv);
+            cv.width = cv.height = 1;
+        };
+        cv.className = 'first';
+        scene.insertBefore(cv, scene.firstChild);
+        addEventListener('resize', first.lay);
+        looks.addEventListener('click', function (ev) {
+            var look = ev.target.getAttribute && ev.target.getAttribute('data-look');
+            if (!look || d.classList.contains('sky')) return;
+            try { sessionStorage.setItem('look', look); } catch (err) {}
+            d.setAttribute('data-look', look);
+            pressed();
+            first.lay();
+        });
+        pressed();
+        first.lay();
+    })();
+    </script>
+    </header>
+
+    <main id="main">
+
+        <section id="now">
+            <div class="stratum now">
+                <div class="words">
+                    <h2 data-sew="still">now</h2>
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
+                        <p><span class="whole">Open-source</span> AI research group.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stratum memory">
+                <div class="words">
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
+                        <p><span class="whole">Open-source</span> coding agent memory.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="baritone" class="stratum cave" aria-label="Baritone">
+            <div class="words">
+                <div class="entry" data-sew="still">
+                    <h3><a href="https://github.com/cabaletta/baritone" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
+                    <p>google maps for block game</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="certs" class="stratum rock">
+            <div class="words">
+                <h2 data-sew="still">certs</h2>
+                <div class="certs">
+                    <div data-sew="still">
+                        <h3>Anthropic</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be" target="_blank" rel="noopener noreferrer">Claude Certified Architect, Professional (<span class="whole">CCAR-P</span>)</a></li>
+                            <li>Cyber Verification Program</li>
+                            <li><a href="https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url" target="_blank" rel="noopener noreferrer">Claude Partner Badge: Claude Code</a></li>
+                        </ul>
+                    </div>
+                    <div data-sew="still">
+                        <h3>Cisco</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url" target="_blank" rel="noopener noreferrer">CCNA</a></li>
+                            <li>CCST in <a href="https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url" target="_blank" rel="noopener noreferrer">Cybersecurity</a>, <a href="https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url" target="_blank" rel="noopener noreferrer">Networking</a>, and <a href="https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url" target="_blank" rel="noopener noreferrer">IT Support</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="stratum sky">
+            <div class="words">
+                <h2 data-sew="still">contact</h2>
+                <div class="entry" data-sew="still">
+                    <h3><a href="mailto:rask@duck.com">rask@duck.com</a></h3>
+                </div>
+                <p class="small" data-sew="still"><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+
+</html>

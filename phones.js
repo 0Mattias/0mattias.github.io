@@ -1,0 +1,2 @@
+/* phones.html?390x760,look,scroll,page;... */
+location.search.slice(1).split(';').forEach(function(q){var a=q.split(','),z=a[0].split('x'),f=document.createElement('iframe');f.width=z[0];f.height=z[1];f.src=(a[3]||'page')+'.html?look='+(a[1]||'day');document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(f)});f.onload=function(){setTimeout(function(){f.contentWindow.scrollTo({top:a[2]<=1?a[2]*(f.contentDocument.documentElement.scrollHeight-z[1]):+a[2]||0,behavior:'instant'})},4000)}});
