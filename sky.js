@@ -45,7 +45,7 @@
 var root = document.documentElement;
 var hero = document.querySelector('.letterhead');
 var canvas = document.getElementById('sky');
-var buttons = Array.prototype.slice.call(document.querySelectorAll('.looks button'));
+var button = document.querySelector('.looks button');
 if (!hero || !canvas) return;
 
 var reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -165,9 +165,7 @@ function themeColor(w) {
 
 function setLook(name, instant) {
   look = name;
-  buttons.forEach(function (b) {
-    b.setAttribute('aria-pressed', String(b.getAttribute('data-look') === name));
-  });
+  if (window.first && window.first.tell) window.first.tell(name);
   var to = LOOKS[name];
   var dist = Math.max(Math.abs(to.d - wCur.d), Math.abs(to.u - wCur.u), Math.abs(to.n - wCur.n));
   /* a picture brought to rest (a GPU that cannot keep up) is drawn once,
@@ -199,14 +197,11 @@ function setLook(name, instant) {
   if (gl) wake();
 }
 
-buttons.forEach(function (b) {
-  b.addEventListener('click', function () {
-    var n = b.getAttribute('data-look');
-    if (n === look) return;
-    try { sessionStorage.setItem('look', n); } catch (err) {}
-    setLook(n, false);
-    if (!view && window.first) window.first.lay();
-  });
+if (button) button.addEventListener('click', function () {
+  var n = look === 'day' ? 'dusk' : 'day';
+  try { sessionStorage.setItem('look', n); } catch (err) {}
+  setLook(n, false);
+  if (!view && window.first) window.first.lay();
 });
 
 /* only a look named above will do: an address can ask for any word, and
@@ -221,8 +216,8 @@ root.classList.add('sky');
 
 /* ------------------------------------------------------------- canvas */
 /* Without WebGL2, or with only a software one that would choke on the
-   picture, the page keeps its poster of the look, and the buttons still
-   turn it */
+   picture, the page keeps its poster of the look, and the switch still
+   turns it */
 
 var gl = null;
 try {
@@ -1016,6 +1011,7 @@ out vec4 o;
 uniform sampler2D LA0, LA1, LA2, LA3, SKA, SKB;
 uniform vec4 CAM;
 uniform vec3 EYE, W, MOON, GN, GC, GV;
+uniform float YARN;     /* 1: the picture is for the loom */
 uniform float T, G, SCALE, EXPO, MOONR, PH, STARS, CLT, MILKY;
 uniform float METON, METP, METS, METL;
 uniform vec4 MET;
@@ -1130,6 +1126,11 @@ void main() {
 
   vec4 cl = texture(SKB, uv);
   cl.rgb /= SCALE;
+  /* knitted, a cloud has an edge: wool doesn't fade out into the sky */
+  if (YARN > 0.5) {
+    float puff = mix(cl.a, smoothstep(0.12, 0.62, cl.a), 0.75);
+    cl *= puff / max(cl.a, 1e-3);
+  }
   float cd = 30000.0;
   float td = unpackT(a3.rg);
   vec3 wp = EYE + dir * td;
@@ -1148,9 +1149,13 @@ void main() {
   col = col * 0.96 + 0.01 + mix(vec3(0.006, 0.005, 0.004), vec3(0.0, 0.0015, 0.006), W.z) + W.y * vec3(0.006, 0.002, 0.0);
   float d2 = distance(uv, vec2(0.5));
   col *= 1.0 - smoothstep(0.45, 0.9, d2) * mix(0.14, 0.2, W.z);
-  float gr = hash12(uv * 913.0 + G * 517.0) - 0.5;
-  col += gr * 0.024 * (1.0 - W.z * 0.45) * (0.15 + 0.85 * smoothstep(0.0, 0.1, dot(col, vec3(0.333))));
-  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
+  /* a camera's grain would only make stitches flicker */
+  if (YARN < 0.5) {
+    float gr = hash12(uv * 913.0 + G * 517.0) - 0.5;
+    col += gr * 0.024 * (1.0 - W.z * 0.45) * (0.15 + 0.85 * smoothstep(0.0, 0.1, dot(col, vec3(0.333))));
+  }
+  /* the loom is told what is land and what is sky */
+  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), YARN < 0.5 || al > 0.5 ? 1.0 : 0.0);
 }`;
 
 /* ------------------------------------------------------------------ gl */
@@ -1224,7 +1229,7 @@ function initGL() {
   landProg = program(LAND, TRACE_U.concat(['PREB', 'REFINE']));
   maskProg = program(MASK, ['LA0', 'LA3', 'FULL']);
   skyProg = program(SKY, ['CAM', 'EYE', 'W', 'SUN', 'CLIT', 'CMID', 'CSHD', 'GLOW', 'CLT', 'SCALE', 'COVER', 'NIGHT', 'DUSK', 'FINE', 'PEAK', 'MASKT']);
-  compProg = program(COMP, ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'CAM', 'EYE', 'W', 'MOON', 'GN', 'GC', 'GV', 'T', 'G', 'SCALE', 'EXPO', 'MOONR', 'PH', 'STARS', 'CLT', 'MILKY', 'METON', 'METP', 'METS', 'METL', 'MET']);
+  compProg = program(COMP, ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'CAM', 'EYE', 'W', 'MOON', 'GN', 'GC', 'GV', 'YARN', 'T', 'G', 'SCALE', 'EXPO', 'MOONR', 'PH', 'STARS', 'CLT', 'MILKY', 'METON', 'METP', 'METS', 'METL', 'MET']);
   progs = [preProg, landProg, maskProg, skyProg, compProg];
   glReady = false;
   warmed = 0;
@@ -1346,6 +1351,29 @@ function weft() {
   return Math.min(1, Math.max(quality, 6 / (Knit.gauge().w * d)));
 }
 
+/* The cloth itself is the ground's (ground.js), S px to a stitch as there,
+   whatever the governor asks of the picture: it costs next to nothing, and
+   the canvas takes the store that lays it px for px. Where a stitch is no
+   whole number of the screen's px, as at 125%, it is laid from the finest
+   cloth there is, or the sky would show a grid of where the px fall in and
+   out of step. Without a ground the loom weaves its own */
+function stitch(bx) {
+  var g = Knit.gauge(), over = Math.sqrt(bx.w / g.w * bx.h / g.h * 0.8 / 9e6);
+  var px = Math.max(4, Math.min(22, g.w * Math.min(window.devicePixelRatio || 1, 2)));
+  return over * px > 1 ? Math.max(4, Math.floor(1 / over)) : px;
+}
+
+function cloth(bx) {
+  var px = stitch(bx), whole = Math.round(px);
+  return window.Cloth ? Cloth.tile(Math.abs(px - whole) < 0.02 ? whole : 22) : null;
+}
+
+function store(bx, tile) {
+  if (!tile) return Knit.fit(bx.w, bx.h, weft());
+  var g = Knit.gauge(), px = stitch(bx);
+  return [Math.max(1, Math.round(bx.w / g.w * px)), Math.max(1, Math.round(bx.h / g.h * 0.8 * px))];
+}
+
 /* a colour of the page's as the page shows it now, a turn of the looks
    included, or null */
 function tone(style, name) {
@@ -1402,7 +1430,7 @@ function weave(bx, crop, t, still, w) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   if (!(bx.w > 0 && bx.h > 0)) return;
-  var st = Knit.fit(bx.w, bx.h, weft());
+  var tile = cloth(bx), st = store(bx, tile);
   if (canvas.width !== st[0] || canvas.height !== st[1]) {
     canvas.width = st[0];
     canvas.height = st[1];
@@ -1414,7 +1442,7 @@ function weave(bx, crop, t, still, w) {
   try { style = getComputedStyle(root); } catch (err) {}
   var drawn = loom.draw({
     cssW: bx.w, cssH: bx.h, x: bx.x, y: bx.y, time: t, still: still, lite: lite && !slow,
-    look: [w.d, w.u, w.n], tile: TILE, ground: deep ? null : paper(style, w), sides: 'b', fade: deep || !Knit.length ? 0 : Knit.length('--fade')
+    look: [w.d, w.u, w.n], cloth: tile, tile: TILE, ground: deep ? null : paper(style, w), sides: 'b', fade: deep || !Knit.length ? 0 : Knit.length('--fade')
   });
   /* it always can once it is ready; should it not, the picture is
      shown plain rather than not at all */
@@ -1434,7 +1462,7 @@ function refit() {
   if (!glReady || !framed || !landT || !view) return;
   var bx = place();
   if (!(bx.w > 0 && bx.h > 0)) return;
-  var st = Knit.fit(bx.w, bx.h, weft());
+  var st = store(bx, cloth(bx));
   if (canvas.width === st[0] && canvas.height === st[1]) return;
   var now = performance.now();
   draw(now);
@@ -1830,6 +1858,7 @@ function draw(now) {
   u3(u.GN, GAL_N);
   u3(u.GC, GAL_C);
   u3(u.GV, GAL_V);
+  gl.uniform1f(u.YARN, knit ? 1 : 0);
   gl.uniform1f(u.T, t);
   gl.uniform1f(u.G, still ? 0.37 : (frameNo++ % 977) * 0.013);
   gl.uniform1f(u.SCALE, SCALE);
@@ -1885,7 +1914,8 @@ function frame(now) {
   else if (pend) {
     buildStep(pend);
     calibrate();
-    if (pend && pend.phase > 1) {
+    /* the first picture waits for the ground's cloth, should that be late */
+    if (pend && pend.phase > 1 && (view || !knit || !window.Cloth || !Cloth.due)) {
       var b = pend;
       pend = null;
       show(b, now);

@@ -531,6 +531,9 @@ precision highp float;
 precision highp int;
 uniform highp sampler2D PIC;
 uniform vec4 BOX;
+uniform float CRISP;    /* over 0: laid as the ground's cloth is (SAME), and as clear as it; and how
+                           strongly the light picks out the open sky, one shade over so many
+                           stitches that at few px to each it would swim before the eye */
 uniform vec4 FLAT;
 uniform vec4 GROUND;    /* rgb: the cloth the canvas is set in; a: 1 where there is any */
 uniform ivec4 OWN;      /* the first and the last stitch that are the picture's own, across and down */
@@ -555,6 +558,7 @@ void main() {
   vec2 cell = floor(gl_FragCoord.xy);
   ivec2 at = FIRST + ivec2(cell);
   vec3 c = FLAT.rgb * FLAT.rgb;
+  float lit = 1.0;
   if (GROUND.a > 0.5 && (any(lessThan(at, OWN.xy)) || any(greaterThan(at, OWN.zw)))) {
     c = GROUND.rgb * GROUND.rgb;
   } else if (FLAT.a < 0.5) {
@@ -590,6 +594,23 @@ void main() {
     /* how much of a cell the bright thing fills, all of it, and how far it stands out */
     float part = (la - lo) / (max(hi - lo, 1e-4) * max(share, 0.05));
     c = mix(avg, top, 0.62 * share * (1.0 - smoothstep(0.03, 0.22, part)) * smoothstep(0.02, 0.14, hi - la));
+    /* wool doesn't blur: a stitch stands off from those of its kind round it, land
+       or sky, as far as it can. The sky about a cloud gives way least, or it
+       would lie in a dark ring */
+    if (CRISP > 0.0) {
+      float land = textureLod(PIC, vec2(BOX.x + (cell.x + 0.5) * BOX.z, 1.0 - BOX.y - (cell.y + 0.5) * BOX.w), 0.0).a;
+      vec4 round = vec4(0.0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 q = BOX.xy + (cell + 0.5 + vec2(float(i), float(j)) * 1.3) * BOX.zw;
+        vec4 t = textureLod(PIC, vec2(q.x, 1.0 - q.y), 0.0);
+        if (abs(t.a - land) < 0.5) round += vec4(t.rgb * t.rgb, 1.0);
+      }
+      vec3 d = sqrt(max(c, 0.0)) - sqrt(round.rgb / round.a);
+      c = sqrt(max(c, 0.0)) + clamp(0.6 * d, land > 0.5 ? -0.06 : -0.012, 0.06);
+      c = max(c, 0.0) * max(c, 0.0);
+      /* how strongly the light picks it out (below) */
+      lit = mix(CRISP, 1.0, land);
+    }
   }
   /* and in alpha a number that is the stitch's own, from its index alone */
   uvec2 id = uvec2((at + WRAP.zw) % WRAP.xy);
@@ -636,7 +657,35 @@ void main() {
     vec3 d = mix(sqrt(max(c, 0.0)), GROUND.rgb, smoothstep(u - 0.3, u + 0.3, s));
     c = d * d;
   }
-  o = vec4(sqrt(max(c, 0.0)), float(n >> 24u) / 255.0);
+  o = vec4(sqrt(max(c, 0.0)), CRISP > 0.0 ? lit : float(n >> 24u) / 255.0);
+}`;
+
+/* The same cloth as the ground's (ground.js): one tile of it, made there,
+   says of every px what the relief is, how much of it is its own stitch's
+   yarn, and whether the rest is the stitch's above or below; and the relief
+   is laid on the yarn as 'overlay' lays it, what is dark multiplied, what is
+   light screened */
+var SAME = `#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler2D MAP;
+uniform highp sampler2D TILE;
+uniform ivec4 BOX;      /* the stitch the map's first texel stands for, and its last texel */
+uniform vec4 FRAME;     /* the canvas's corner, and a px's size, in stitches of the page */
+uniform vec2 SIZE;      /* the canvas's height, px; and 1 where the tile is finer than the canvas */
+out vec4 o;
+void main() {
+  vec2 p = FRAME.xy + vec2(gl_FragCoord.x, SIZE.x - gl_FragCoord.y) * FRAME.zw;
+  ivec2 id = ivec2(floor(p));
+  int w = textureSize(TILE, 0).x;
+  vec2 q = fract(p / vec2(24.0, 30.0)) * float(w);
+  vec4 t = texelFetch(TILE, min(ivec2(q), ivec2(w - 1)), 0);
+  if (SIZE.y > 0.5) t.rg = texture(TILE, p / vec2(24.0, 30.0)).rg;
+  vec4 a = texelFetch(MAP, clamp(id - BOX.xy, ivec2(0), BOX.zw), 0);
+  vec3 b = texelFetch(MAP, clamp(id + ivec2(0, int(t.b * 255.0 + 0.5) - 1) - BOX.xy, ivec2(0), BOX.zw), 0).rgb;
+  vec3 c = mix(b, a.rgb, t.g);
+  t.r = mix(0.5, t.r, a.a);
+  o = vec4(mix(2.0 * c * t.r, 1.0 - 2.0 * (1.0 - c) * (1.0 - t.r), step(0.5, c)), 1.0);
 }`;
 
 /* What the fabric and the floss share: the legs' measures, and the
@@ -1119,15 +1168,16 @@ function pass(gl) {
   if (!webgl2(gl)) return null;
 
   var PSC = gl.getExtension('KHR_parallel_shader_compile');
-  var reduce = program(gl, REDUCE, ['PIC', 'BOX', 'FLAT', 'GROUND', 'OWN', 'FIRST', 'WRAP', 'FADE', 'YARNA', 'YARNB', 'MID']);
+  var reduce = program(gl, REDUCE, ['PIC', 'BOX', 'FLAT', 'GROUND', 'OWN', 'FIRST', 'WRAP', 'FADE', 'YARNA', 'YARNB', 'MID', 'CRISP']);
   var fabric = program(gl, FABRIC, ['MAP', 'BOX', 'CELL', 'FRAME', 'GAUGE', 'LIGHT', 'EYE', 'KEY', 'FILL', 'CALM', 'REST', 'LEVEL', 'WX', 'WY', 'TRIM', 'SETTLE']);
   var vao = gl.createVertexArray();
-  if (!reduce || !fabric || !vao) {
-    scrap(gl, PSC, [reduce, fabric]);
+  var same = program(gl, SAME, ['MAP', 'TILE', 'BOX', 'FRAME', 'SIZE']);
+  if (!reduce || !fabric || !same || !vao) {
+    scrap(gl, PSC, [reduce, fabric, same]);
     gl.deleteVertexArray(vao);
     return null;
   }
-  var progs = [reduce, fabric];
+  var progs = [reduce, fabric, same];
   var most = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
   var dead = false, lost = false, freed = false, ok = false, asked = false;
   var k = { failed: false };
@@ -1141,7 +1191,7 @@ function pass(gl) {
 
   /* the picture's target and the stitch map: a texture and its framebuffer each */
   var pic = { t: null, f: null, w: 0, h: 0 };
-  var map = { t: null, f: null, w: 0, h: 0 };
+  var map = { t: null, f: null, w: 0, h: 0 }, tile = { t: null, of: null };
 
   /* sized, or sized again: a new texture of fixed storage hung on the
      framebuffer, and the 2D texture and the framebuffers that were bound
@@ -1265,6 +1315,7 @@ function pass(gl) {
     gl.useProgram(reduce.p);
     gl.bindTexture(gl.TEXTURE_2D, pic.t);
     gl.uniform1i(reduce.u.PIC, 0);
+    gl.uniform1f(reduce.u.CRISP, o.cloth ? clamp(0.72 + 0.034 * (W * kw / cssW - 7), 0.72, 0.96) : 0);
     gl.uniform4f(reduce.u.BOX, ((i0 - 2) * kw - x) / cssW, ((j0 - 2) * kh - y) / cssH, kw / cssW, kh / cssH);
     if (o.flat) gl.uniform4f(reduce.u.FLAT, clamp(+o.flat[0] || 0, 0, 1), clamp(+o.flat[1] || 0, 0, 1), clamp(+o.flat[2] || 0, 0, 1), 1);
     else gl.uniform4f(reduce.u.FLAT, 0, 0, 0, 0);
@@ -1285,6 +1336,34 @@ function pass(gl) {
     /* the stitch map to the fabric */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
+    if (o.cloth) {
+      if (tile.of !== o.cloth) {
+        if (!tile.t) tile.t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tile.t);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, o.cloth.w, o.cloth.w, 0, gl.RGBA, gl.UNSIGNED_BYTE, o.cloth.px);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        tile.of = o.cloth;
+      }
+      gl.useProgram(same.p);
+      gl.bindTexture(gl.TEXTURE_2D, map.t);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, tile.t);
+      gl.uniform1i(same.u.MAP, 0);
+      gl.uniform1i(same.u.TILE, 1);
+      gl.uniform4i(same.u.BOX, i0 - 2, j0 - 2, mw - 1, mh - 1);
+      gl.uniform4f(same.u.FRAME, x / kw, y / kh, cssW / (W * kw), cssH / (H * kh));
+      gl.uniform2f(same.u.SIZE, H, Math.abs(W * kw / cssW - o.cloth.S) > 0.02 ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindVertexArray(null);
+      return true;
+    }
     gl.useProgram(fabric.p);
     gl.bindTexture(gl.TEXTURE_2D, map.t);
     gl.uniform1i(fabric.u.MAP, 0);
@@ -1325,9 +1404,10 @@ function pass(gl) {
       gl.deleteFramebuffer(pic.f);
       gl.deleteTexture(map.t);
       gl.deleteFramebuffer(map.f);
+      gl.deleteTexture(tile.t);
       gl.deleteVertexArray(vao);
     }
-    pic.t = pic.f = map.t = map.f = null;
+    pic.t = pic.f = map.t = map.f = tile.t = tile.of = null;
     pic.w = pic.h = map.w = map.h = 0;
   };
 

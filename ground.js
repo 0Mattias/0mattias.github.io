@@ -1547,7 +1547,7 @@ function dig(L) {
   var HAZE = { day: ['#4f6646', '#677f52', '#869a61', '#aeb97f'].map(hex), dusk: ['#2b2b3b', '#443e50', '#625468', '#8c7182'].map(hex) };
   var FAR = { day: ['#33431f', '#4c5f2c', '#6d7d40', '#959c5b'].map(hex), dusk: ['#171e27', '#28333a', '#43514d', '#6c7662'].map(hex) };
   var NEAR = { day: ['#121c0b', '#2e431a', '#5c7530', '#aeb868'].map(hex), dusk: ['#0b1118', '#17232a', '#2e4138', '#5d6f50'].map(hex) };
-  var BLOOM = { day: ['#e49bc8', '#fbf7ec', '#f2cb4c', '#8c8fe0'].map(hex), dusk: ['#b56c98', '#cdc5dc', '#cf9a5a', '#7470c4'].map(hex) };
+  var BLOOM = { day: ['#e49bc8', '#fbf7ec', '#f2cb4c', '#8c8fe0', '#e9b23c', '#a8622a'].map(hex), dusk: ['#b56c98', '#cdc5dc', '#cf9a5a', '#7470c4', '#c08a48', '#7d4a34'].map(hex) };
   /* the last of the sun, in the afternoon: it lies along what is turned to it,
      and all the rest has only the sky's own light, which is blue */
   var LAST = hex('#e39b76'), late = 0;
@@ -1584,8 +1584,9 @@ function dig(L) {
     var S = wide ? 1 : 1.7, big = (wide ? 1.1 : 0.98);
     function roll(x, f, s) { return 2 * (noise(x * f * S, s, 60 + s) - 0.5); }
     function wave(x, n, a) { return Math.sin((x * S / n + a) * 6.2832); }
+    /* (and the first no higher than its tussocks have room for) */
     var knolls = [
-      [function (x) { return crest(x); }, -1, 2.3, 2.2],
+      [function (x) { var c = crest(x); return c < 42 ? c : 44 - 2 * Math.exp((42 - c) / 2); }, -1, 2.3, 2.2],
       [function (x) { return 33 + 4.2 * wave(x, 118, 0.42) + 1.8 * roll(x, 0.04, 1) + 0.5 * roll(x, 0.14, 2); }, -0.72, 2.9, 2.5],
       [function (x) { return 25 + 5.4 * wave(x, 151, 0.05) + 2 * roll(x, 0.034, 13) + 0.6 * roll(x, 0.12, 4); }, -0.36, 4.2, 3.2],
       [function (x) { return 15.5 + 5.6 * wave(x, 173, 0.62) + 2 * roll(x, 0.03, 5) + 0.6 * roll(x, 0.09, 6); }, 0.12, 6.6, 4.6],
@@ -1604,11 +1605,24 @@ function dig(L) {
       }
       return x;
     }
-    function flower(x, y, z, b, size, id) {
-      put(x, y, 1, z, b);
-      if (size > 1) { put(x + 1, y, 0.72, z, b); put(x, y - 1, 0.95, z, b); if (hash(id, 1, 90) > 0.35) put(x - 1, y, 0.95, z, b); put(x, y + 1, 0.55, z, b); }
-      else if (size > 0 && hash(id, 7, 87) > 0.5) put(x + 1, y, 0.8, z, b);
-      if (size > 0 && x > 5 && x < W - 5) heads0.push([Math.floor(x), Math.floor(y)]);
+    /* A flower is knitted last, over the blades about it, and whole: near by
+       four petals round an eye, further off two stitches side by side, and one
+       at the far end */
+    var blown0 = [];
+    function flower(x, y, z, b, size, id) { blown0.push([Math.floor(x), Math.floor(y), z, b, size, id, late]); }
+    function flowers() {
+      var set = [];
+      blown0.forEach(function (f) {
+        var x = f[0], y = f[1], z = f[2], b = f[3];
+        late = f[6];
+        /* with some green round each: heads that touch are blots, not flowers */
+        if (set.some(function (g) { return Math.abs(g[0] - x) + Math.abs(g[1] - y) * 1.2 < 2.3 + 0.9 * f[4]; })) return;
+        set.push([x, y]);
+        if (f[4] > 1) { put(x, y - 1, 1, z, b); put(x - 1, y, 0.92, z, b); put(x + 1, y, 0.8, z, b); put(x, y + 1, 0.66, z, b); put(x, y, 1, z, b === 3 ? 6 : 5); }
+        else { put(x, y, 1, z, b); if (f[4] > 0) put(x + 1, y, 0.84, z, b); }
+        if (f[4] > 0 && x > 5 && x < W - 5) heads0.push([x, y]);
+      });
+      blown0 = [];
     }
     knolls.forEach(function (k, j) {
       var R = k[0], z = k[1], next = knolls[j + 1], far = Math.max(-z, 0), size0 = k[2] * mixed(big, 1, far), step = Math.max(k[2] * 0.42, 1), gap = next ? 8 + 1.3 * j : 10, x, y, d, l, i, q;
@@ -1639,6 +1653,7 @@ function dig(L) {
           if (q > m - (j < 2 ? 3 : 2) && hash(id + q, j, 87) < (j < 2 ? 0.02 + 0.6 * f : 0.03 + 0.42 * f)) flower(X, y0 - h, z, kind(cx, j, id + q), j > 2 ? 2 : j > 1 ? 1 : 0, id);
         }
       }
+      flowers();
     });
     /* and right before one, against all that light, long blades that stand in
        the shade, with their feet over the edge of the ground */
@@ -1647,6 +1662,7 @@ function dig(L) {
       var y = edge(x) + 2 + 7 * hash(i, 5, 96) * hash(i, 8, 96), X = blade(x, y, h, out, 1, function (u) { late = 0.22 * u * u * u * w; return (0.05 + 0.2 * u + 0.56 * u * u * u) * lum; }, 0.3);
       if (h > 11 && hash(i, 6, 96) > 0.7) flower(X, y - h, 1, 1 + Math.floor(clamp((noise(x * 0.03 * S, 9, 98) - 0.2) / 0.6, 0, 0.999) * 4), 2, i);
     }
+    flowers();
     var high = 48 * tall, x, y, q, k;
     for (y = 0; y < gh; y++) {
       q = y < L.first ? Math.floor((y + 0.5 - L.first + high) / high * 48) : y - L.first + 48;
@@ -2405,6 +2421,23 @@ function grey(s) {
   for (var i = 0; i < o.length; i++) o[i] = d[i * 4 + 1];
   return (greys = {}, greys[s] = o);
 }
+
+/* One tile of the cloth, S px to a stitch, for whoever knits beside it (the
+   hero, sky.js): the relief, how much of each px is its own stitch's, and
+   whose the rest is. The very same the ground is knitted with, so that the
+   two are one cloth in one light. Nothing until the relief has come */
+var tiles = {};
+window.Cloth = {
+  due: true,
+  tile: function (s) {
+    if (!relief) return null;
+    if (tiles[s]) return tiles[s];
+    var w = weave(s), g = grey(s), px = new Uint8Array(w.w * w.w * 4), i, k;
+    for (i = 0, k = 0; i < g.length; i++, k += 4) { px[k] = g[i]; px[k + 1] = w.own[i]; px[k + 2] = w.dir[i] + 1; px[k + 3] = 255; }
+    tiles = {};
+    return tiles[s] = { S: s, w: w.w, px: px };
+  }
+};
 
 function dusk() { return root.getAttribute('data-look') === 'dusk'; }
 
@@ -3325,6 +3358,7 @@ relief = null;
   im.crossOrigin = 'anonymous';
   im.onload = function () {
     relief = im;
+    Cloth.due = false;
     try {
       lay(true);
     } catch (err) {
@@ -3333,7 +3367,7 @@ relief = null;
     }
   };
   /* no relief, no cloth: the page as it is without any of this */
-  im.onerror = function () { shallow(); };
+  im.onerror = function () { Cloth.due = false; shallow(); };
   im.src = 'stills/knit.webp?v=20261114a';
 })();
 

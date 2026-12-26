@@ -411,7 +411,7 @@ function strands(el, tx, ty) {
     s.box[3] = Math.max(s.box[3], b + f);
   }
   set.forEach(function (l) {
-    var a = l.host.closest('a'), id;
+    var a = l.host.closest('a, button'), id;
     if (a && !el.contains(a)) a = null;
     if (a) {
       if (links.indexOf(a) < 0) links.push(a);

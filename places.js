@@ -445,7 +445,7 @@ function trouble(u, err, g) {
     broken = true;
     var held = box.contains(document.activeElement);
     box.hidden = true;
-    var b = held && document.querySelector('.looks button[aria-pressed="true"]');
+    var b = held && document.querySelector('.looks button');
     if (b) b.focus();
   } else if (why !== 'network') bad[u.id] = true;
   if (g !== gen) {
