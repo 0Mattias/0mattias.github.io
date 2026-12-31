@@ -1,0 +1,8 @@
+/* reach.html?page,W,H;... : how far down the ground is finished, against the time since the page was asked for and since it was first painted */
+var o=document.getElementById('o'),out=[],fr=function(){return new Promise(function(r){requestAnimationFrame(r)})};
+async function one(page,W,H){var f=document.createElement('iframe');f.width=W;f.height=H;f.src=page+'.html?look=day&'+Math.random();document.body.appendChild(f);var w,d,t=performance.now(),log=[],was=-1;
+for(;;){await fr();w=f.contentWindow;d=f.contentDocument;if(performance.now()-t>12000)break;if(!d||d.URL.indexOf('look=')<0||!w.first)continue;var r=w.first.reach;if(r!==was){was=r;log.push(w.performance.now().toFixed(0)+':'+r)}if(d.documentElement.classList.contains('whole'))break}
+await fr();var p=w.performance.getEntriesByType('paint').map(function(e){return e.name.slice(6,8)+e.startTime.toFixed(0)}).join(' '),q=w.performance.getEntriesByType('resource').filter(function(e){return/ground|knit|sew|sky/.test(e.name)}).map(function(e){return e.name.replace(/.*\//,'').replace(/\?.*/,'')+' '+e.startTime.toFixed(0)+'-'+e.responseEnd.toFixed(0)}).join(', ');
+var m=w.performance.getEntriesByType('mark').map(function(e){return e.name+e.startTime.toFixed(0)}).join(' ');
+out.push(page+' '+W+' paint '+p+' whole '+w.performance.now().toFixed(0)+'\n  '+log.join(' ')+'\n  '+q+'\n  '+m);o.textContent=out.join('\n');f.remove()}
+(async function(){var s=location.search.slice(1).split(';');for(var i=0;i<s.length;i++){var a=s[i].split(',');try{await one(a[0],+a[1],+a[2])}catch(e){out.push(String(e))}}out.push('all done '+navigator.hardwareConcurrency);o.textContent=out.join('\n')})();

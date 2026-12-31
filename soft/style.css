@@ -1,0 +1,922 @@
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #f6f3ec; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #211f19; }
+@property --quiet { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.72); }
+@property --underline { syntax: '<color>'; inherits: true; initial-value: rgba(33, 31, 25, 0.35); }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #9a4a12; }
+@property --label { syntax: '<color>'; inherits: true; initial-value: #2f5288; }
+@property --wash { syntax: '<color>'; inherits: true; initial-value: #e7d8c9; }
+@property --sky { syntax: '<color>'; inherits: true; initial-value: #6282b6; }
+@property --sew-under { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+
+:root {
+    color-scheme: light;
+    --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+    --paper: #f6f3ec;
+    --ink: #211f19;
+    --quiet: rgba(33, 31, 25, 0.72);
+    --underline: rgba(33, 31, 25, 0.35);
+    --accent: #9a4a12;
+    --label: #2f5288;
+    --wash: #e7d8c9;
+    --sky: #6282b6;
+    --fade: calc(var(--kh) * 20);
+    --soft: 1.5vh;
+    --dissolve: linear-gradient(to bottom,
+        #000 calc(100% - var(--fade)),
+        rgba(0, 0, 0, 0.972) calc(100% - var(--fade) * 0.9),
+        rgba(0, 0, 0, 0.896) calc(100% - var(--fade) * 0.8),
+        rgba(0, 0, 0, 0.784) calc(100% - var(--fade) * 0.7),
+        rgba(0, 0, 0, 0.648) calc(100% - var(--fade) * 0.6),
+        rgba(0, 0, 0, 0.5) calc(100% - var(--fade) * 0.5),
+        rgba(0, 0, 0, 0.352) calc(100% - var(--fade) * 0.4),
+        rgba(0, 0, 0, 0.216) calc(100% - var(--fade) * 0.3),
+        rgba(0, 0, 0, 0.104) calc(100% - var(--fade) * 0.2),
+        rgba(0, 0, 0, 0.028) calc(100% - var(--fade) * 0.1),
+        transparent);
+    --glimpse-day-wide: url(data:image/webp;base64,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);
+    --glimpse-day-tall: url(data:image/webp;base64,UklGRoQCAABXRUJQVlA4THgCAAAvDcAEAA2QSdvQK/49bx4i+j8BUG8PFLVtxJQ/0nvufUCUSJIaoSgUiv+/C0mhrqg7Um3bRo7Ky/d5/0G/6H/wTt7Js4hKR/IcPAf/fidjvb23vyRQngGAj6KowAAkCABjSFKSantt2979377RtnHXZlW+ATm27bbNex8AJee4iy24RbpZb5XjBy602rZVLXutJ7j+IgodaEEV2hHD3eHz+07E8cejlDr2ymcBRClKgKmVI7p1J2ntNkCJQyljQQpbUFC0FsAKRv4uAjydLwnQNhYUNmxaRdohQqXL5eR8feGrk9ErGMVZmcl1sU+gUin9Es0/fJnPP5CQ7RrsNf6iZI0JifsUdXtNBEjJUgh9xICVhbRI56R4k0YDHzNFCWERBERISiz8IHCuFKIicwcSTCkAgOCgyRHG88yv6YgdguEBASOCgFDIap5DvU9+8d6YgpTUeFkkiZhZqIy/5/F/MGq9rbAaphHGU9g1RmVEy3TPWgKulZ3jKEJIiqvKrjV+4Vmhrquc/fp8zfjI2X1zGHvPDPXYZ5TjNuuBcdLF7Kdlt5vwttW3m7h+6ar/2jPyaH5kpzbuha7Mn6fTZzbN9I40yeij4wursCALdfZ+Nt/Ry7K++fxjV6UFIzvSfb9vIBt5k5iEPcstiKXjHV4MmFNxrWqiuEAa/he6bLH7rI7SY1g069KOPe0yK8D0hIsZ9tHwoV/5PdtZLtX2MtWoVOOmsw2L5cdx8qZW2f5x+n78FQZUHDGz91pjfCbO4pT1/T+b3eKR+JoTnxITUsJooCm10xRdkYKuDINSPjS9vZzp2xkYCoxL2Z2iWTahTbyA9qgaGNVWAQ==);
+    --glimpse-dusk-wide: url(data:image/webp;base64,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);
+    --glimpse-dusk-tall: url(data:image/webp;base64,UklGRmICAABXRUJQVlA4TFYCAAAvDcAEAA0oaNuG6dvjD3oUIvqfuvAfKGrbBgp/sFW76zUgitq2gaohGH90xdDnsUlh20ZqqsfP/P0PF8LSNH8z4rncNm1eM9YzQ5w/CpwwrnJa5wMByAHApo1kOZxjZmbG141wE9yaNwi+mJkvnBikNSAIYJs2kmQXdvz/PzJDLMGRJMm1UtW7sx/wuBz3t7C0VisiDnxnHY92nT5JEQgyAFjDXbtKH47zZJGRjLGvH0oqJFIBDKPjeFxAAnLYIEVqIFAgLC0E0BY9GDJr8kGcWWIGj6w/JG53vvv+ew1AkiOILptECwvAMNlI5o99z510i2NRTc8S41EQEABTwPGI7yw2VVOUqXzJ7gyD8nxUEQJFoK0FxP9lD/HBZYuwDX6PEBxJwEamq2XN48Tz8J+tQQAJ5IOhHAAwjSnBhKJbonOtuJFJlkRSBQMxGGT69u+twOR+VRCcIEHrEpdueTZFEa+xn4RlffwJF0ltDaSw98jdtec1YOTaH7fP+G0/b9/54LNaqwJdgVSi85vkjKlBXue4z/LlIB67un62hNkiXw2XAyilGLRXczkznYUIRxqKGVa6Opxj1WPqE831W4CbXq2eZqCkIRuvg8N3TFguad9nfBR0mV8bL12r/sD2+Me0c1Ke7IBpRD3N1r3H9WN6e1+La6rnsnXjvZMFvelebTO7Rfgl5cjVq+wv4wZVo81W+RALi3gnfnrQ0N9+LRzeIH+zfYdskWaJcQeEBSOiDMgYHeoWGr2Dy26rfuZ/enH9Bz8FQEj5rzvoPUbABm7QT7gPWyoB);
+    --glimpse: var(--glimpse-day-wide);
+    --poster: url(stills/day-wide.webp);
+    --kw-w: 7px;
+    --kw: var(--kw-w);
+    --kh: calc(var(--kw) * 0.8);
+    --tile: calc(var(--kw) * 12) calc(var(--kh) * 15);
+    --gap: clamp(40px, 7vh, 56px);
+    --cloth-day: url(stills/paper-day.webp?v=20261231a);
+    --cloth-dusk: url(stills/paper-dusk.webp?v=20261231a);
+    --cloth: var(--cloth-day);
+    --was: var(--cloth-dusk);
+    transition-property: --paper, --ink, --quiet, --underline, --accent, --label, --wash, --sky;
+    transition-duration: var(--turn, 0s);
+    transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+:root[data-look="dusk"],
+.letterhead {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-look="dusk"] {
+    color-scheme: dark;
+    --paper: #231e22;
+    --ink: #ede3d9;
+    --quiet: rgba(237, 227, 217, 0.6);
+    --underline: rgba(237, 227, 217, 0.3);
+    --accent: #e2a27c;
+    --label: #e2b173;
+    --wash: #4b3a3b;
+    --sky: #495282;
+    --glimpse: var(--glimpse-dusk-wide);
+    --poster: url(stills/dusk-wide.webp);
+    --cloth: var(--cloth-dusk);
+    --was: var(--cloth-day);
+}
+
+@media (min-width: 725px) { :root { --kw-w: 8px; } }
+@media (min-width: 975px) { :root { --kw-w: 9px; } }
+@media (min-width: 1225px) { :root { --kw-w: 10px; } }
+@media (min-width: 1475px) { :root { --kw-w: 11px; } }
+@media (min-width: 1725px) { :root { --kw-w: 13px; } }
+@media (min-width: 1975px) { :root { --kw-w: 14px; } }
+
+/* and no bigger than eighty to the hero's height: thick enough on
+   a wide screen to be seen for wool from where its reader sits; in
+   whole px, as the steps are */
+@supports (width: round(1px, 1px)) and (height: 1svh) {
+    :root { --kw: max(7px, min(var(--kw-w), round(100svh / 80, 1px))); }
+}
+
+@media (max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px) {
+    :root { --glimpse: var(--glimpse-day-tall); --poster: url(stills/day-tall.webp); }
+    :root[data-look="dusk"] { --glimpse: var(--glimpse-dusk-tall); --poster: url(stills/dusk-tall.webp); }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+    position: relative;
+    min-height: 100%;
+    /* the bar's room is kept from the first paint, so that nothing moves over
+       when there is a page to scroll */
+    overflow-y: scroll;
+    background: var(--paper) var(--cloth) 0 0 / var(--tile) repeat;
+    -webkit-text-size-adjust: 100%;
+}
+
+.cloth {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--was) 0 0 / var(--tile) repeat;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Until the page's knitting is up, its paper lies under a veil of its
+   own colour: as soft as the picture is while it comes, and lifted as
+   the picture comes into focus, on the curve the picture sharpens on.
+   It lies over the cloth a turn lays (which comes after it in the page)
+   and under everything else. A page without the picture lifts it once
+   its cloth is knitted; and should neither ever come, it lifts anyway */
+html.js body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--paper);
+    pointer-events: none;
+    transition: opacity 1.8s cubic-bezier(0.5, 0, 0.15, 1), visibility 0s 1.8s;
+    animation: lift 1.8s cubic-bezier(0.5, 0, 0.15, 1) 12s forwards;
+}
+
+html.js.clothed.live body::after,
+html.js.clothed.still body::after {
+    opacity: 0;
+    visibility: hidden;
+}
+
+html.js.clothed:not(:has(.letterhead)) body::after {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@keyframes lift {
+    to { opacity: 0; visibility: hidden; }
+}
+
+/* forced colours keep a picture laid as a background; the knit would hide
+   the user's own Canvas behind it */
+@media (forced-colors: active) {
+    html { background-image: none; }
+    .cloth { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+}
+
+body {
+    color: var(--ink);
+    font: 17px/1.62 var(--serif);
+    font-kerning: normal;
+}
+
+body:has(.letterhead)::before {
+    content: '';
+    position: absolute;
+    top: -100vh;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: var(--sky);
+}
+
+::selection { background: var(--wash); color: var(--ink); }
+
+a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: auto;
+    --sew-under: var(--underline);
+    /* a pressed link answers in its thread's own colour; the grey box a
+       phone lays over a tap would only hide the stitches doing so */
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.14s ease, text-decoration-color 0.14s ease, --sew-under 0.14s ease;
+}
+
+a:hover,
+a:active {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+    --sew-under: var(--accent);
+}
+
+html.turning a,
+html.turning .places button {
+    transition: none;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+strong { font-weight: 700; }
+
+p, li { text-wrap: pretty; }
+
+.whole { white-space: nowrap; }
+
+h1, h2, h3 { text-wrap: balance; }
+
+.skip {
+    position: fixed;
+    left: -9999px;
+    top: 12px;
+    z-index: 300;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 6px 12px;
+    font: 14px/1.6 var(--serif);
+    text-decoration: none;
+}
+
+.skip:focus { left: 12px; }
+
+.letterhead {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 480px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 24px;
+    color: #f6f3ec;
+    touch-action: pan-y pinch-zoom;
+}
+
+.scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.scene::before,
+.scene::after {
+    content: '';
+    position: absolute;
+    -webkit-mask-image: var(--dissolve);
+    mask-image: var(--dissolve);
+    -webkit-mask-origin: content-box;
+    mask-origin: content-box;
+    -webkit-mask-clip: content-box;
+    mask-clip: content-box;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+}
+
+.scene::before {
+    inset: -8vh;
+    padding: 8vh;
+    background: var(--sky) var(--glimpse) center / cover no-repeat;
+    background-origin: content-box;
+    filter: blur(3.4vh);
+}
+
+.scene::after {
+    inset: -8vh;
+    inset: calc(-1 * round(8vh, 1px));
+    padding: 8vh;
+    padding: round(8vh, 1px);
+    background-position: 0 0, center;
+    background-size: calc(var(--kw) * 12) calc(var(--kh) * 15), cover;
+    background-repeat: repeat, no-repeat;
+    background-origin: content-box;
+    background-blend-mode: overlay, normal;
+    opacity: 0;
+    filter: blur(var(--soft));
+    transition: opacity 0.8s ease, filter 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px) {
+    .scene::before { background-position: 83.5% 66.2%; }
+    .scene::after { background-position: 0 0, 83.5% 66.2%; }
+}
+
+html.pic .scene::after {
+    background-image: none, var(--poster);
+}
+
+/* the cloth the page opened on stays, where there is no living one */
+html.js.held .scene::before,
+html.js.held .scene::after { content: none; }
+
+html.still .scene::after,
+html:not(.js) .scene::after {
+    background-image: url(stills/knit.webp?v=20261231a), var(--poster);
+}
+
+html.pic .scene::after,
+html:not(.js) .scene::after {
+    opacity: 1;
+}
+
+html.still .scene::after,
+html:not(.js) .scene::after {
+    inset: 0;
+    padding: 0;
+    filter: none;
+    transition: opacity 0.8s ease, filter 1.4s cubic-bezier(0.4, 0, 0.2, 1), top 0s 1.4s, right 0s 1.4s, bottom 0s 1.4s, left 0s 1.4s, padding 0s 1.4s;
+}
+
+.scene:has(#sky.drawn)::before,
+.scene:has(#sky.drawn)::after {
+    visibility: hidden;
+    transition: opacity 0.8s ease, visibility 0s 1.4s;
+}
+
+/* The first cloth, which the page opens on (index.html): the picture in its
+   stitches, sharp from the start. It comes up out of the white of the page
+   before it, once, and the living picture comes up over its like. Should it
+   never be laid the white goes anyway */
+.letterhead::before {
+    content: none;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #fff;
+    pointer-events: none;
+    animation: lift 0.7s cubic-bezier(0.3, 0, 0.3, 1) 2.5s both;
+}
+
+html.js .letterhead::before { content: ''; }
+html.js.laid .letterhead::before { animation-delay: 0s; }
+
+.first {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    max-width: none;
+}
+
+html.js:not(.still) .scene::before,
+html.js:not(.still) .scene::after { content: none; }
+
+html.js .scene { background: linear-gradient(var(--sky) 60%, transparent 90%); }
+
+#sky,
+.under {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+#sky.woven,
+.under.woven,
+.scene .alt.woven {
+    object-fit: fill;
+}
+
+#sky:not(.woven),
+.under:not(.woven),
+.scene .alt:not(.woven) {
+    -webkit-mask-image: var(--dissolve);
+    mask-image: var(--dissolve);
+}
+
+#sky {
+    opacity: 0;
+    transition: opacity 1.4s ease-in-out;
+}
+
+#sky.drawn { opacity: 1; }
+
+#sky.swap { transition-duration: 0.6s; }
+
+.under { opacity: 0; }
+
+.scene .alt {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.9s cubic-bezier(0.45, 0, 0.25, 1), visibility 0s 0.9s;
+}
+
+.scene .alt.on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.9s cubic-bezier(0.45, 0, 0.25, 1), visibility 0s;
+}
+
+html.afar .scene::before,
+html.afar .scene::after {
+    visibility: hidden;
+}
+
+.under.on { opacity: 1; }
+
+.letterhead .words {
+    position: relative;
+    top: -4vh;
+}
+
+/* The name and the line under it are not shown until they are sewn (sew.js
+   marks the page worded), and then in one go, as they will stay: from their
+   first letter to their last. Should no word of them ever come they are shown
+   as they are, printed */
+html.js:not(.worded) .letterhead .name,
+html.js:not(.worded) .letterhead .dateline,
+html.js:not(.worded) .looks { animation: fade 0.8s ease 5s both; }
+
+html.js.worded .letterhead [data-sew]:not(.sewn) { animation: fade 0.8s ease both; }
+
+.letterhead .sewn > .thread {
+    -webkit-mask: linear-gradient(to right, #000 46%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    mask: linear-gradient(to right, #000 46%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+}
+
+html.worded .letterhead .sewn > .thread {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    animation: along 1.5s cubic-bezier(0.4, 0.1, 0.4, 1) backwards;
+}
+
+html.worded .letterhead .dateline.sewn > .thread { animation-delay: 0.35s; }
+html.worded .letterhead .looks.sewn > .thread { animation-delay: 0.7s; }
+
+@keyframes along {
+    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+}
+
+@keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.letterhead .name {
+    font: 400 clamp(46px, max(7vw, min(12vw, 52px)), 100px)/1.08 var(--serif);
+    letter-spacing: -0.015em;
+    text-shadow: 0 0.02em 0.03em rgba(16, 24, 52, 0.7), 0.03em 0.09em 0.12em rgba(16, 24, 52, 0.5);
+    --sew-thread: rgb(246, 243, 236);
+}
+
+.letterhead .dateline {
+    margin: 10px 0 0;
+    font: 700 clamp(20px, max(min(5.4vw, 23px), 2.2vw), 32px)/1.4 var(--serif);
+    color: rgb(246, 243, 236);
+    text-shadow: 0 0.03em 0.06em rgba(16, 24, 52, 0.8), 0.04em 0.12em 0.2em rgba(16, 24, 52, 0.6);
+    --sew-thread: rgb(246, 243, 236);
+}
+
+/* Both are sewn as every other title is, with no line round them. What they
+   lie on is bright, so they throw a soft shadow on it, and the clouds part
+   behind them (sky.js) */
+.letterhead .words .sewn > .thread { filter: drop-shadow(0 1px 0.8px rgba(14, 20, 44, 0.85)) drop-shadow(1px 3px 4px rgba(14, 20, 44, 0.42)); }
+
+@media (min-width: 725px) {
+    .letterhead .words .sewn > .thread { filter: drop-shadow(0.5px 1.5px 1.2px rgba(14, 20, 44, 0.85)) drop-shadow(2px 5px 7px rgba(14, 20, 44, 0.42)); }
+}
+
+[data-sew] { position: relative; }
+
+.thread {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.sewn > .thread,
+.basting > .thread { display: block; }
+
+[data-sew].sewn,
+[data-sew].basting { text-shadow: none; }
+
+[data-sew].sewn { -webkit-text-fill-color: transparent; }
+
+[data-sew].sewn a,
+[data-sew].sewn button { text-decoration-color: transparent; }
+
+[data-sew].basting { transition: text-shadow 0.6s ease; }
+
+.basting > .thread { animation: fade 0.6s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .basting > .thread, html.worded .letterhead .sewn > .thread, .letterhead::before { animation-duration: 0.01s; animation-delay: 0s; }
+}
+
+@media (forced-colors: active) {
+    .sewn > .thread,
+    .basting > .thread { display: none; }
+    html.deep .words { -webkit-mask: none !important; mask: none !important; }
+    [data-sew].sewn { -webkit-text-fill-color: currentColor; }
+    [data-sew].sewn a,
+    [data-sew].sewn button { text-decoration-color: currentColor; }
+}
+
+/* The switch between day and evening: a line sewn into the dark foot of the
+   meadow, where it reads by either light, underlined as every link is */
+.looks {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: max(calc(var(--kh) * 3), env(safe-area-inset-bottom));
+    /* on a screen lower than the hero ever is, still on the screen */
+    bottom: calc(max(0px, 480px - 100svh) + max(var(--kh) * 3, env(safe-area-inset-bottom)));
+    display: none;
+    pointer-events: none;
+    font: 700 clamp(17px, 1.35vw, 20px)/1.5 var(--serif);
+    color: rgb(246, 243, 236);
+    --e: rgba(16, 22, 18, 0.85);
+    text-shadow: 0.8px 0 var(--e), -0.8px 0 var(--e), 0 0.8px var(--e), 0 -0.8px var(--e), 0.5px 1px 1.5px var(--e);
+    --sew-ground: #1c2717;
+    --sew-thread: rgb(246, 243, 236);
+    --sew-edge: rgb(18, 24, 20);
+    --sew-under: rgb(246, 243, 236);
+}
+
+html.js .looks { display: block; }
+
+.looks button {
+    padding: 10px 18px;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-shadow: inherit;
+    -webkit-text-fill-color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-skip-ink: auto;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.looks button:hover,
+.looks button:active {
+    color: rgb(250, 214, 118);
+    --sew-thread: rgb(250, 214, 118);
+    --sew-under: rgb(250, 214, 118);
+}
+
+@media (hover: none) {
+    .looks button:hover:not(:active) {
+        color: inherit;
+        --sew-thread: rgb(246, 243, 236);
+        --sew-under: rgb(246, 243, 236);
+    }
+}
+
+.looks button:focus { outline: none; }
+
+.looks button:focus-visible {
+    outline: 2px solid rgb(246, 243, 236);
+    outline-offset: -4px;
+    border-radius: 6px;
+}
+
+.places {
+    position: absolute;
+    left: calc(max(22px, env(safe-area-inset-left)) + 90px);
+    top: max(22px, env(safe-area-inset-top));
+    height: 18px;
+    display: none;
+    align-items: center;
+    font: italic 400 15px/1 var(--serif);
+    color: var(--quiet);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.9s ease, visibility 0s 0.9s;
+}
+
+html.sky .places:not([hidden]) { display: flex; }
+
+html.live .places,
+html.still .places,
+html.placed .places {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.9s ease 0.5s, visibility 0s 0.5s;
+}
+
+.places .place {
+    min-width: 6.6em;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.places button {
+    width: 26px;
+    height: 26px;
+    margin: -4px 0;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: 400 21px/1 var(--serif);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.places button:hover { color: var(--ink); transform: scale(1.12); }
+
+.places button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+main {
+    max-width: 34em;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+main { padding-top: var(--gap); }
+
+section { margin-bottom: calc(var(--gap) * 1.3); scroll-margin-top: 24px; }
+
+section:last-child { margin-bottom: 0; }
+
+h2 {
+    font: italic 400 21px/1.4 var(--serif);
+    margin-bottom: 12px;
+    color: var(--label);
+}
+
+p { margin-bottom: 14px; }
+
+p:last-child { margin-bottom: 0; }
+
+.small {
+    font: 400 15px/1.8 var(--serif);
+    color: var(--quiet);
+}
+
+/* a title is a link like any other on the page, and says so: where no
+   pointer hovers (a phone) its colour alone never could */
+.stratum h3 { font: 400 25px/1.25 var(--serif); }
+
+.stratum h3 a { text-underline-offset: 0.14em; }
+
+.stratum p { margin: 6px 0 0; }
+
+.stratum.memory { margin-top: 30px; }
+
+.stratum ul { list-style: none; margin-top: 6px; }
+
+.stratum li { line-height: 1.4; }
+
+.stratum li + li { margin-top: 8px; }
+
+.certs > div + div { margin-top: 24px; }
+
+/* The ground (ground.js). What follows is for a page that has it, or is
+   about to: html is deep from the head's script on, so the words are laid
+   out in their hollows from the first, and is so no more should the
+   ground turn out not to come. Each stratum is a screen deep, more or
+   less, its words in the middle of it; the layer under them all is
+   knitted, and lies where the lattice puts it. */
+html.deep { --fade: calc(var(--kh) * 7); background: #0c1022; }
+
+/* the picture is rooted in it: only its last few rows are let go of, into
+   the green the turf is knitted over */
+html.deep .letterhead { background: linear-gradient(transparent 80%, #3f4a27 96%); }
+html.deep[data-look="dusk"] .letterhead { background: linear-gradient(transparent 80%, #1c2829 96%); }
+
+html.deep main {
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+    --ink: #f5ead8;
+    --quiet: #dccdb8;
+    --underline: rgba(245, 234, 216, 0.45);
+    --accent: #ffbf73;
+    --label: #ecb878;
+    --sew-ground: #2a1712;
+    --sew-edge: #160b09;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* until it is knitted the words lie on plain earth */
+html.deep:not(.whole) main { background: linear-gradient(#2f1e14, #2f1e14 18%, #4a2a1c 30%, #2a0f0c 50%, #161a28 70%, #10142a); }
+
+html.deep section { margin: 0; }
+
+html.deep .stratum {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    min-height: 100vh;
+    min-height: max(620px, 100svh);
+    padding: 0 24px;
+    text-align: center;
+}
+
+html.deep .stratum.now { min-height: max(700px, 108svh); }
+html.deep .stratum.memory { min-height: max(640px, 100svh); }
+html.deep .stratum.cave { min-height: max(760px, 118svh); padding-bottom: 12svh; }
+html.deep .stratum.rock { min-height: 0; padding-top: clamp(90px, 14svh, 150px); padding-bottom: clamp(70px, 10svh, 120px); }
+/* the night has the first of the morning under it, and the mountain */
+html.deep .stratum.sky { min-height: max(640px, 104svh); padding-bottom: clamp(130px, 22svh, 210px); }
+
+html.deep .words {
+    width: fit-content;
+    max-width: 100%;
+    text-shadow: 0 1px 3px rgba(12, 5, 4, 0.7);
+}
+
+html.deep h2 {
+    font-size: clamp(21px, 1.9vw, 27px);
+    margin-bottom: 6px;
+}
+
+html.deep .entry h3 {
+    font-size: clamp(44px, 6vw, 86px);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+}
+
+html.deep .entry h3 a {
+    text-decoration-thickness: clamp(1.5px, 0.16vw, 2.5px);
+    text-underline-offset: 0.13em;
+}
+
+/* the thread ends sewn in under this one, which is line enough */
+html.deep .stratum.sky h3 a { text-decoration-line: none; }
+
+html.deep .entry p {
+    margin-top: 14px;
+    font-size: clamp(18px, 1.65vw, 23px);
+    line-height: 1.45;
+}
+
+html.deep .small {
+    margin-top: 44px;
+    font-size: clamp(18px, 1.5vw, 21px);
+}
+
+html.deep .certs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    column-gap: clamp(40px, 5.5vw, 88px);
+    margin-top: 18px;
+}
+
+html.deep .certs > div { margin: 0; max-width: 19em; }
+
+html.deep .certs h3 { font-size: clamp(25px, 2.2vw, 32px); }
+
+html.deep .certs ul { margin-top: 12px; }
+
+html.deep .certs li { font-size: 17px; }
+
+@media (max-width: 900px) {
+    html.deep .certs { grid-template-columns: minmax(0, 1fr); row-gap: 38px; justify-items: center; }
+}
+
+@media (max-width: 700px) {
+    /* the cell stands on end, its poles over and under the words */
+    html.deep .stratum.now { min-height: max(760px, 125svh); }
+    html.deep .entry h3 { font-size: clamp(34px, 11vw, 56px); }
+    html.deep .entry p { max-width: 15em; margin-left: auto; margin-right: auto; }
+}
+
+/* its strips, each a canvas scaled to the stitch. They begin in the hero's
+   foot, whose grass is rooted in them, so they lie on the page itself, over
+   the picture and under the words */
+.ground {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ground div { position: absolute; left: 0; }
+
+.ground > canvas { position: absolute; display: block; }
+
+.ground div canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* the thread that runs down through it, and the needle */
+.yarn {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.yarn canvas { position: absolute; display: block; }
+.yarn .live { left: 0; top: 0; }
+
+
+html:not(.deep) .ground, html:not(.deep) .yarn { display: none; }
+
+@media (forced-colors: active) {
+    .ground, .yarn { display: none; }
+    html.deep .stratum.sky h3 a { text-decoration-line: underline; }
+    html.deep main { background: Canvas; }
+}
+
+.gone {
+    min-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    text-align: center;
+}
+
+.gone .name {
+    font: 400 clamp(29px, 5vw, 38px)/1.1 var(--serif);
+    letter-spacing: -0.01em;
+}
+
+.gone .name a { text-decoration: none; color: var(--ink); }
+.gone .name a:hover { color: var(--accent); }
+
+.gone p { margin: 0; }
+
+.gone a { color: var(--accent); }
+
+@media (pointer: coarse) {
+    .places { left: calc(max(22px, env(safe-area-inset-left)) + 104px); }
+    .places button { width: 36px; height: 36px; margin: -9px 0; }
+}
+
+@media (max-width: 540px) {
+    body { font-size: 16px; }
+    main { padding-left: 20px; padding-right: 20px; }
+
+    .letterhead { padding: 0 20px; }
+}
+
+@media (max-width: 310px) {
+    .places .place { min-width: 5.2em; }
+}
+
+@media print {
+    html.deep main { background: none; --ink: #211f19; --quiet: rgba(33, 31, 25, 0.72); --label: #211f19; }
+    html.deep .stratum { min-height: 0 !important; display: block; text-align: left; padding: 0 0 18px !important; }
+    html.deep .entry h3 { font-size: 22px; }
+    :root, :root[data-look] {
+        color-scheme: light;
+        --paper: #fff;
+        --ink: #211f19;
+        --quiet: rgba(33, 31, 25, 0.72);
+        --underline: rgba(33, 31, 25, 0.35);
+        --accent: #9a4a12;
+    }
+    body { background: #fff; }
+    body:has(.letterhead)::before { display: none; }
+    main { max-width: none; padding: 0; }
+    html { background: #fff; }
+    .skip, .scene, .looks, .places, .load, .thread, .cloth, .ground, .yarn { display: none !important; }
+    body::after { display: none !important; }
+    html.deep .words { -webkit-mask: none !important; mask: none !important; }
+    [data-sew].sewn { -webkit-text-fill-color: currentColor; }
+    [data-sew].sewn a,
+    [data-sew].sewn button { text-decoration-color: currentColor; }
+    .letterhead { height: auto; min-height: 0; padding: 0 0 32px; color: #000; }
+    .letterhead .words { top: 0; }
+    .letterhead .name, .letterhead .dateline { text-shadow: none; }
+    .letterhead .dateline { color: #555; }
+    a { color: #000; text-decoration: none; }
+    #contact a[href^="http"]::after {
+        content: " (" attr(href) ")";
+        font-size: 10px;
+        color: var(--quiet);
+    }
+    .entry { break-inside: avoid; }
+}

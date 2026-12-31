@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PYjXRA1CCvzFJ4pnHgvF8uLVdUclnbAHUztGO9bJdco=' 'sha256-C9lAth4Ms07LBpWxRWlkr2LR8+41j/lzTO560FAGZb4='; style-src 'self'; img-src 'self' https://raw.githubusercontent.com data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="theme-color" content="#6282b6">
+    <meta name="description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta name="author" content="Mattias Rask">
+    <title>Mattias Rask</title>
+
+    <link rel="canonical" href="https://0mattias.github.io/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://0mattias.github.io/">
+    <meta property="og:title" content="Mattias Rask">
+    <meta property="og:description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta property="og:image" content="https://0mattias.github.io/og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The name Mattias Rask, with Software Developer beneath it, embroidered over a knitted alpine meadow and the Matterhorn, a needle drawing the thread on out of its last letter.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mattias Rask">
+    <meta name="twitter:description" content="Software engineer in Boston building security tools, AI agents, and low-level systems.">
+    <meta name="twitter:image" content="https://0mattias.github.io/og.jpg">
+
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%23211f19'/%3E%3Ctext%20x='32'%20y='47'%20font-family='Charter,Georgia,serif'%20font-size='42'%20fill='%23f6f3ec'%20text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+    <script>
+    (function () {
+        var d = document.documentElement, look = '', sky = { day: '#6282b6', dusk: '#495282' };
+        try {
+            look = new URLSearchParams(location.search).get('look') || sessionStorage.getItem('look') || '';
+        } catch (err) {}
+        /* no look asked for and none chosen on this visit: the reader's own
+           hour. Day while their sun is well up, the afternoon's from five
+           until seven the next morning */
+        if (!/^(day|dusk)$/.test(look)) {
+            var hr = new Date().getHours();
+            look = hr >= 7 && hr < 17 ? 'day' : 'dusk';
+        }
+        d.setAttribute('data-look', look);
+        d.className += ' js deep clothed';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', sky[look]);
+        /* the meadow's script never came: its still stands sharp, as it does without WebGL */
+        addEventListener('error', function (ev) {
+            var src = ev.target && ev.target.src || '';
+            if (/\/sky\.js/.test(src)) d.classList.add('still');
+            if (/\/sew\.js/.test(src)) d.classList.add('worded');
+            /* nor the ground's: the words stand on the paper, as they do with no script */
+            if (/\/(ground|knit)\.js/.test(src)) {
+                d.classList.remove('deep');
+                first.free();
+            }
+        }, true);
+        /* The page opens on its cloth, not on a blur of it: the picture, as fine as
+           the stitches are, and one stitch of the knitting, here so that they are at hand
+           before anything is painted; a wide screen's, which are larger, are asked
+           for now. The script after the hero's own lays them */
+        function pic(src) {
+            var im = new Image();
+            im.src = src;
+            return im;
+        }
+        var data = 'data:image/webp;base64,', first = window.first = {
+            tall: matchMedia('(max-aspect-ratio: 3/2), (max-width: 720px) and (max-height: 480px)'),
+            slim: matchMedia('(max-width: 699px), (max-aspect-ratio: 6/5)'),
+            day: { tall: pic(data + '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'), grass: pic(data + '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') },
+            dusk: { tall: pic(data + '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'), grass: pic(data + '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') },
+            yarn: pic(data + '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'),
+            of: function (look) {
+                var its = first[look];
+                /* what is neither narrow nor upright has a lower meadow, of fewer rows */
+                return [first.tall.matches ? its.tall : its.wide || (its.wide = pic('stills/first-' + look + '.webp')), first.slim.matches ? its.grass : its.broad || (its.broad = pic('stills/first-grass-' + look + '.webp'))];
+            }
+        };
+        first.of(look);
+        /* The ground under the hero is knitted while the page opens, from the top
+           down (ground.js). Whoever sets off before all of it is there glides as
+           far as it reaches, slower towards its edge, and on as it grows, so that
+           nobody ever sees it come: for no more than three seconds, however slow
+           it is. A flick runs out as it would have by itself */
+        var sum = 0, at = 0, speed = 0, then = 0, last = 0, beat = 0, ease = 0, limit = 0, held = false, free = false, how = { passive: false };
+        first.reach = 0;
+        first.down = function () { beat = beat || sum && requestAnimationFrame(glide); };
+        function glide(now) {
+            var by = Math.min(Math.max(now - last, 8), 50), room = Math.floor(first.reach - innerHeight - window.pageYOffset), y = sum;
+            last = now;
+            beat = 0;
+            if (!held) y *= 1 - Math.exp(-by / ease);
+            if (!free) y = Math.min(y, Math.max(room, 0) * (1 - Math.exp(-by / 70)));
+            y = y > 0 ? Math.ceil(y) : Math.floor(y);
+            sum = Math.abs(sum - y) < 1 ? 0 : sum - y;
+            if (y) window.scrollBy({ top: y, behavior: 'instant' });
+            if (sum && (free || room > 0)) first.down();
+            else if (!sum && free && !held) leave();
+        }
+        function on(ev, by, soft) {
+            if (!ev.cancelable) return;
+            ev.preventDefault();
+            sum += by;
+            ease = soft;
+            first.asked = !free;
+            first.down();
+            if (sum > 0) limit = limit || setTimeout(function () { first.free(); }, 3000);
+        }
+        function wheel(ev) {
+            if (!ev.ctrlKey) on(ev, ev.deltaY * [1, 18, innerHeight][ev.deltaMode], 30);
+        }
+        function touch(ev) {
+            /* a finger stops the page where it is going, and one that waits still waits */
+            if (beat || free) sum = 0;
+            speed = 0;
+            if (free) return leave();
+            at = ev.touches[0].clientY;
+            then = ev.timeStamp;
+        }
+        function move(ev) {
+            if (ev.touches.length > 1) return;
+            var y = ev.touches[0].clientY, ms = Math.max(ev.timeStamp - then, 1);
+            held = true;
+            speed += ((at - y) / ms - speed) * Math.min(ms / 30, 1);
+            on(ev, at - y, 325);
+            at = y;
+            then = ev.timeStamp;
+        }
+        function lift(ev) {
+            if (!held) return;
+            held = false;
+            if (ev.timeStamp - then < 60) sum += speed * 325;
+            if (sum) first.down();
+            else if (free) leave();
+        }
+        function key(ev) {
+            var by = { PageDown: 0.9, ' ': 0.9, ArrowDown: 0.06, End: 99 }[ev.key];
+            if (by && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !/^(A|BUTTON)$/.test(ev.target.tagName)) on(ev, by * innerHeight, 60);
+        }
+        var all = { wheel: wheel, touchstart: touch, touchmove: move, touchend: lift, touchcancel: lift, keydown: key };
+        function leave() {
+            for (var n in all) removeEventListener(n, all[n], how);
+        }
+        first.free = function () {
+            clearTimeout(limit);
+            first.free = function () {};
+            free = true;
+            first.asked = false;
+            if (sum) first.down();
+            else if (!held) leave();
+        };
+        for (var n in all) addEventListener(n, all[n], how);
+        /* no ground is coming */
+        addEventListener('load', function () { if (!d.classList.contains('deep')) first.free(); });
+    })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=20261231b">
+    <link rel="preload" href="stills/wool.webp?v=20261231a" as="image" crossorigin="anonymous" fetchpriority="high">
+    <script src="knit.js?v=20261231b" fetchpriority="high" defer></script>
+    <script src="ground.js?v=20261231b" fetchpriority="high" defer></script>
+    <script src="sew.js?v=20261231b" defer></script>
+    <script src="sky.js?v=20261231b" fetchpriority="low" defer></script>
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Mattias Rask",
+        "url": "https://0mattias.github.io/",
+        "jobTitle": "Software Engineer",
+        "description": "Software engineer in Boston building security tools, AI agents, and low-level systems.",
+        "address": {"@type": "PostalAddress", "addressLocality": "Boston", "addressRegion": "MA", "addressCountry": "US"},
+        "hasCredential": [
+            {"@type": "EducationalOccupationalCredential", "name": "Claude Certified Architect, Professional (CCAR-P)", "credentialCategory": "certification", "recognizedBy": {"@type": "Organization", "name": "Anthropic"}, "url": "https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Network Associate (CCNA)", "credentialCategory": "certification", "url": "https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: Cybersecurity", "credentialCategory": "certification", "url": "https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: Networking", "credentialCategory": "certification", "url": "https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Cisco Certified Support Technician: IT Support", "credentialCategory": "certification", "url": "https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url"},
+            {"@type": "EducationalOccupationalCredential", "name": "Anthropic Cyber Verification Program", "credentialCategory": "verification"},
+            {"@type": "EducationalOccupationalCredential", "name": "Claude Partner Badge: Claude Code (Anthropic)", "credentialCategory": "certification", "url": "https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url"}
+        ],
+        "sameAs": ["https://github.com/0Mattias", "https://www.linkedin.com/in/mattiasrask"]
+    }
+    </script>
+<link rel="stylesheet" href="ch.css"></head>
+
+<body>
+
+    <a class="skip" href="#main">skip to content</a>
+
+    <header class="letterhead">
+        <div class="scene" aria-hidden="true"><canvas id="sky"></canvas></div>
+        <div class="words">
+            <h1 class="name" data-sew>Mattias Rask</h1>
+            <p class="dateline" data-sew>Software Developer</p>
+        </div>
+        <p class="looks" data-sew="still"><button type="button" data-look="dusk">Switch to evening</button></p>
+    <script>
+    /* The first cloth: the picture knitted on a canvas, each stitch in its own
+       colour, lit as it lies there, with what shows of the rows above and below
+       it, and the fibres of the yarn over them. The living one (sky.js) comes up
+       over it, and it is taken away. Until that listens, the switch answers from
+       here */
+    (function () {
+        var d = document.documentElement, first = window.first, scene = document.querySelector('.scene'), turn = document.querySelector('.looks button'), cv = document.createElement('canvas'), laid = '';
+        function sheet(w, h) {
+            var c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            return c;
+        }
+        /* the switch says what a press of it brings */
+        first.tell = function (look) {
+            turn.setAttribute('data-look', look === 'day' ? 'dusk' : 'day');
+            turn.firstChild.data = look === 'day' ? 'Switch to evening' : 'Switch to day';
+        };
+        first.lay = function () {
+            if (!cv.parentNode) return;
+            var look = d.getAttribute('data-look'), tall = first.tall.matches, its = first.of(look), im = its[0], grass = its[1];
+            var wait = [im, grass, first.yarn].filter(function (i) { return !i.naturalWidth; })[0];
+            if (wait) {
+                wait.onload = first.lay;
+                return;
+            }
+            /* a phone says it is resized whenever its bars come or go */
+            var W = scene.offsetWidth, H = scene.offsetHeight, key = [W, H, window.devicePixelRatio, im.src.length, im.src.slice(-40)].join();
+            if (key === laid) return;
+            laid = key;
+            cv.style.cssText = 'width:var(--kw)';
+            var kw = parseFloat(getComputedStyle(cv).width) || 7, kh = kw * 0.8;
+            var n = Math.ceil(W / kw), m = Math.ceil(H / kh), S = Math.round(kw * Math.min(window.devicePixelRatio || 1, 2)), h = Math.round(m * S * 0.8), w = n * S;
+            /* each stitch's colour, off the picture as the hero is covered by it */
+            var g = sheet(n, m), gx = g.getContext('2d'), as = tall ? 0.7 : 4, pw = Math.max(W, H * as), ph = pw / as;
+            gx.imageSmoothingQuality = 'high';
+            gx.drawImage(im, (W - pw) * (tall ? 0.835 : 0.5) / kw, (H - ph) * (tall ? 0.662 : 0.5) / kh, pw / kw, pw / kw * im.naturalHeight / im.naturalWidth);
+            /* and the meadow before it (ground.js), which grows from the left edge and
+               from the brow it stands on, as high as that is far down */
+            var brow = Math.round(H / kh) - 6, up = 48 * Math.max(brow / 121, 0.5), over = grass.naturalHeight - 6, x;
+            if (!first.slim.matches && Math.abs(up - over) < 6) up = over;
+            gx.imageSmoothingEnabled = false;
+            for (x = 0; x < n; x += grass.naturalWidth) {
+                /* where it is laid again it lies lower, clear of the skyline that comes */
+                gx.drawImage(grass, 0, 0, grass.naturalWidth, over, x, brow - up + (x ? 9 : 0), grass.naturalWidth, up);
+                gx.drawImage(grass, 0, over, grass.naturalWidth, 6, x, brow, grass.naturalWidth, m - brow);
+            }
+            /* the yarn, four stitches by five: how light it is in either look, half white
+               being its own colour, and whose it is at each px */
+            var P = 4 * S, one = sheet(P, P), ox = one.getContext('2d'), cx = cv.getContext('2d'), t = sheet(w, h), tx = t.getContext('2d');
+            ox.imageSmoothingQuality = 'high';
+            function plane(k) {
+                ox.drawImage(first.yarn, 0, 64 * k, 64, 64, 0, 0, P, P);
+                return ox.getImageData(0, 0, P, P).data;
+            }
+            var light = plane(look === 'dusk' ? 1 : 0), whose = plane(2);
+            function lay(c, by, f) {
+                var p = ox.createImageData(P, P), s = sheet(P, P), i;
+                for (i = 0; i < p.data.length; i += 4) f(p.data, i);
+                s.getContext('2d').putImageData(p, 0, 0);
+                c.globalCompositeOperation = by;
+                c.fillStyle = c.createPattern(s, 'repeat');
+                c.fillRect(0, 0, w, h);
+            }
+            function dyed(c, by) {
+                c.imageSmoothingEnabled = false;
+                c.drawImage(g, 0, by * S * 0.8, w, m * S * 0.8);
+            }
+            cv.width = w;
+            cv.height = h;
+            dyed(cx, 0);
+            [1, -1].forEach(function (o) {
+                lay(tx, 'copy', function (d, i) { d[i + 3] = (128 - whose[i]) * o * 2.2; });
+                tx.globalCompositeOperation = 'source-in';
+                dyed(tx, o);
+                cx.drawImage(t, 0, 0);
+            });
+            /* what is darker than its colour, and what is lighter */
+            lay(cx, 'multiply', function (d, i) { d[i] = d[i + 1] = d[i + 2] = light[i] * 2; d[i + 3] = 255; });
+            lay(cx, 'color-dodge', function (d, i) { d[i] = d[i + 1] = d[i + 2] = 255 - 32640 / Math.max(light[i], 128); d[i + 3] = 255; });
+            t.width = t.height = 1;
+            cv.style.cssText = 'width:' + n * kw + 'px;height:' + m * kh + 'px';
+            d.classList.add('laid');
+            first.up = true;
+        };
+        first.done = function () {
+            first.up = false;
+            removeEventListener('resize', first.lay);
+            if (cv.parentNode) cv.parentNode.removeChild(cv);
+            cv.width = cv.height = 1;
+        };
+        cv.className = 'first';
+        scene.insertBefore(cv, scene.firstChild);
+        addEventListener('resize', first.lay);
+        turn.addEventListener('click', function () {
+            var look = turn.getAttribute('data-look');
+            if (d.classList.contains('sky')) return;
+            try { sessionStorage.setItem('look', look); } catch (err) {}
+            d.setAttribute('data-look', look);
+            first.tell(look);
+            first.lay();
+        });
+        first.tell(d.getAttribute('data-look'));
+        first.lay();
+    })();
+    </script>
+    </header>
+
+    <main id="main">
+
+        <section id="now">
+            <div class="stratum now">
+                <div class="words">
+                    <h2 data-sew="still">now</h2>
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://anaphase.ai/" target="_blank" rel="noopener noreferrer">anaphase.ai</a></h3>
+                        <p><span class="whole">Open-source</span> AI research group.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stratum memory">
+                <div class="words">
+                    <div class="entry" data-sew="still">
+                        <h3><a href="https://github.com/0Mattias/bettermemory" target="_blank" rel="noopener noreferrer">bettermemory</a></h3>
+                        <p><span class="whole">Open-source</span> coding agent memory.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="baritone" class="stratum cave" aria-label="Baritone">
+            <div class="words">
+                <div class="entry" data-sew="still">
+                    <h3><a href="https://github.com/cabaletta/baritone" target="_blank" rel="noopener noreferrer">Baritone</a></h3>
+                    <p>google maps for block game</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="certs" class="stratum rock">
+            <div class="words">
+                <h2 data-sew="still">certs</h2>
+                <div class="certs">
+                    <div data-sew="still">
+                        <h3>Anthropic</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/a7a2b443-5fba-49c4-a068-0e84387325be" target="_blank" rel="noopener noreferrer">Claude Certified Architect, Professional (<span class="whole">CCAR-P</span>)</a></li>
+                            <li>Cyber Verification Program</li>
+                            <li><a href="https://www.credly.com/badges/cbf95db0-eea3-47ac-8917-c050d514ed53/public_url" target="_blank" rel="noopener noreferrer">Claude Partner Badge: Claude Code</a></li>
+                        </ul>
+                    </div>
+                    <div data-sew="still">
+                        <h3>Cisco</h3>
+                        <ul>
+                            <li><a href="https://www.credly.com/badges/baafdf3b-ad3c-499d-9048-1e284973c597/public_url" target="_blank" rel="noopener noreferrer">CCNA</a></li>
+                            <li>CCST in <a href="https://www.credly.com/badges/59b8cf25-5772-4666-b70b-3b246f8f3856/public_url" target="_blank" rel="noopener noreferrer">Cybersecurity</a>, <a href="https://www.credly.com/badges/ad5c05b2-f026-48c8-b0bf-4adf0138b74a/public_url" target="_blank" rel="noopener noreferrer">Networking</a>, and <a href="https://www.credly.com/badges/aa0f5642-5627-4bc9-8b54-8734fc828822/public_url" target="_blank" rel="noopener noreferrer">IT Support</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="stratum sky">
+            <div class="words">
+                <h2 data-sew="still">contact</h2>
+                <div class="entry" data-sew="still">
+                    <h3><a href="mailto:rask@duck.com">rask@duck.com</a></h3>
+                </div>
+                <p class="small" data-sew="still"><a href="https://github.com/0Mattias" target="_blank" rel="me noopener noreferrer">GitHub</a> &middot; <a href="https://www.linkedin.com/in/mattiasrask" target="_blank" rel="me noopener noreferrer">LinkedIn</a></p>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+
+</html>
