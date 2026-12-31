@@ -360,10 +360,10 @@ function dig(L) {
       if (hash(q, w, 31) > 0.34) continue;
       if (o) { var st = by((q + 0.2 + 0.6 * hash(q, w, 33)) * S, (w + 0.2 + 0.6 * hash(q, w, 34)) * S); if (st && st[0] < 4.4) continue; }
       var r = 1 + 2.9 * Math.pow(hash(q, w, 32), 1.6), ex = x - (q + 0.2 + 0.6 * hash(q, w, 33)) * S, ey = (Y - (w + 0.2 + 0.6 * hash(q, w, 34)) * S) * 1.25, d = Math.sqrt(ex * ex + ey * ey) / r * (0.86 + 0.28 * noise(ex * 0.5 + q, ey * 0.5 + w, 35));
-      if (d < 1.12) {
+      if (r > 1.7 && d < 1.12) {
         var nz = Math.sqrt(Math.max(1 - d * d, 0)), li = clamp((-0.5 * ex - 0.62 * ey) / r + 0.62 * nz, 0, 1), cs = mix(hex('#8d7f70'), hex('#b98f68'), hash(q, w, 36));
         c = mix(c, mul(cs, 0.16 + 0.9 * li), 1 - ss(0.95, 1.12, d));
-      } else if (d < 1.6 && ex + ey > 0) c = mul(c, 0.7);
+      } else if (r > 1.7 && d < 1.6 && ex + ey > 0) c = mul(c, 0.7);
     }
     if (out < 9) {
       /* the lip of the hollow: lit where it turns to the light */
@@ -376,8 +376,6 @@ function dig(L) {
   function plasm(x, Y, o) {
     var d = -o[0], u = P.wide ? x - P.cx : Y - P.cy, v = P.wide ? Y - P.cy : x - P.cx, q = Math.abs(u) - P.pole, near = Math.exp(-(q * q + v * v) / (P.A * P.A * 1.7));
     var n = fbm(x * 0.06, Y * 0.06, 4, 26), c = mix(PLASM, GLOW, clamp(0.55 * (n - 0.3) + 0.5 * near + 0.22 * Math.exp(-d / 7), 0, 1));
-    /* grains adrift in it */
-    if (hash(Math.floor(x), Math.floor(Y / RHO), 27) > 0.97) c = add(c, WALL, 0.015 + 0.035 * hash(Math.floor(x), Math.floor(Y / RHO), 28));
     /* the shade of the lip over it, up and to the left; the light it catches across from that */
     var turn = -(o[1] * 0.6 + o[2] * 0.75);
     c = mul(c, 1 - 0.72 * clamp(turn + 0.35, 0, 1) * Math.exp(-d / 5));
@@ -449,7 +447,7 @@ function dig(L) {
   /* how deep the bands go there: less beside the words, where there is
      little room */
   function laid(i) { var c = Math.cos(i / TURNS * 6.2832); return RIND + (wide ? 5.6 - 1.2 * c * c : 3.6 - 2.1 * c * c) + (wide ? 1.3 : 0.7) * Math.sin(i / TURNS * 6.2832 * 3 + 1) * (1 - 0.7 * c * c); }
-  function inDark(x, Y) { var u = (x - GX) / HX, v = (Y - GY) / HY; u *= u; v *= v; return u * u * (wide ? Math.sqrt(1 / Math.max(u, 0.01)) : 1) + v * v; }
+  function inDark(x, Y) { var v = (Y - GY) / HY, u = (x - GX) / HX / (wide ? 1 : 1 - 0.1 * ss(-0.35, -0.6, v) - 0.17 * ss(0.05, 0.3, v) - 0.1 * ss(0.3, 0.8, v)); u *= u; v *= v; return u * u * (wide ? Math.sqrt(1 / Math.max(u, 0.01)) : 1) + v * v; }
   function grow() {
     var n = W * gn, i, x, y, X, Y, k, p = 6.2832 / TURNS, px = [], py = [], no = 0;
     deeps = new Float32Array(n).fill(-99); norm = new Int16Array(n); gem = new Int16Array(n); dye = new Float32Array(n * 3); face = new Float32Array(n); tips = new Float32Array(n);
@@ -464,59 +462,143 @@ function dig(L) {
       deeps[k] = Math.sqrt(near) * (r < R ? 1 : -1);
       norm[k] = at;
     }
-    /* small ones first, all round; then larger; then the few that are the
-       largest, over them */
-    var u = wide ? 1.6 : 1, SORTS = wide ? [[2.3, 0.4, 0.25, 0.95, 0.5, 0.5], [3.7, 0.5, 0.3, 1.35, 0.5, 0.78], [6.4, 0.7, 0.35, 1.7, 0.7, 0.95], [17, 0.95, 0.1, 2.6, 0.5, 1.06]] : [[2.3, 0.45, 0.3, 0.95, 0.45, 0.5], [3.7, 0.55, 0.35, 1.25, 0.45, 0.78], [6, 0.75, 0.35, 1.55, 0.6, 0.97], [13, 0.95, 0.1, 2.3, 0.45, 1.08]];
-    SORTS.forEach(function (o, z) {
-      for (var s = o[0] * u * 0.5; s < ROUNDS - o[0] * u * 0.4; no++) {
+    /* the few in front stand clear of each other all round, a smaller one
+       behind each gap between them, and low dark ones at their feet */
+    if (!wide) return spears();
+    var stands = Math.round(ROUNDS / 12.5);
+    RANKS.forEach(function (o, z) {
+      var n = stands * o[0];
+      for (var q = 0; q < n; q++, no++) {
+        var s = (q + [0.5, wide ? 0.42 : 0.5, 0][z] + 0.36 * (hash(no, 8, SEED) - 0.5)) / n * ROUNDS;
         for (i = 0; i < TURNS - 1 && ARC[i] < s; i++);
-        var w = out(i), l0 = laid(i) - 0.5, bx = px[i] - w[0] * l0, by = py[i] - w[1] * l0;
+        var w = out(i), l0 = laid(i) - 0.3, bx = px[i] - w[0] * l0, by = py[i] - w[1] * l0;
         /* they point in, and a little to the middle, and each its own way */
-        var mx = GX + (bx - GX) * 0.45 - bx, my = GY - by, ml = Math.hypot(mx, my), tilt = (hash(no, 1, 110) - 0.5) * [0.9, 0.7, 0.6, 0.5][z];
-        var dx = -w[0] * 0.65 + mx / ml * 0.35, dy = -w[1] * 0.65 + my / ml * 0.35, dl = Math.hypot(dx, dy), t = dx * Math.cos(tilt) - dy * Math.sin(tilt);
-        dy = (dx * Math.sin(tilt) + dy * Math.cos(tilt)) / dl; dx = t / dl;
+        var mx = GX + (bx - GX) * (z === 2 ? 0.6 : 0.4) - bx, my = GY - by, ml = Math.hypot(mx, my), tilt = (hash(no, 1, SEED) - 0.5) * o[4];
+        var dx = -w[0] * 0.6 + mx / ml * 0.4, dy = -w[1] * 0.6 + my / ml * 0.4, t = dx * Math.cos(tilt) - dy * Math.sin(tilt);
+        dy = dx * Math.sin(tilt) + dy * Math.cos(tilt); dx = t;
+        /* one leans no further than its edges can step evenly */
+        var steep = Math.abs(dy) * (wide ? 1 : 1.5) > Math.abs(dx), lean, most = 0.5;
+        if (steep) { lean = even(dx / Math.abs(dy) * RHO, most); dx = lean / RHO; dy = dy < 0 ? -1 : 1; }
+        else { lean = even(dy / Math.abs(dx) / RHO, most); dy = lean * RHO; dx = dx < 0 ? -1 : 1; }
+        t = Math.hypot(dx, dy); dx /= t; dy /= t;
         var room = 0;
         while (room < 30 && inDark(bx + dx * room, by + dy * room) > 1) room += 0.25;
-        room = Math.min(room, (wide ? 19 : 14) * (0.8 + 0.3 * hash(no, 9, 110)));
-        var len = room * Math.min(o[1] + o[2] * hash(no, 2, 110) + 1.2 / (room + 1), 1.04), half = Math.min((o[3] + o[4] * hash(no, 3, 110)) * u, len * 0.48);
-        s += o[0] * u * (0.75 + 0.5 * hash(no, 8, 110));
-        if (len < 1.6) continue;
-        stand(bx, by, dx, dy, len, half, z, o[5], i);
+        /* beside the words on a phone there is room for one row of them, each all the way */
+        var slim = !wide && !steep, len = Math.min(room, wide ? 19 : 15) * (slim && z ? 0.98 : o[2] + o[3] * hash(no, 2, SEED)), wd = o[1] + (hash(no, 3, SEED) < 0.4 ? 2 : hash(no, 3, SEED) > 0.8 && z ? -2 : 0);
+        if (slim) { wd = z === 2 ? 7 : 5; lean = 0; } else while (wd > 3 && len < wd * 0.62) wd -= 2;
+        /* a broad one that leans much looks cut off along one side */
+        if (wd > (wide ? 7 : 5)) lean = clamp(lean, -0.25, 0.25);
+        if (len > (z ? 2 : 1.4) && (wide || z || steep)) stand(bx, by, steep, steep ? dy / Math.abs(dy) : dx / Math.abs(dx), lean, len * Math.abs(steep ? dy / RHO : dx), (wd - 1) / 2, z, i);
       }
     });
   }
-  function stand(bx, by, dx, dy, len, half, z, bright, at) {
-    var i = GEMS.length, R = len + half + 2, g = { arc: ARC[at], own: hash(i, 6, 110), beat: hash(i, 7, 110) }, col = STONE[hash(i, 5, 110) < 0.66 ? 0 : hash(i, 5, 110) < 0.87 ? 1 : 2], neck = 1 - Math.min(half * (wide ? 1.6 : 2.1) / len, 0.7), skew = (hash(i, 4, 110) - 0.5) * 0.5;
-    GEMS.push(g);
-    function shine(a, b, c) { /* a across, b along, c up */ var l = Math.hypot(a, b, c); return Math.max((SUN[0] * (dx * b - dy * a) + SUN[1] * (dy * b + dx * a) + SUN[2] * c) / l, 0); }
-    for (var y = Math.max(Math.floor((by - R) / RHO), gy0); y < Math.min((by + R) / RHO, gy0 + gn); y++) for (var x = Math.max(Math.floor(bx - R), 0); x < Math.min(bx + R, W); x++) {
-      var px = x + 0.5 - bx, py = (y + 0.5) * RHO - by, l = px * dx + py * dy, w = py * dx - px * dy, k = (y - gy0) * W + x, end = l / len, wide1 = half * (end < neck ? 1 : (1.04 - end) / (1.04 - neck));
-      if (l < -3 || end > 1.04 || deeps[k] < laid(norm[k]) - 0.35) continue;
-      if (Math.abs(w) > wide1) {
-        /* its shade on those behind it */
-        if (gem[k] && Math.abs(w) < wide1 + 0.9 && end > 0) { dye[k * 3] *= 0.66; dye[k * 3 + 1] *= 0.66; dye[k * 3 + 2] *= 0.66; face[k] *= 0.85; }
-        continue;
+  /* A phone has not the stitches for that. There each is a plain blade with a
+     light half and a dark one and one line between, and they come in from all
+     round toward the middle. One goes over by no stitch in a row, by a half
+     or by one, or lies across, and its point goes in by one on both sides
+     every row or every other, so that no edge is ever ragged. How wide each
+     is, how much of the room it takes, and of which stone: over the words and
+     under them, from the middle out, and down the sides */
+  var OVER = [[7, 0.62, 1], [9, 0.95, 0], [5, 0.72, 0], [7, 0.8, 2], [9, 0.62, 0], [9, 1, 0], [7, 0.8, 1], [7, 0.8, 0], [7, 0.8, 0]], UNDER = [[9, 1, 0], [7, 0.7, 2], [7, 0.75, 1], [5, 0.55, 0], [7, 0.8, 0], [9, 0.7, 2], [7, 0.8, 0], [7, 0.8, 0], [7, 0.8, 1]], WEST = [[7, 0.7, 1], [5, 1, 0], [7, 1, 0], [5, 0.75, 2], [7, 0.7, 0]], EAST = [[5, 0.8, 0], [7, 1, 2], [7, 1, 0], [7, 0.75, 1], [5, 0.7, 0]];
+  function spears() {
+    var mid = Math.round(GY / RHO), IN = function (x, y) { var k = (y - gy0) * W + x; return x >= 0 && x < W && y >= gy0 && y < gy0 + gn && deeps[k] >= laid(norm[k]) - 0.35; };
+    function free(x, y) { return inDark(x + 0.5, (y + 0.5) * RHO) > 1; }
+    [OVER, UNDER].forEach(function (row, q) {
+      var way = q ? -1 : 1, all = [], left = Math.round(GX) + (q ? -1 : -6), right = left;
+      function one(o, back) {
+        var x0 = o[0], y0 = mid, room = 0, lean;
+        while (IN(x0, y0 - way)) y0 -= way;
+        if (Math.abs(mid - y0) < (back ? 16 : 12)) return;
+        lean = (GX + 0.15 * (x0 - GX) - x0) / Math.abs(mid - y0);
+        lean = (Math.abs(lean) < 0.2 ? 0 : Math.abs(lean) < 0.75 ? 0.5 : 1) * (lean < 0 ? -1 : 1);
+        while (room < 17 && free(Math.round(x0 + lean * (room + 1)), y0 + way * (room + 1))) room++;
+        if (room > 4) spear(x0, y0, 0, way, lean, Math.round(room * o[2]), o[1], o[3], back);
       }
-      /* the faces of a prism, three to be seen or two, and those of its point */
-      var v = w / half - skew * 0.6, three = half > 2.3, tip = end > neck, f = v < (three ? -0.33 : 0) ? shine(-0.85, tip ? 0.6 : 0, 0.55) : v > (three ? 0.33 : 0) ? shine(0.85, tip ? 0.6 : 0, 0.55) : shine(0, tip ? 0.75 : 0, 0.8);
-      /* milky at its foot, deep in its body, clear at its point */
-      var tone = (0.1 + 0.55 * f * f + 0.1 * f + (tip ? 0.16 + 0.12 * end : 0)) * bright * (0.8 + 0.3 * g.own) * (0.7 + 0.3 * ss(-0.2, 0.5, end)), c = ramp(col, tone < 0.6 ? tone : 0.6 + 0.24 * (1 - Math.exp((0.6 - tone) / 0.24)));
-      gem[k] = i + 1;
-      dye[k * 3] = c[0]; dye[k * 3 + 1] = c[1]; dye[k * 3 + 2] = c[2];
-      face[k] = (0.25 + f) * (0.45 + 0.55 * ss(-0.1, 0.7, end)) * (0.6 + 0.4 * bright);
-      tips[k] = Math.exp(-Math.pow((end - neck - 0.1) * len, 2) / 2.2 / (wide ? 2 : 1)) * (0.4 + 0.6 * f) * 1.05;
+      /* side by side from the middle out, now to the right and now to the left */
+      row.forEach(function (o, n) {
+        var w = o[0];
+        if (n % 2) { left -= w; all.push([left + (w - 1) / 2, w, o[1], o[2]]); } else { all.push([right + (w - 1) / 2, w, o[1], o[2]]); right += w; }
+      });
+      all.forEach(function (o, n) { one([o[0] + (n % 2 ? 1 : -1) * (o[1] + 1) / 2, 7, 0.62, (o[3] + 1) % 3], 1); });
+      all.reverse().forEach(function (o) { one(o, 0); });
+    });
+    [-1, 1].forEach(function (d) {
+      var y = mid - (d < 0 ? 13 : 14);
+      (d < 0 ? WEST : EAST).forEach(function (o) {
+        var y0 = y + (o[0] - 1) / 2, x0 = Math.round(GX), room = 0;
+        y += o[0];
+        if (y > mid + 16) return;
+        while (IN(x0 + d, y0)) x0 += d;
+        while (room < 9 && free(x0 - d * (room + 1), y0)) room++;
+        if (room > 2) spear(x0, y0, 1, -d, 0, Math.max(Math.round(room * o[1]), 3), o[0], o[2], 0);
+      });
+    });
+  }
+  function spear(x0, y0, flat, way, lean, len, wide1, stone, back) {
+    var i = GEMS.length, h = (wide1 - 1) / 2, slow = !flat && !lean && h < 4 ? 2 : 1, tip = Math.min(h * slow, len);
+    GEMS.push({ arc: ARC[norm[(y0 - gy0) * W + x0]], own: hash(i, 6, 110), beat: hash(i, 7, 110) });
+    for (var a = -16; a <= len; a++) {
+      var e = Math.ceil(Math.max(a - (len - tip), 0) / slow), over = Math.floor(lean * a + 0.5), l = Math.min(e - h, 0) + over, r = Math.max(h - e, 0) + over, up = clamp(a / len, 0, 1);
+      var ridge = Math.floor(l + (r - l) * (flat || lean || h < 4 ? 0.5 : 0.38));
+      for (var c = l; c <= r; c++) {
+        var x = flat ? x0 + way * a : x0 + c, y = flat ? y0 + c : y0 + way * a, k = (y - gy0) * W + x;
+        if (x < 0 || x >= W || y < gy0 || y >= gy0 + gn || deeps[k] < laid(norm[k]) - 0.35) continue;
+        var light = c <= ridge, glint = !back && light && c === ridge - (r - l > 3 ? 1 : 0) && a > len - tip && a < len - tip + 3, d = ramp(STONE[stone], ((light ? 0.4 + 0.2 * up : 0.18 + 0.1 * up) + (glint ? 0.18 : e && !back ? (light ? 0.09 : 0.05) : 0)) * (back ? 0.7 : 1));
+        gem[k] = i + 1;
+        dye[k * 3] = d[0]; dye[k * 3 + 1] = d[1]; dye[k * 3 + 2] = d[2];
+        face[k] = light ? 0.6 : 0.25;
+        tips[k] = glint ? 0.8 : 0;
+      }
+    }
+  }
+  /* The rows they stand in: how many to one in front, how wide in stitches, how much of
+     the room they take and how much more some do, how far they lean off */
+  var SEED = 110, RANKS = [[2, 7, 0.5, 0.25, 0.3], [2, 5, 0.6, 0.25, 0.4], [1, 9, 0.84, 0.2, 0.3]];
+  /* a lean whose steps are all alike */
+  function even(l, most) {
+    var a = Math.min(Math.abs(l), most);
+    return (a < 0.12 ? 0 : a < 0.38 ? 0.25 : a < 0.7 ? 0.5 : 1) * (l < 0 ? -1 : 1);
+  }
+  /* One of them, worked as a knitter would: every row of it is moved over by
+     as much as its axis has gone, so both edges and the ridges between its
+     faces step together. Three faces go up it, the left one in the light, and
+     run together in its point. It goes up or down (or, steep not, across) */
+  function stand(bx, by, steep, way, lean, len, half, z, at) {
+    var i = GEMS.length, g = { arc: ARC[at], own: hash(i, 6, SEED), beat: hash(i, 7, SEED) }, h = hash(i, 5, SEED), col = STONE[h < 0.6 ? 0 : h < 0.82 ? 1 : 2];
+    GEMS.push(g);
+    len = Math.round(len);
+    var tip = Math.max(Math.min(Math.round(half * (steep ? 1.7 : 1) + 0.5), len - 1), 1), apex = half > 1 && Math.abs(lean) < 0.4 ? (hash(i, 9, SEED) < 0.5 ? -0.3 : 0.3) * half : 0, one = 0, X0 = Math.floor(bx), Y0 = Math.floor(by / RHO), DEEP = [0.5, 0.78, 1][z];
+    for (var a = -4; a <= len; a++) {
+      var e = clamp((len - a) / tip, 0, 1), over = Math.round(lean * a), l = Math.round(apex + (-half - apex) * e), r = Math.round(apex + (half - apex) * e), up = clamp((a + 2) / (len * 0.55), 0, 1);
+      /* a point that leans ends in one stitch, not in a string of them */
+      if (l === r && one++ && Math.abs(lean) > 0.4) break;
+      for (var c = l; c <= r + 2; c++) {
+        var x = steep ? X0 + over + c : X0 + way * a, y = steep ? Y0 + way * a : Y0 + over + c, k = (y - gy0) * W + x, inn = c >= l && c <= r;
+        if (x < 0 || x >= W || y < gy0 || y >= gy0 + gn || deeps[k] < laid(norm[k]) - 0.35) continue;
+        if (!inn) {
+          /* its shade on those behind it */
+          if (gem[k] && a > 0) { var f0 = c === r + 1 ? 0.45 : 0.75; dye[k * 3] *= f0; dye[k * 3 + 1] *= f0; dye[k * 3 + 2] *= f0; face[k] *= f0; }
+          continue;
+        }
+        var u = (c - l + 0.5) / (r - l + 1), side = u < 0.36 ? 0 : u < 0.68 ? 1 : 2, top = a > len - tip, f = [0.82, 0.52, 0.2][side] + (top ? [0.18, 0.2, 0.12][side] : 0);
+        var tone = f * f * 0.62 * DEEP * (0.88 + 0.24 * g.own) * (0.5 + 0.5 * up), d = ramp(col, 0.1 + tone);
+        gem[k] = i + 1;
+        dye[k * 3] = d[0]; dye[k * 3 + 1] = d[1]; dye[k * 3 + 2] = d[2];
+        face[k] = (0.25 + f) * (0.45 + 0.55 * up) * (0.6 + 0.4 * DEEP);
+        tips[k] = Math.exp(-Math.pow(a - (len - tip), 2) / 2.4 / (wide ? 2 : 1)) * (0.4 + 0.6 * f) * 1.05;
+      }
     }
   }
   /* a stitch of a crystal that holds so much light, and has so much of a glint */
   function jewel(k, lit, spark, out) {
-    var f = face[k], a = 1 + 1.15 * lit + 0.75 * spark, b = 0.24 * lit * lit * f * f + spark * tips[k], w = Math.min(b, 1);
+    var f = face[k], a = 1 + (wide ? 1.15 : 0.5) * lit + (wide ? 0.75 : 0.25) * spark, b = 0.24 * lit * lit * f * f + spark * tips[k], w = Math.min(b, 1);
     /* a weak glint is violet, and only a strong one white */
     out[0] = dye[k * 3] * a + 0.12 * lit * f + CLEAR[0] * b * (0.55 + 0.45 * w); out[1] = dye[k * 3 + 1] * a + 0.05 * lit * f + CLEAR[1] * b * (0.28 + 0.72 * w); out[2] = dye[k * 3 + 2] * a + 0.2 * lit * f + CLEAR[2] * b;
     return out;
   }
   /* agate, from under the rind to where the crystals stand: a colour, and
      how wide */
-  var BANDS = (wide ? [['#8a3f27', 0.12], ['#dcb37a', 0.13], ['#a9502d', 0.15], ['#e6c998', 0.08], ['#5d2f27', 0.12], ['#7f8890', 0.13], ['#d9d4cf', 0.12], ['#59607a', 0.15]] : [['#a34a28', 0.2], ['#dcb37a', 0.2], ['#6a2d2a', 0.2], ['#d9d4cf', 0.18], ['#59607a', 0.22]]).map(function (b) { return [hex(b[0]), b[1]]; });
+  var BANDS = (wide ? [['#8a3f27', 0.12], ['#dcb37a', 0.13], ['#a9502d', 0.15], ['#e6c998', 0.08], ['#5d2f27', 0.12], ['#7f8890', 0.13], ['#d9d4cf', 0.12], ['#59607a', 0.15]] : [['#a34a28', 0.2], ['#dcb37a', 0.2], ['#6a2d2a', 0.2], ['#b8a698', 0.18], ['#59607a', 0.22]]).map(function (b) { return [hex(b[0]), b[1]]; });
   var CRUST0 = hex('#2a1a16'), CRUST1 = hex('#8f6f5a');
   function druse(x, Y, k, dp) {
     var i = norm[k], turn = -lean2(i), to = laid(i), n;
@@ -529,8 +611,14 @@ function dig(L) {
       n = (dp - RIND + 0.5 * (noise(x * 0.1, Y * 0.1, 37) - 0.5)) / (to - RIND);
       for (var j = 0; j < BANDS.length - 1 && n > BANDS[j][1]; j++) n -= BANDS[j][1];
       /* it goes down like the side of a bowl: lit across from the light */
-      return mul(BANDS[j][0], (0.8 - 0.2 * turn) * (0.9 + 0.2 * noise(x * 0.4, Y * 0.4, 38)));
+      var pale = BANDS[j][0];
+      /* a thin pale one would lie in it as a chalk mark */
+      if (!wide) pale = mix(pale, BANDS[0][0], 0.62 * ss(3.2, 1.6, to - RIND));
+      return mul(pale, (0.8 - 0.2 * turn) * (0.9 + 0.2 * noise(x * 0.4, Y * 0.4, 38)));
     }
+    /* where none stands over it, the stone they grow out of */
+    var foot = ss(to + (wide ? 5 : 4 + 2.5 * ss(16, 8, Math.abs(Y - GY))), to + (wide ? 0.5 : 0.5 + 2 * ss(16, 8, Math.abs(Y - GY))), dp + 1.5 * (noise(x * 0.4, Y * 0.4, 39) - 0.5));
+    if (foot > 0) return mix(mul(INK, 0.9), mul(ramp(STONE[0], 0.16 + 0.12 * noise(x * 0.5, Y * 0.5, 37)), 0.9), foot);
     return mul(INK, (0.7 + 0.45 * fbm(x * 0.08, Y * 0.08, 3, 47)) * (0.4 + 0.6 * ss(2.2, 0.6, inDark(x, Y))));
   }
 
@@ -1507,10 +1595,27 @@ function dig(L) {
   }
   /* one bed goes over into the next in tongues that lie along it */
   function tongue(x, Y, s, by) { return by * 2 * (0.62 * (fbm(x * 0.017, Y * 0.12, 3, s) - 0.5) + 0.38 * (fbm(x * 0.06, Y * 0.3, 2, s + 5) - 0.5)); }
-  /* how far into the clay a stitch is, less than none in the soil */
+  /* how far into the clay a stitch is, less than none in the soil. The two
+     go over into each other in tongues, and a scrap of the one that lies by
+     itself in the other is left out: a stitch or two of it is only a mistake */
+  var mould = null, MY = Math.floor(L.memory[0] - 40 / RHO) - 1, MN = Math.ceil(80 / RHO) + 3;
   function clay(x, yy) {
-    var X = x + 0.5, Y = (yy + 0.5) * RHO, d = Y - L.memory[0] * RHO;
-    return d + (hash(x, yy, 72) - 0.5) * 1.6 + (Math.abs(d) < 40 ? tongue(X, Y, 78, 22) : 0);
+    if (yy < MY || yy >= MY + MN) return (yy + 0.5 - L.memory[0]) * RHO;
+    if (!mould) {
+      var n = W * MN, k, q, seen = new Uint8Array(n);
+      mould = new Float32Array(n);
+      for (k = 0; k < n; k++) {
+        var X = k % W + 0.5, Y = (Math.floor(k / W) + MY + 0.5) * RHO, d = Y - L.memory[0] * RHO;
+        mould[k] = d + (Math.abs(d) < 40 ? tongue(X, Y, 78, 22) : 0);
+      }
+      for (k = 0; k < n; k++) if (!seen[k]) {
+        var piece = [k], in1 = mould[k] > 0;
+        seen[k] = 1;
+        for (q = 0; q < piece.length; q++) [piece[q] % W ? piece[q] - 1 : -1, piece[q] % W < W - 1 ? piece[q] + 1 : -1, piece[q] - W, piece[q] + W].forEach(function (o) { if (o >= 0 && o < n && !seen[o] && mould[o] > 0 === in1) { seen[o] = 1; piece.push(o); } });
+        if (piece.length < 110) piece.forEach(function (o) { mould[o] = in1 ? -0.5 : 0.5; });
+      }
+    }
+    return mould[(yy - MY) * W + x];
   }
   function lin(x, yy) {
     var X = x + 0.5, Y = (yy + 0.5) * RHO, y2 = L.cave[0] * RHO, c;
@@ -1712,7 +1817,7 @@ function dig(L) {
   function gust(x, up, t) {
     /* the tips are ahead of the feet, and no front is straight; no two are
        alike long or strong */
-    var u = (t * BLOWS - x - 0.35 * up + 16 * (noise(x * 0.05, up * 0.07 + t * 0.12, 110) - 0.5)) / FETCH, n = Math.floor(u), v = (u - n) / (0.42 + 0.3 * hash(n, 1, 113));
+    var u = (t * BLOWS - x - 0.35 * up + 16 * (noise(x * 0.05, up * 0.07 + t * 0.12, SEED) - 0.5)) / FETCH, n = Math.floor(u), v = (u - n) / (0.42 + 0.3 * hash(n, 1, 113));
     return v >= 1 ? 0 : ss(0, 0.4, v) * ss(1, 0.4, v) * (0.5 + 0.5 * hash(n, 2, 113));
   }
   var blown = 0;

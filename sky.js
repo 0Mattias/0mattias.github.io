@@ -883,6 +883,7 @@ uniform vec4 CAM;
 uniform vec3 EYE, W, SUN, CLIT, CMID, CSHD, GLOW;
 uniform float CLT, SCALE, COVER, NIGHT, DUSK, FINE;
 uniform vec2 PEAK;
+uniform vec4 WORDS;
 uniform sampler2D MASKT;
 
 vec3 skyAll(vec3 rd) {
@@ -979,16 +980,20 @@ void main() {
   vec2 drift = CLT * vec2(-0.008, 0.0012);
   float glow = pow(max(dot(rd, SUN), 0.0), mix(24.0, 48.0, NIGHT));
   /* the decks thin out toward the horizon, where the haze takes them,
-     and part about the summit, which stands clear */
+     and part about the summit, which stands clear, and about the name,
+     which is sewn in white: behind it there is only blue */
   float low = 1.0 - smoothstep(0.03, 0.26, rd.y);
   vec3 sd = normalize(vec3(sin(PEAK.x), PEAK.y, cos(PEAK.x)));
   float clear = 1.0 - smoothstep(0.05, 0.16, acos(clamp(dot(rd, sd), -1.0, 1.0)));
   float th0 = mix(0.80, 0.46, COVER) + 0.10 * low + 0.3 * clear;
+  vec2 off = abs(uv - WORDS.xy) / WORDS.zw;
+  float open = 1.0 - smoothstep(0.75, 1.5, pow(off.x * off.x * off.x + off.y * off.y * off.y, 0.3333));
+  th0 += 0.34 * open;
   vec2 pc = rd.xz / (dy + 0.5) * 0.55 + drift * 0.3;
   vec2 qs = vec2(pc.x * 0.45 + pc.y * 0.2, pc.y * 1.6 - pc.x * 0.3);
   float veil = 0.65 * fbm5(qs * 2.0 + 31.0) + 0.35 * fbm3(qs * 6.0 + 13.0);
   float patchy = smoothstep(0.40, 0.66, fbm3(pc * 0.5 + 71.0));
-  float cirA = smoothstep(0.50, 0.78, veil) * 0.14 * patchy * smoothstep(0.0, 0.5, COVER) * smoothstep(0.0, 0.15, rd.y);
+  float cirA = smoothstep(0.50, 0.78, veil) * 0.14 * patchy * smoothstep(0.0, 0.5, COVER) * smoothstep(0.0, 0.15, rd.y) * (1.0 - open);
   vec3 cirCol = mix(CLIT, hz, 0.35) + GLOW * glow * 0.3;
   sky = mix(sky, cirCol, cirA);
   vec4 far = deck(p0, sunP, drift * 2.1, 2.1, 41.0, th0 + 0.06, 1.0, glow);
@@ -1230,7 +1235,7 @@ function initGL() {
   preProg = program(PRE, TRACE_U);
   landProg = program(LAND, TRACE_U.concat(['PREB', 'REFINE']));
   maskProg = program(MASK, ['LA0', 'LA3', 'FULL']);
-  skyProg = program(SKY, ['CAM', 'EYE', 'W', 'SUN', 'CLIT', 'CMID', 'CSHD', 'GLOW', 'CLT', 'SCALE', 'COVER', 'NIGHT', 'DUSK', 'FINE', 'PEAK', 'MASKT']);
+  skyProg = program(SKY, ['CAM', 'EYE', 'W', 'SUN', 'CLIT', 'CMID', 'CSHD', 'GLOW', 'CLT', 'SCALE', 'COVER', 'NIGHT', 'DUSK', 'FINE', 'PEAK', 'WORDS', 'MASKT']);
   compProg = program(COMP, ['LA0', 'LA1', 'LA2', 'LA3', 'SKA', 'SKB', 'CAM', 'EYE', 'W', 'MOON', 'GN', 'GC', 'GV', 'YARN', 'T', 'G', 'SCALE', 'EXPO', 'MOONR', 'PH', 'STARS', 'CLT', 'MILKY', 'METON', 'METP', 'METS', 'METL', 'MET']);
   progs = [preProg, landProg, maskProg, skyProg, compProg];
   glReady = false;
@@ -1328,6 +1333,26 @@ var framed = null, held = null;
 function place() {
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (window.pageXOffset || 0), y: r.top + (window.pageYOffset || 0), w: r.width, h: r.height };
+}
+
+/* where the name and the line under it stand in the picture, as shares of it:
+   the middle, from the left and from the foot, and how far they go from it.
+   Read again only when the canvas has another size, or once they are sewn */
+var naming = null;
+function named() {
+  var c = canvas.getBoundingClientRect(), key = c.width + ' ' + c.height + root.classList.contains('worded');
+  if (naming && naming.key === key) return naming;
+  var box = document.querySelector('.letterhead .words'), l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+  if (box && c.width > 0 && c.height > 0) [].forEach.call(box.children, function (e) {
+    var g = document.createRange();
+    g.selectNodeContents(e);
+    var q = g.getBoundingClientRect();
+    if (!(q.width > 0)) return;
+    l = Math.min(l, q.left); r = Math.max(r, q.right); t = Math.min(t, q.top); b = Math.max(b, q.bottom);
+  });
+  naming = r > l ? [((l + r) / 2 - c.left) / c.width, 1 - ((t + b) / 2 - c.top) / c.height, (r - l) / 2 / c.width + 0.03, (b - t) / 2 / c.height + 0.045] : [0, -9, 1, 1];
+  naming.key = key;
+  return naming;
 }
 
 /* the fabric's share of the screen's pixels: the governor's, but never
@@ -1821,6 +1846,8 @@ function draw(now) {
   /* the summit, which the decks part about */
   var hd = Math.hypot(HORN[0] + LEAN[0] - EYE[0], HORN[1] + LEAN[1] - EYE[2]);
   gl.uniform2f(u.PEAK, Math.atan2(HORN[0] + LEAN[0], HORN[1] + LEAN[1]), (HORN_H - EYE[1]) / hd);
+  var nm = named();
+  gl.uniform4f(u.WORDS, nm[0], nm[1], nm[2], nm[3]);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, maskT.tex[0]);
   gl.uniform1i(u.MASKT, 0);
