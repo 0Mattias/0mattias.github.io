@@ -19,7 +19,7 @@ A still is the plain picture, never the knitting: the loom (knit.js)
 and the thread (sew.js) are refused, so sky.js draws its picture
 straight onto its canvas as it does where there is no loom, and the
 words are left printed. The stylesheet lays the knitted relief
-(stills/knit.webp, from tools/fabric.py) over the still itself.
+(stills/knit.webp) over the still itself.
 
 The meadow is no part of what sky.js draws: ground.js knits it. In the
 stills as they stand it was laid over the green under it afterwards, a

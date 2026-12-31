@@ -1154,8 +1154,10 @@ void main() {
     float gr = hash12(uv * 913.0 + G * 517.0) - 0.5;
     col += gr * 0.024 * (1.0 - W.z * 0.45) * (0.15 + 0.85 * smoothstep(0.0, 0.1, dot(col, vec3(0.333))));
   }
-  /* the loom is told what is land and what is sky */
-  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), YARN < 0.5 || al > 0.5 ? 1.0 : 0.0);
+  /* the loom is told what is land, and how near, and what is sky, and how
+     thick a cloud there is in it: the cloth lies over them */
+  float lie = al > 0.5 ? 1.0 - 0.5 * clamp((log(max(td, 20.0)) - 3.0) / 8.0, 0.0, 1.0) : 0.49 * clamp(cl.a, 0.0, 1.0);
+  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), YARN < 0.5 ? 1.0 : lie);
 }`;
 
 /* ------------------------------------------------------------------ gl */
@@ -1237,17 +1239,16 @@ function initGL() {
 
 /* true once every program has linked; a program that failed sends the
    page back to its poster. The loom is waited for as the picture's own
-   programs are, so the picture is never seen unknitted; a loom that will
-   never link gives the picture back to the canvas as it always was */
+   programs are, so the picture is never seen unknitted; where one will never
+   link the page keeps the cloth it opened on */
 function glUp() {
   if (glReady) return true;
   if (failed || !progs.every(linked)) return false;
   if (loom && !loom.ready() && !loom.failed) return false;
-  if (!progs.every(finish)) {
+  if (!progs.every(finish) || (loom ? loom.failed : window.Knit)) {
     fail();
     return false;
   }
-  if (loom && loom.failed) unknit();
   glReady = true;
   return true;
 }
@@ -1304,35 +1305,24 @@ function drop(r) {
    page's: the canvas is told where it lies on the page and the tile the
    stylesheet lays its relief with, so its stitches fall where the
    page's do and are those same stitches. Below the picture the cloth
-   goes on in the paper's own yarn. Without a loom (knit.js did not
-   come, or the context cannot hold one) or with one that never links,
-   the picture goes to the canvas exactly as it did before there was
-   one.
+   goes on in the paper's own yarn. Only where knit.js did not come does
+   the picture go to the canvas as it is.
 
    How small the picture may be was measured, each stitch's colour from
    one live frame to the next over the sky and the stars, in all three
    looks, on a phone, a laptop and a wide screen, against the picture at
-   the size it used to have: at six px to a stitch's width, the least the
+   the size it used to have: at five px to a stitch's width, the least the
    loom asks for, the stitches change no more than they did there. Only
    the film grain, new every
    frame, is then shared by fewer px of a stitch, and stirs it by less
    than half a level. */
-var PICTURE = 6;
+var PICTURE = 5;
 var TILE = [24, 30];
 var PAPER = { day: srgb('#f6f3ec'), dusk: srgb('#231e22'), night: srgb('#15181d') };
-var loom = null, knit = false, lite = false;
+var loom = null, knit = false;
 /* the build whose picture the frames are drawing, and its whole frame
    while the canvas has another shape */
 var framed = null, held = null;
-
-function unknit() {
-  if (loom) loom.free();
-  loom = null;
-  knit = false;
-  canvas.classList.remove('woven');
-  dropBuild(pend);
-  pend = null;
-}
 
 /* the canvas's box on the page, in CSS px */
 function place() {
@@ -1422,6 +1412,7 @@ function hold(on) {
 /* the picture, drawn by now into the loom's target (or, cropped, into
    the held frame), knitted over the canvas; the canvas first takes the
    store the loom wants for its box */
+var odd = true;
 function weave(bx, crop, t, still, w) {
   if (crop) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, held.fbo);
@@ -1441,7 +1432,9 @@ function weave(bx, crop, t, still, w) {
   var style = null, deep = root.classList.contains('deep');
   try { style = getComputedStyle(root); } catch (err) {}
   var drawn = loom.draw({
-    cssW: bx.w, cssH: bx.h, x: bx.x, y: bx.y, time: t, still: still, lite: lite && !slow,
+    cssW: bx.w, cssH: bx.h, x: bx.x, y: bx.y,
+    /* no cloud goes a stitch in two frames */
+    keep: !still && (odd = !odd),
     look: [w.d, w.u, w.n], cloth: tile, tile: TILE, ground: deep ? null : paper(style, w), sides: 'b', fade: deep || !Knit.length ? 0 : Knit.length('--fade')
   });
   /* it always can once it is ready; should it not, the picture is
@@ -2013,15 +2006,6 @@ function timed(now) {
   probing = false;
   pace = med < 6 ? 12 : 30;
   if (med < 28) return;
-  /* knitted, the fabric gives up first what it can best spare, the
-     depth of its stitches under the eye and its finest light, which
-     costs it a third; then the shrinking takes the fabric's pixels down
-     with the picture's */
-  if (knit && !lite) {
-    lite = true;
-    probing = true;
-    return;
-  }
   if (quality > MINQ + 0.01 && retunes < 2) {
     retunes++;
     quality = Math.max(MINQ, quality * Math.sqrt(16 / med));

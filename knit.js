@@ -3,17 +3,10 @@
    finished picture on its canvas: it draws it, much smaller than before,
    into a target the loom hands it, and the loom reads that picture one
    colour to a stitch and draws the fabric itself at the screen's full
-   resolution. The fabric is stockinette, worked out per pixel: every
-   stitch a V of two round legs of two-ply wool whose foot stands proud
-   of the stitch below and whose head dives under the stitch above, the
-   eye's ray followed down into that relief so that yarn hides yarn, a
-   second walk toward the light for the shadow each strand lays on the
-   next, and wool for a material: light that gets about inside pale yarn
-   and fills its hollows, plies, a sheen along the fibres, a nap that
-   catches the light along every lit edge. The light comes from the upper
-   left, and the pointer moves neither it nor the cloth (a caller may still
-   lean them with o.point, below). Every yarn comes back, on average, the colour it was given, so
-   the picture keeps its brightness and the page its paper.
+   resolution. The fabric is stockinette in real yarn: a tile of it was laid
+   fibre by fibre ahead of time and is lit here, where it lies (WOOL), padded
+   over what the picture shows (RISE). Every yarn comes back, on average, the
+   colour it was given, so the picture keeps its brightness.
 
    One lattice runs through the whole page. A stitch is a cell of --kw by
    --kh CSS px counted from the page's top-left corner, stitch (i, j)
@@ -29,8 +22,9 @@
                               and --kh on the root, whatever lengths they
                               are. Where the stylesheet gives none: 7 px
                               wide under 725 px of window, 8 from there,
-                              9 from 975, 10 from 1225, 11 from 1475, and
-                              four fifths as high. A stylesheet should
+                              9 from 975, 10 from 1225, 11 from 1475, 13
+                              from 1725, 14 from 1975, and four fifths as
+                              high. A stylesheet should
                               give those steps too: only a stitch that is
                               a whole number of CSS px lets a tile fall on
                               whole device px (see the tile, below).
@@ -51,12 +45,14 @@
                               4.4 million px at most, and then both sides
                               rounded down.
    Knit.scene(cssW, cssH, q)  [w, h]: the size at which the picture is
-                              worth rendering: six px to a stitch's width,
+                              worth rendering: five px to a stitch's width,
                               times q, both even. More does no harm.
-   Knit.point                 { x, y }: where the light leans, -1..1, x
-                              to the right and y down: (0, 0), at rest,
-                              for the pointer leads nothing.
-   Knit.moving()              false: nothing is left to settle.
+   Knit.point                 { x, y }: where the light has gone, -1..1, x
+                              to the right; (0, 0) at rest
+   Knit.lead(f)               f is called at every step of the light
+   Knit.under(y)              from y on the page down the ground lies over
+                              the picture, whole: none is laid there
+   Knit.moving()              false: nothing sewn is left to settle.
 
    var k = Knit.pass(gl)      a loom on a WebGL2 context the caller owns;
                               null where there can be none.
@@ -85,17 +81,10 @@
                               on whole device px, so only a canvas that
                               lies on them meets a laid tile stitch for
                               stitch
-       o.time                 seconds, the caller's clock: the light sways
-                              by it, and nothing else moves
-       o.still                true when nothing may move: the light holds
-                              and the fabric lies at rest
        o.look                 [day, dusk, night], weights
-       o.lite                 true for the cheaper fabric: the eye's ray
-                              is not followed (no parallax), the walk
-                              toward the light takes half the steps, the
-                              nap's halo and the fibres' streaks are left
-                              out. Same lattice, same stitches.
-       o.relief               0..1, how much of the relief shows (1)
+       o.cloth                the wool (ground.js, Cloth.tile)
+       o.sun                  the light to use in place of the look's (sunny)
+       o.keep                 the cloth may lie as high as it did a frame ago
        o.flat                 [r, g, b], display sRGB 0..1: knit one plain
                               colour and read no picture (no target is
                               needed)
@@ -119,12 +108,7 @@
                               it and not in the picture, so the picture
                               ends in whole stitches, toothed as knitting
                               is, and the canvas's edge falls in the
-                              ground's own yarn. That yarn lies as a laid
-                              tile lies, the light and the eye at rest and
-                              the fabric the full one, whatever the
-                              pointer, the clock and o.lite say of the
-                              rest: given the tile the ground is laid
-                              with, the canvas's edge cannot be found.
+                              ground's own yarn.
        o.sides                which edges the ground lies beyond: any of
                               the letters l, t, r, b; 'b' if left out
        o.fade                 CSS px: with the ground below, how far above
@@ -132,10 +116,7 @@
                               to give way to it, worked as colourwork is,
                               stitch by stitch, each a whole stitch of the
                               one yarn or the other or a shade between, more
-                              of them the ground's the nearer the edge; and
-                              over the same rows the cloth comes to rest,
-                              so the edge cannot be found while the pointer
-                              moves either. 0 if left out
+                              of them the ground's the nearer the edge. 0 if left out
        o.sweater              { yarns: [[r, g, b], [r, g, b]], mid: x,
                               base: y, winter: bool }: with the ground
                               below, the picture gives way to it not
@@ -153,11 +134,7 @@
                               where the band's ground begins, the ground
                               going on below it to the canvas's edge (the
                               canvas's last own row if left out or
-                              lower). o.fade still says over how many
-                              rows the cloth comes to rest
-       o.point                [x, y]: a pointer to use instead of
-                              Knit.point (for a picture that must come out
-                              the same twice)
+                              lower)
    k.free()                   deletes all it made; safe twice, before the
                               programs have linked (they go when the link
                               is over), and after a lost context, where
@@ -173,23 +150,6 @@
    RASTERIZER_DISCARD, SAMPLE_COVERAGE and SAMPLE_ALPHA_TO_COVERAGE off,
    the colour mask all on. It touches no other unit, no pixel-store
    setting, no clear value, no buffer binding.
-
-   A plain tile for a stylesheet: draw({ flat: [0.5, 0.5, 0.5], tile:
-   [n, m], still: true, cssW: n * kw, cssH: m * kh }) on a canvas of
-   Knit.fit(n * kw, m * kh) px, laid at n kw by m kh CSS px from the
-   page's corner. Middle grey comes back as middle grey on average, so the
-   result is the relief alone, ready to be laid over a picture with a
-   blend that leaves 50% alone. The paper is the same call with the
-   paper's colour, which comes back the paper's colour.
-
-   The tile is on the lattice only where n kw and m kh come to whole
-   device px: a browser handed a tile of 497.27 px scales it soft, or
-   snaps it to 497 and lets the paper drift off the stitches. With a
-   stitch a whole number of CSS px wide and four fifths as high, n a
-   multiple of four and m of five ([24, 30] is 24 kw square) are whole at
-   every device pixel ratio that is a multiple of a quarter. Knit.fit
-   draws it at two px to the CSS px at most, as it sizes the canvases, so
-   that on a denser screen tile and canvas are scaled alike.
 
    Words are not knitted. They are embroidered through the knitting:
    padded satin stitch, floss laid aslant over a low dome, and, where a
@@ -348,8 +308,8 @@ function ramp(a, b, x) {
    whole number of device px: at 10.36 px to a stitch one browser scales
    the tile soft and another snaps its period, and the paper walks off the
    lattice. So the rule the loom falls back on goes in steps, 7 px under
-   725 px of window and one more for every 250 after, 11 at most, and no
-   more than a hundred and twentieth of the window's height, as the
+   725 px of window and one or two more for every 250 after, 14 at most,
+   and no more than an eightieth of the window's height, as the
    stylesheet's own does; a stylesheet that gives --kw should give those
    same steps. */
 
@@ -397,8 +357,9 @@ function measure() {
     }
   } catch (err) {}
   if (!(w > 0.5)) {
-    w = clamp(Math.round(4.6 + 0.4 * (window.innerWidth || 1000) / 100), 7, 11);
-    if (window.innerHeight > 0) w = Math.max(7, Math.min(w, Math.round(window.innerHeight / 120)));
+    var W = window.innerWidth || 1000;
+    w = W >= 1975 ? 14 : W >= 1725 ? 13 : W >= 1475 ? 11 : W >= 1225 ? 10 : W >= 975 ? 9 : W >= 725 ? 8 : 7;
+    if (window.innerHeight > 0) w = Math.max(7, Math.min(w, Math.round(window.innerHeight / 80)));
   }
   if (!(h > 0.5)) h = 0.8 * w;
   return { w: w, h: h };
@@ -480,17 +441,44 @@ function fit(cssW, cssH, q) {
 }
 
 function scene(cssW, cssH, q) {
-  var s = 6 / gauge().w * share(q);
+  var s = 5 / gauge().w * share(q);
   return [even(span(cssW) * s), even(span(cssH) * s)];
 }
 
-/* -------------------------------------------------------- the pointer */
-/* The page holds still under the pointer: the light and the eye stay at
-   rest wherever it goes, so Knit.point is always (0, 0) and nothing is
-   ever left to settle. */
+/* -------------------------------------------------------- the light */
+/* The light goes with the reader: round to the side the pointer is on, and
+   where there is no pointer from side to side as the page is scrolled. It
+   comes after them softly, stands when they do, and always stands where less
+   motion is wanted. Whoever lays wool that is not laid afresh all the time asks
+   to be told (lead). */
 
-var point = { x: 0, y: 0 };
+var cover = 1e9, point = { x: 0, y: 0 }, soft = 0, goal = 0, going = 0, seen = 0, led = [];
 
+function swing(at) {
+  var a = (0.8 + 0.25 * point.x) * point.x, c = Math.cos(a), s = Math.sin(a);
+  return at ? [c * at[0] - s * at[1], s * at[0] + c * at[1]] : [c, s];
+}
+function lead(f) { led.push(f); }
+function go(now) {
+  going = 0;
+  var k = 1 - Math.exp(-Math.min(Math.max(now - seen, 0), 50) / 220);
+  seen = now;
+  soft += (goal - soft) * k;
+  point.x += (soft - point.x) * k;
+  if (Math.abs(goal - point.x) < 0.002 && Math.abs(goal - soft) < 0.002) point.x = soft = goal;
+  led.forEach(function (f) { f(point.x === goal); });
+  if (point.x !== goal) going = requestAnimationFrame(go);
+}
+function aim(x) {
+  goal = calm.matches ? 0 : clamp(x, -1, 1);
+  if (!going && goal !== point.x) { seen = performance.now(); going = requestAnimationFrame(go); }
+}
+var calm = matchMedia('(prefers-reduced-motion: reduce)'), bare = matchMedia('(hover: none)');
+addEventListener('pointermove', function (ev) { if (ev.pointerType !== 'touch') aim(2 * ev.clientX / Math.max(window.innerWidth, 1) - 1); }, { passive: true });
+addEventListener('scroll', function () { if (bare.matches) aim(Math.sin(1.1 * window.pageYOffset / Math.max(window.innerHeight, 1))); }, { passive: true });
+if (calm.addEventListener) calm.addEventListener('change', function () { if (calm.matches) aim(0); });
+
+/* nothing sewn has to be sewn again for it */
 function moving() {
   return false;
 }
@@ -531,7 +519,7 @@ precision highp float;
 precision highp int;
 uniform highp sampler2D PIC;
 uniform vec4 BOX;
-uniform float CRISP;    /* over 0: laid as the ground's cloth is (SAME), and as clear as it; and how
+uniform float CRISP;    /* over 0: laid as the ground's cloth is (WOOL), and as clear as it; and how
                            strongly the light picks out the open sky, one shade over so many
                            stitches that at few px to each it would swim before the eye */
 uniform vec4 FLAT;
@@ -563,15 +551,16 @@ void main() {
     c = GROUND.rgb * GROUND.rgb;
   } else if (FLAT.a < 0.5) {
     vec3 sum = vec3(0.0), top = vec3(0.0);
-    vec3 t0 = textureLod(PIC, vec2(BOX.x + (cell.x + 0.5) * BOX.z, 1.0 - BOX.y - (cell.y + 0.5) * BOX.w), 0.0).rgb;
+    vec4 own = textureLod(PIC, vec2(BOX.x + (cell.x + 0.5) * BOX.z, 1.0 - BOX.y - (cell.y + 0.5) * BOX.w), 0.0), kin = vec4(0.0);
+    vec3 t0 = own.rgb;
     float mid = dot(t0 * t0, vec3(0.25, 0.6, 0.15));
     float hi = -1.0, lo = 9.0, low = 9.0;
     vec3 mine = vec3(0.0), all = vec3(0.0);
     for (int j = -1; j < 6; j++) {
       for (int i = -1; i < 7; i++) {
         vec2 q = BOX.xy + (cell + (vec2(float(i), float(j)) + 0.5) / vec2(6.0, 5.0)) * BOX.zw;
-        vec3 t = textureLod(PIC, vec2(q.x, 1.0 - q.y), 0.0).rgb;
-        t *= t;
+        vec4 p = textureLod(PIC, vec2(q.x, 1.0 - q.y), 0.0);
+        vec3 t = p.rgb * p.rgb;
         float l = dot(t, vec3(0.25, 0.6, 0.15));
         float d = l - mid;
         vec3 pw = vec3(d, d * d, d * d * d);
@@ -579,6 +568,7 @@ void main() {
         low = min(low, l);
         if (i >= 0 && i < 6 && j >= 0 && j < 5) {
           sum += t;
+          if ((p.a > 0.5) == (own.a > 0.5)) kin += vec4(t, 1.0);
           mine += pw;
           lo = min(lo, l);
         }
@@ -598,7 +588,9 @@ void main() {
        or sky, as far as it can. The sky about a cloud gives way least, or it
        would lie in a dark ring */
     if (CRISP > 0.0) {
-      float land = textureLod(PIC, vec2(BOX.x + (cell.x + 0.5) * BOX.z, 1.0 - BOX.y - (cell.y + 0.5) * BOX.w), 0.0).a;
+      float land = own.a;
+      /* and on a skyline it is the one or the other */
+      if (kin.a > 0.5 && kin.a < 29.5) c = kin.rgb / kin.a;
       vec4 round = vec4(0.0);
       for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
         vec2 q = BOX.xy + (cell + 0.5 + vec2(float(i), float(j)) * 1.3) * BOX.zw;
@@ -606,7 +598,7 @@ void main() {
         if (abs(t.a - land) < 0.5) round += vec4(t.rgb * t.rgb, 1.0);
       }
       vec3 d = sqrt(max(c, 0.0)) - sqrt(round.rgb / round.a);
-      c = sqrt(max(c, 0.0)) + clamp(0.6 * d, land > 0.5 ? -0.06 : -0.012, 0.06);
+      c = sqrt(max(c, 0.0)) + (land > 0.5 ? clamp(1.1 * d, -0.13, 0.13) : clamp(0.6 * d, -0.012, 0.06));
       c = max(c, 0.0) * max(c, 0.0);
       /* how strongly the light picks it out (below) */
       lit = mix(CRISP, 1.0, land);
@@ -660,32 +652,183 @@ void main() {
   o = vec4(sqrt(max(c, 0.0)), CRISP > 0.0 ? lit : float(n >> 24u) / 255.0);
 }`;
 
-/* The same cloth as the ground's (ground.js): one tile of it, made there,
-   says of every px what the relief is, how much of it is its own stitch's
-   yarn, and whether the rest is the stitch's above or below; and the relief
-   is laid on the yarn as 'overlay' lays it, what is dark multiplied, what is
-   light screened */
-var SAME = `#version 300 es
-precision highp float;
+/* The cloth the page is knitted in, where there is a GPU for it: real yarn.
+   One tile of it was laid fibre by fibre ahead of time (tools/yarn.c), twelve
+   stitches by fifteen, and says of every px how much of the open sky it sees,
+   how light it is with the light from either side and from above and below
+   (LIT), and whose yarn it is (WHO): its own stitch's, the one's over it, or
+   the one's under it, and where a loose fibre lies across. So the light can come from anywhere, and does: from the
+   sun, from the lava, from the moon.
+   The cloth doesn't lie flat. It is drawn over the land, over clouds and
+   stones and hills: where that slopes the stitches are drawn together or apart,
+   and the light finds them turned to it or away. HGT has, a texel to a stitch,
+   how it slopes to the right and down (rg), how much of the light gets there
+   past what stands higher (b), and how open the place is (a). Which way the
+   light comes from is one for all of it (AT), or each stitch's own (WAY), which
+   AT then turns, as the reader does (lead). */
+var WOOL = `precision highp float;
 precision highp int;
-uniform highp sampler2D MAP;
-uniform highp sampler2D TILE;
-uniform ivec4 BOX;      /* the stitch the map's first texel stands for, and its last texel */
+uniform highp sampler2D COL;
+uniform highp sampler2D HGT;
+uniform highp sampler2D LIT;
+uniform highp sampler2D WHO;
+#ifdef WAYS
+uniform highp sampler2D WAY;
+#endif
 uniform vec4 FRAME;     /* the canvas's corner, and a px's size, in stitches of the page */
-uniform vec2 SIZE;      /* the canvas's height, px; and 1 where the tile is finer than the canvas */
+uniform vec4 SIZE;      /* the canvas's height, px; the stitch the textures' first texel stands for; which size of the tile */
+uniform vec4 MEAN;      /* the tile's own share of open sky and of light; how high the light stands, and how far that leaves it from upright */
+uniform vec2 AT;
+uniform vec3 KEY;
+uniform vec3 OPEN;
 out vec4 o;
 void main() {
   vec2 p = FRAME.xy + vec2(gl_FragCoord.x, SIZE.x - gl_FragCoord.y) * FRAME.zw;
-  ivec2 id = ivec2(floor(p));
-  int w = textureSize(TILE, 0).x;
-  vec2 q = fract(p / vec2(24.0, 30.0)) * float(w);
-  vec4 t = texelFetch(TILE, min(ivec2(q), ivec2(w - 1)), 0);
-  if (SIZE.y > 0.5) t.rg = texture(TILE, p / vec2(24.0, 30.0)).rg;
-  vec4 a = texelFetch(MAP, clamp(id - BOX.xy, ivec2(0), BOX.zw), 0);
-  vec3 b = texelFetch(MAP, clamp(id + ivec2(0, int(t.b * 255.0 + 0.5) - 1) - BOX.xy, ivec2(0), BOX.zw), 0).rgb;
-  vec3 c = mix(b, a.rgb, t.g);
-  t.r = mix(0.5, t.r, a.a);
-  o = vec4(mix(2.0 * c * t.r, 1.0 - 2.0 * (1.0 - c) * (1.0 - t.r), step(0.5, c)), 1.0);
+  ivec2 sz = textureSize(HGT, 0);
+  vec2 uv = (p - SIZE.yz) / vec2(sz);
+  vec4 H = textureLod(HGT, uv, 0.0);
+  vec2 t = (p + H.xy * vec2(0.45, 0.5625)) * vec2(1.0 / 12.0, 1.0 / 15.0);
+  vec4 L = textureLod(LIT, t, SIZE.w);
+  vec2 tw = vec2(textureSize(WHO, 0)), at = floor(fract(t) * tw);
+  vec3 w3 = texelFetch(WHO, ivec2(at), 0).rgb;
+  vec2 w = w3.rg;
+  ivec2 id = clamp(ivec2(floor(floor(t) * vec2(12.0, 15.0) + (at + 0.5) / tw * vec2(12.0, 15.0)) - SIZE.yz), ivec2(0), sz - 1);
+  vec4 c = texelFetch(COL, id, 0);
+  vec3 a = c.rgb * c.rgb;
+  float all = c.a;
+  if (w.x < 0.998) {
+    /* some of it, or all, is the yarn of the stitch above, or below */
+    vec4 c1 = vec4(0.0), c2 = c1;
+    float un = 1.0 - w.x - w.y;
+    if (w.y > 0.002) c1 = texelFetch(COL, ivec2(id.x, max(id.y - 1, 0)), 0);
+    if (un > 0.002) c2 = texelFetch(COL, ivec2(id.x, min(id.y + 1, sz.y - 1)), 0);
+    vec3 m = vec3(w, max(un, 0.0)) * vec3(c.a, c1.a, c2.a);
+    all = m.x + m.y + m.z;
+    a = (a * m.x + c1.rgb * c1.rgb * m.y + c2.rgb * c2.rgb * m.z) / max(all, 1e-4);
+  }
+  if (all < 0.004) { o = vec4(0.0); return; }
+  /* loose fibres of what stands higher lie out over what is under it */
+  float steep = dot(H.xy, H.xy), stray = 0.0;
+  if (steep > 0.06) {
+    vec2 up = H.xy * inversesqrt(steep);
+    vec4 b = texelFetch(COL, clamp(ivec2(floor(p + up * vec2(1.5, 1.9) - SIZE.yz)), ivec2(0), sz - 1), 0);
+    b.rgb *= b.rgb;
+    stray = w3.b * smoothstep(0.06, 0.5, steep) * b.a * 0.55 / (1.0 + 2.5 * max(dot(b.rgb - a, vec3(0.3, 0.6, 0.1)), 0.0));
+    a = mix(a, b.rgb, stray);
+  }
+#ifdef WAYS
+  vec2 l = normalize(textureLod(WAY, uv, 0.0).rg) * MEAN.w;
+  l = vec2(AT.x * l.x - AT.y * l.y, AT.y * l.x + AT.x * l.y);
+#else
+  vec2 l = AT * MEAN.w;
+#endif
+  float nz = inversesqrt(dot(H.xy, H.xy) + 1.0);
+  vec2 n = -H.xy * nz;
+  float nl = dot(n, l) + nz * MEAN.z;
+  /* the yarn's own relief has it from further up, or one leg of every stitch
+     would lie in the shade of the other, and no stitch be seen whole */
+  vec2 az = normalize((l - n * nl * 0.8) * vec2(0.45, 1.0) + 1e-4);
+  float sky = L.r * MEAN.x, dir = max(L.g + dot(L.ba - 0.5, az) * 1.1875, 0.0) * MEAN.y;
+  dir = mix(dir, 0.5 * (dir + sky), 0.6 * smoothstep(0.55, 1.0, nl));
+  /* pale wool lets light through itself, dark wool keeps its hollows, and what
+     comes out of a hollow is deeper in colour; and the light goes some way
+     round what is turned from it */
+  float lum = dot(a, vec3(0.3, 0.6, 0.1));
+  a = mix(a * a / (lum + 0.02), a, clamp(0.35 + 0.65 * sky, 0.0, 1.0));
+  float key = 0.33 * mix(dir, 1.0, 0.12 * lum) * (nl + sqrt(nl * nl + 0.05)) / MEAN.z * mix(0.12, 1.0, H.b);
+  /* the fluff that stands off it, against the light */
+  key += (1.0 - nz) * max(dot(n, l), 0.0) * inversesqrt(dot(n, n) + 1e-6) * 0.9 * H.b;
+  /* and white wool is never dark: what light goes in comes out of it all over */
+  a *= KEY * key + OPEN * (0.34 * mix(sky, 1.0, 0.25 * lum) * H.a + 0.5 * lum * lum * max(1.0 - key, 0.0) * (0.35 + 0.65 * sky));
+  a *= 1.0 + 0.3 * stray;
+  float top = max(max(a.r, a.g), a.b);
+  if (top > 0.7) a *= (1.0 - 0.3 * exp((0.7 - top) / 0.3)) / top;
+  o = vec4(sqrt(max(a, 0.0)) * all, all);
+}`;
+
+/* How high the cloth lies over the picture, for the same: in four passes of
+   a texel to a stitch. The picture says in alpha what a place is: over a half
+   it is land, the nearer the more, and under it sky, the more the thicker the
+   cloud. First what that comes to; then drawn in at the edges, so that what
+   stands before something else has its slope on its own side; then smooth, with
+   the shadow it throws, and nothing lifts what lies well under it; and last what
+   WOOL is told of it. */
+var RISE = `#version 300 es
+precision highp float;
+uniform highp sampler2D PIC;
+uniform highp sampler2D MAP;
+uniform vec4 BOX;
+uniform vec4 SUN;       /* which way the light comes from; how steeply; which pass this is */
+out vec4 o;
+const ivec2 FAR[12] = ivec2[12](ivec2(3, 0), ivec2(-3, 0), ivec2(0, 3), ivec2(0, -3), ivec2(2, 2), ivec2(-2, 2), ivec2(2, -2), ivec2(-2, -2), ivec2(4, 1), ivec2(-4, -1), ivec2(-1, 4), ivec2(1, -4));
+ivec2 top;
+float alph(ivec2 c) {
+  vec2 q = BOX.xy + (vec2(clamp(c, ivec2(0), top)) + 0.5) * BOX.zw;
+  return textureLod(PIC, vec2(q.x, 1.0 - q.y), 0.0).a;
+}
+float lum(ivec2 c) { return dot(texelFetch(MAP, clamp(c, ivec2(0), top), 0).rgb, vec3(0.3, 0.59, 0.11)); }
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  top = textureSize(MAP, 0) - 1;
+  if (SUN.w < 0.5) {
+    float a = alph(c), l = 0.0, w = 0.0, s2 = 0.0, rim = 0.0, l1 = 0.0, w1 = 0.0;
+    bool land = a > 0.5;
+    for (int j = -6; j <= 6; j += 3) for (int i = -6; i <= 6; i += 3) {
+      if (i * i + j * j > 45) continue;
+      ivec2 d = c + ivec2(i, j);
+      float e = exp(-float(i * i + j * j) / 20.0), b = alph(d);
+      w += e;
+      if (land) { l += lum(d) * e; rim += e * (b > 0.5 ? smoothstep(0.012, 0.05, a - b) : 1.0); }
+      else s2 += b > 0.5 ? 0.0 : b * 2.0 * e;
+    }
+    if (land) {
+      /* every ridge is a cushion: it rounds off to its own edge */
+      rim = smoothstep(0.0, 0.52, rim / w);
+      o = vec4(3.4 + 5.0 * (a - 0.5) * 2.0 - 5.0 * rim * rim, 6.0 * (lum(c) - l / w) * (1.0 - 0.5 * rim), 1.0, 1.0);
+      return;
+    }
+    s2 /= w;
+    float s1 = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      float f = exp(-float(i * i + j * j) / 1.28), b = alph(c + ivec2(i, j));
+      s1 += (b > 0.5 ? 0.0 : b * 2.0) * f; w1 += f;
+    }
+    /* a gap in a cloud is no crater in it */
+    o = vec4(smoothstep(0.0, 0.9, max(s1 / w1, 1.7 * s2 - 0.45)) * (0.9 + 6.0 * s2) , 0.0, 0.0, 1.0);
+  } else if (SUN.w < 1.5) {
+    /* MAP is what the first came to */
+    vec4 t = texelFetch(MAP, c, 0);
+    float e = t.r;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) e = min(e, texelFetch(MAP, clamp(c + ivec2(i, j), ivec2(0), top), 0).r);
+    o = vec4(mix(t.r, e, 0.6) + t.g, t.r, t.b, 1.0);
+  } else if (SUN.w > 2.5) {
+    vec2 g = vec2(texelFetch(MAP, min(c + ivec2(1, 0), top), 0).r - texelFetch(MAP, max(c - ivec2(1, 0), ivec2(0)), 0).r,
+                  texelFetch(MAP, min(c + ivec2(0, 1), top), 0).r - texelFetch(MAP, max(c - ivec2(0, 1), ivec2(0)), 0).r) * vec2(0.5, 0.625);
+    /* over a sheer edge the cloth is only drawn so far */
+    float k = length(g);
+    o = vec4(g * (1.9 * k / (k + 1.9)) / max(k, 1e-3) , texelFetch(MAP, c, 0).gb);
+  } else {
+    float s1 = 0.0, w1 = 0.0, s2 = 0.0, w2 = 0.0, over = 0.0;
+    vec4 mine = texelFetch(MAP, c, 0);
+    /* close by every stitch, and further out every other */
+    for (int n = 0; n < 21; n++) {
+      ivec2 q = n < 9 ? ivec2(n % 3, n / 3) - 1 : FAR[n - 9];
+      float d = float(q.x * q.x + q.y * q.y), r = texelFetch(MAP, clamp(c + q, ivec2(0), top), 0).r, v = min(r, mine.r + 1.6), e = exp(-d / 6.5) * (n < 9 ? 1.0 : 3.4);
+      if (n < 9) { float f = exp(-d); s1 += v * f; w1 += f; }
+      s2 += v * e; w2 += e;
+      over += clamp(r - mine.r - 0.4 * sqrt(d), 0.0, 4.0) * e;
+    }
+    float h = 0.45 * s1 / w1 + 0.55 * s2 / w2, me = mine.g, sh = 0.0;
+    vec2 sz = vec2(textureSize(MAP, 0)), st = SUN.xy * SUN.z * vec2(1.0, 1.25);
+    for (int i = 1; i <= 7; i++) {
+      float f = float(i) * 1.15, z = texture(MAP, (vec2(c) + 0.5 + st * f * 0.55) / sz).g - me - f * 0.62;
+      sh = max(sh, smoothstep(0.0, 2.2, z) * (1.0 - float(i) / 11.0));
+    }
+    /* a cloud is no roof: some light goes through it; and in the corner by what
+       stands higher it is darker from every side */
+    float nook = 1.0 / (1.0 + 2.0 * over / w2);
+    o = vec4(h, (1.0 - mix(0.8, 0.85, mine.b) * sh) * mix(1.0, nook, 0.5), nook * 1.04, 1.0);
+  }
 }`;
 
 /* What the fabric and the floss share: the legs' measures, and the
@@ -718,313 +861,6 @@ float relief(vec2 p, float rho, float fat) {
     h = max(h, ZH + ZB * (1.0 - tc) + 4.0 * ZA * u + (4.0 * ZA * (1.0 - 2.0 * tc) - ZB) * (t - tc) + rad - (dx * dx / (1.0 + m * m) + dy * dy) / rad);
   }
   return h;
-}`;
-
-/* The fabric. Units: stitch widths across, rows down (a row is RHO
-   widths), heights in widths, z toward the eye.
-
-   A leg runs from its foot, EB rows below its stitch's cell and AB from
-   the wale's centre, up and outward to its head, ET rows above the cell
-   and AT from the centre; t is 0 at the foot and 1 at the head. The two
-   feet of a stitch lie side by side and make the point of its V. A leg
-   is plumpest in the middle, arches two fifths of the way up, stands ZB
-   higher at the foot than at the head and goes on down past both ends, so
-   the foot comes up out of the stitch below and the head goes under the
-   one above. x is folded about the wale's centre and about its edge, so
-   one leg stands for its mirror twin and its neighbour; at any point only
-   two stitches can be on top, the cell's own and the one above (in the
-   top 0.38 of the row, where its foot hangs in) or below (elsewhere,
-   where its head comes up). That holds for rows from 0.7 to 0.9 of a
-   width.
-
-   Nothing in it is a step: wherever one yarn gives way to another (a leg
-   crossing a leg, a fold, the edge of a wale) the two are blended over
-   about a pixel, and every height slopes finitely. So a pointer that
-   moves a hair moves every pixel a hair, and nothing pops. */
-var FABRIC = `#version 300 es
-precision highp float;
-precision highp int;
-uniform highp sampler2D MAP;
-uniform ivec4 BOX;      /* the map: the stitch its first texel stands for, and its last texel */
-uniform ivec2 CELL;     /* the stitch the canvas's top-left corner lies in */
-uniform vec4 FRAME;     /* xy: that corner within its stitch; zw: stitches and rows to a device px */
-uniform vec4 GAUGE;     /* drawing buffer height, device px to a stitch, RHO, relief */
-uniform vec3 LIGHT;     /* toward the key light: x right, y down, z to the eye; unit */
-uniform vec4 EYE;       /* xy: the eye's tilt, widths per width of height; z: steps toward the light; w: 1 to follow the eye's ray */
-uniform vec3 KEY;       /* the key light's colour */
-uniform vec3 FILL;      /* the fill's */
-uniform vec4 CALM;      /* where the picture's own stitches begin and end, in stitches and rows from the corner's: left, top, right, bottom */
-uniform vec4 REST;      /* xyz: toward the key light with the pointer at rest; w: what the lights are worth there, to what they are worth now */
-uniform vec2 LEVEL;     /* the eye's tilt at rest */
-uniform vec4 WX;        /* the hand's wander: its frequencies across */
-uniform vec4 WY;        /* and down */
-uniform vec2 TRIM;      /* the exposure a fine gauge needs: over all, and more as the yarn is paler */
-uniform float SETTLE;   /* over how many rows the cloth comes to rest above the ground below it */
-out vec4 o;
-
-${LEGS}const float ZTOP = 0.45, ZREF = 0.30;
-const float TWL = 0.40;   /* a ply's ridge comes round this often along the yarn */
-const float TWK = 2.7;    /* and this far round across it */
-
-/* a leg's height over a point: a from the wale's centre, t along the leg.
-   g: across the centre line, beyond its ends, the centre line's lean, radius. */
-float strand(float a, float t, float rho, float fat, out vec4 g, out vec2 zz) {
-  float tc = clamp(t, 0.0, 1.0);
-  float u = tc * (1.0 - tc);
-  float m = (AT - AB) * 6.0 * u / (LEN * rho);
-  float dx = a - mix(AB, AT, tc * tc * (3.0 - 2.0 * tc));
-  float dy = (t - tc) * LEN * rho;
-  float rad = RAD * fat * (0.70 + 1.20 * u);
-  float c = rad * rad - dx * dx / (1.0 + m * m) - dy * dy;
-  float zd = 4.0 * ZA * (1.0 - 2.0 * tc) - ZB;
-  float zc = ZH + ZB * (1.0 - tc) + 4.0 * ZA * u + zd * (t - tc);
-  g = vec4(dx, dy, m, rad);
-  zz = vec2(zc, zd);
-  return zc + sqrt(max(c, 1e-8)) + min(c, 0.0) * 6.0;
-}
-
-${RELIEF}
-void main() {
-  float sw = GAUGE.y, rho = GAUGE.z;
-  float pxw = 1.0 / sw;
-  vec2 st = FRAME.xy + vec2(gl_FragCoord.x, GAUGE.x - gl_FragCoord.y) * FRAME.zw;
-
-  /* Past the picture's own stitches the cloth is the ground's, and goes
-     on beyond the canvas as a tile laid once, with the pointer at rest.
-     So there the fabric lies at rest too, light and eye, and is worked
-     the full way whatever the rest of the canvas gets: or the canvas's
-     edge would show in the ground as a ruled line every time the pointer
-     moved. The change is spread over the picture's last row. */
-  float calm = 0.0;
-  vec3 light = LIGHT;
-  vec2 lean = EYE.xy;
-  if (st.x < CALM.x + 0.9 || st.y < CALM.y + 0.9 || st.x > CALM.z - 0.9 || st.y > CALM.w - SETTLE) {
-    calm = max(max(1.0 - smoothstep(CALM.x, CALM.x + 0.9, st.x), smoothstep(CALM.z - 0.9, CALM.z, st.x)),
-      max(1.0 - smoothstep(CALM.y, CALM.y + 0.9, st.y), smoothstep(CALM.w - SETTLE, CALM.w, st.y)));
-    light = mix(LIGHT, REST.xyz, calm);
-    light.xy *= 0.905 * inversesqrt(max(dot(light.xy, light.xy), 0.01));
-    lean = mix(EYE.xy, LEVEL, calm);
-  }
-  bool full = EYE.w > 0.5 || calm > 0.0;
-  float steps = calm > 0.0 ? 4.0 : EYE.z;
-
-  /* knitted by hand: the wales wander, no two stitches sit quite alike,
-     and the yarn runs a little thick and thin */
-  vec2 at = vec2(CELL) + st;
-  float w1 = sin(at.x * WX.x + at.y * WY.x);
-  float w2 = sin(at.x * WX.y - at.y * WY.y + 1.3 * w1);
-  vec2 jit = sin(vec2(at.x * WX.z + at.y * WY.z + 2.0 * w2, at.x * WX.w - at.y * WY.w + 1.0));
-  st += vec2(0.034 * w1, 0.030 * w2) + 0.016 * jit;
-  float fat = 1.0 + 0.045 * jit.x * jit.y;
-
-  /* Two walks over the relief, in one loop, so that the relief is written
-     out once and compiled once. Steps 0 and 1 go down the eye's ray to
-     the yarn: where the ray stands over the fabric at the height of the
-     fabric under it, twice over. Where they land, the two legs that can
-     be on top are worked out, one after the other, and give the height of
-     the point the eye sees. Steps 2 to 5 go from that point toward the
-     light, and find what stands in the way. The cheaper fabric leaves
-     out the first two and the last two: the loop's ends come from EYE. */
-  vec2 tilt = vec2(lean.x, lean.y / rho);
-  vec2 rake = vec2(light.x, light.y / rho) / light.z;
-  vec2 p = st, cf = floor(st);
-  float zv = ZREF, sh = 0.0, h = ZFLOOR;
-  float fx = 0.5, f = 0.5, a = 0.0, jn = 1.0;
-  vec4 gA = vec4(0.0, 0.0, 0.0, RAD), gB = gA;
-  vec2 zA2 = vec2(0.0), zB2 = zA2;
-  float tA = 0.0, tB = 0.0, zA = ZFLOOR, zB = ZFLOOR;
-  int first = full ? 0 : 2, last = 2 + int(steps);
-  for (int i = first; i < last; i++) {
-    vec2 q = st;
-    float zi = 0.0, s = 1.0;
-    if (i < 2) {
-      q = st + tilt * (zv - ZREF);
-    } else {
-      if (i == 2) {
-        p = st + tilt * (zv - ZREF);
-        cf = floor(p);
-        fx = p.x - cf.x;
-        f = p.y - cf.y;
-        a = abs(fx - 0.5);
-        jn = f < 0.38 ? -1.0 : 1.0;
-        /* the cell's own leg, then the one from above or below */
-        for (int k = 0; k < 2; k++) {
-          vec4 g;
-          vec2 zz;
-          float t = (float(k) * jn + 1.0 + EB - f) / LEN;
-          float z = strand(a, t, rho, fat, g, zz);
-          if (k == 0) {
-            tA = t;
-            zA = z;
-            gA = g;
-            zA2 = zz;
-          } else {
-            tB = t;
-            zB = z;
-            gB = g;
-            zB2 = zz;
-          }
-        }
-        h = max(max(zA, zB), ZFLOOR);
-      }
-      s = float(i - 1) / steps;
-      zi = h + (ZTOP - h) * s * (0.4 + 0.6 * s) + 0.004;
-      q = p + rake * (zi - h);
-    }
-    float r = relief(q, rho, fat);
-    if (i < 2) zv = r;
-    else sh = max(sh, (r - zi) / (0.065 + 0.11 * s));
-  }
-
-  float side = fx < 0.5 ? -1.0 : 1.0;
-  ivec2 id = CELL + ivec2(cf);
-  ivec2 idn = id + ivec2(0, int(jn));
-  /* where one crosses the other they are blended over about a pixel */
-  float soft = clamp(1.5 * pxw, 0.07, 0.22);
-  float w = smoothstep(-soft, soft, zA - zB);
-  float h2 = max(min(zA, zB), ZFLOOR);
-  float on = clamp((h - ZFLOOR) * 10.0, 0.0, 1.0);
-
-  /* each stitch's one colour, and in alpha the number that is its own. At
-     the wale's edge the neighbour's yarn takes over: there they change
-     hands over a pixel, so no hard line stands where two colours meet */
-  vec4 cA = texelFetch(MAP, clamp(id - BOX.xy, ivec2(0), BOX.zw), 0);
-  vec4 cB = texelFetch(MAP, clamp(idn - BOX.xy, ivec2(0), BOX.zw), 0);
-  float hand = 0.5 * smoothstep(0.5 - clamp(1.2 * pxw, 0.02, 0.2), 0.5, a);
-  if (hand > 0.0) {
-    ivec2 nb = ivec2(int(side), 0);
-    cA = mix(cA, texelFetch(MAP, clamp(id + nb - BOX.xy, ivec2(0), BOX.zw), 0), hand);
-    cB = mix(cB, texelFetch(MAP, clamp(idn + nb - BOX.xy, ivec2(0), BOX.zw), 0), hand);
-  }
-  vec2 mine = vec2(cA.a, cB.a);
-
-  /* a pixel astride a fold sees a strand and its twin: there what is
-     mirrored cancels, and the valley between them is rounded off */
-  float ws = max(0.085, 1.25 * pxw);
-  float centre = 1.0 - smoothstep(0.0, ws, a);
-  float groove = smoothstep(0.5 - ws, 0.5, a);
-  float open = (1.0 - centre) * (1.0 - groove);
-
-  /* the plies: two, twisted the same way round whichever leg it is, each
-     leg's from its own stitch's phase */
-  float ply = smoothstep(7.0, 13.0, sw) * open * on;
-  vec2 sv = inversesqrt(1.0 + vec2(gA.z * gA.z, gB.z * gB.z));
-  vec2 psi = 6.2832 * (vec2(tA, tB) * (LEN * rho / TWL) + 7.0 * mine) + TWK * side * vec2(gA.x, gB.x) * sv / vec2(gA.w, gB.w);
-  float wave = mix(sin(psi.y), sin(psi.x), w);
-  float ridge = 0.5 + 0.5 * mix(cos(psi.y), cos(psi.x), w);
-  vec2 ml = sin(0.5 * psi + 81.68 * mine);
-  float tone = (0.955 + 0.09 * mix(mine.y, mine.x, w)) * (1.0 + 0.07 * ply * mix(ml.y, ml.x, w));
-  /* and, where there are pixels for them, the fibres streaked along the plies */
-  if (sw > 11.0 && full) {
-    vec2 hr = sin(4.0 * psi + 9.0 * vec2(tA, tB) + 182.2 * mine);
-    tone *= 1.0 + 0.035 * ply * smoothstep(11.0, 20.0, sw) * mix(hr.y, hr.x, w);
-  }
-
-  /* the leg on top: its frame and its normal */
-  vec4 g = mix(gB, gA, w);
-  vec2 zz = mix(zB2, zA2, w);
-  float im = 1.0 / (1.0 + g.z * g.z);
-  float sm = sqrt(im);
-  vec2 along = vec2(g.z, -1.0) * sm;
-  vec2 across = vec2(1.0, g.z) * sm;
-  /* a pixel at the silhouette sees the normals under it averaged, not the grazing one */
-  vec2 q = vec2(g.x * im, g.x * g.z * im - g.y) / g.w * (1.0 - min(0.5, 0.55 * pxw / g.w));
-  float nz = sqrt(max(1.0 - dot(q, q), 0.03));
-  float zs = zz.y / (LEN * rho);
-  vec3 n = vec3(q.x, q.y + zs * nz, nz);
-  n.xy += 0.32 * ply * wave * (along * 0.55 + across * side * 0.45) * nz;
-  n = mix(vec3(0.0, 0.0, 1.0), n, on);
-  float valley = centre * clamp(-n.x * 1.6, 0.0, 1.0) + groove * clamp(n.x * 1.6, 0.0, 1.0);
-  float unfold = side * open;
-  n.x *= unfold;
-  /* stitches only a few pixels across: lit from the side, one leg of every
-     V would outshine the other and the cloth read as twill; the light is
-     let fall more evenly there */
-  n.xy *= 1.0 - 0.55 * (1.0 - smoothstep(6.0, 13.0, sw));
-  n = normalize(n);
-  /* the fibres lie along the plies */
-  vec3 tf = vec3(unfold * along.x * 0.65 - 0.76 * across.x * nz, along.y * 0.65 - unfold * 0.76 * across.y * nz, unfold * 0.76 * q.x - zs * 0.65);
-
-  /* what stood in the light's way */
-  float lit = 1.0 - clamp(sh, 0.0, 1.0);
-  lit = lit * lit * (3.0 - 2.0 * lit);
-  /* stitches only a few pixels across: the hollows are eased, or they turn to dots */
-  float fine = 1.0 - smoothstep(6.0, 12.0, sw);
-  lit = mix(lit, 1.0, 0.6 * fine);
-
-  /* how buried the point is: deep in a gap, in the crease where two
-     strands cross, in the valley where twins meet, between two plies */
-  float depth = clamp((h - ZFLOOR) / (0.40 - ZFLOOR), 0.0, 1.0);
-  float crease = clamp((h - h2) / 0.10, 0.0, 1.0);
-  float ao = mix(0.18, 1.0, depth * depth * (3.0 - 2.0 * depth)) * (0.66 + 0.34 * crease) * (1.0 - 0.30 * valley);
-  ao *= (1.0 - 0.22 * ply * (1.0 - ridge)) * mix(1.0, 0.55 + 0.45 * nz, on);
-  ao = mix(ao, 0.85, 0.7 * fine);
-
-  /* the yarn: the stitch's colour, each length a shade of its own, the
-     two plies not quite alike, the fibres streaked along them */
-  vec3 yarn = mix(cB.rgb, cA.rgb, w);
-  vec3 alb = yarn * yarn * tone;
-
-  /* light gets about inside pale wool and fills its hollows; dark wool
-     keeps them, and what comes back out of a hollow is deeper in colour.
-     It is the fill that gets about so. What the key light throws keeps
-     its own shade whatever the yarn: let that be filled in too and every
-     leg of white wool lies flat white, with a dot of a hollow to it, and
-     the paper reads as a sheet of ticks and not as knitting */
-  float lum = dot(yarn * yarn, vec3(0.2126, 0.7152, 0.0722));
-  vec3 pale = min(mix(vec3(dot(yarn, vec3(0.25, 0.6, 0.15))), yarn, 0.25), vec3(1.0));
-  vec3 kb = 0.90 * pale * pale;
-  vec3 aoC = ao / (1.0 - kb * (1.0 - ao));
-  float ndl = dot(n, light);
-  float wrap = clamp((ndl + 0.20) / 1.20, 0.0, 1.0);
-  float dif = wrap * wrap * (3.0 - 2.0 * wrap);
-  float direct = dif * lit;
-  vec3 deep = alb * alb / (dot(alb, vec3(0.3333)) + 1e-3);
-  vec3 c = mix(alb, deep, (0.05 + 0.15 * lum) * (1.0 - ao)) * (FILL * 0.17 * aoC + KEY * 1.80 * (direct * (0.45 + 0.55 * aoC) + 0.30 * kb * kb * (1.0 - direct)));
-  /* light gets into wool: the edge of the shade is coloured, not grey */
-  c += deep * KEY * 0.04 * wrap * (1.0 - wrap) * 4.0 * lit;
-
-  /* the sheen along the fibres, and the nap: a rim on every lit edge and
-     a halo standing off it, over whatever lies behind */
-  vec3 hv = normalize(light + vec3(0.0, 0.0, 1.0));
-  vec3 tn = tf * inversesqrt(dot(tf, tf) + 1e-6);
-  float th = dot(tn, hv);
-  float sn = max(1.0 - th * th, 0.0);
-  float s4 = sn * sn;
-  s4 *= s4;
-  float sheen = s4 * s4 * s4 * smoothstep(-0.1, 0.5, ndl) * lit * on;
-  vec3 nap = KEY * (alb * 1.35 + 0.004);
-  float ndh = max(dot(n, hv), 0.0);
-  float glint = ndh * ndh;
-  glint *= glint;
-  glint *= glint * glint;
-  c += KEY * (alb * 1.6 + 0.006) * (sheen * 0.16 + glint * 0.60 * lit * on) * ao;
-  float rim = 1.0 - n.z;
-  rim *= rim;
-  c += nap * rim * clamp(0.15 + 1.2 * dot(n.xy, light.xy), 0.0, 1.0) * 0.8 * on * mix(lit, 1.0, 0.3);
-  if (full) {
-    vec2 oA = vec2(gA.x, gA.x * gA.z - gA.y * (1.0 + gA.z * gA.z)), oB = vec2(gB.x, gB.x * gB.z - gB.y * (1.0 + gB.z * gB.z));
-    float eA = sqrt(gA.x * gA.x / (1.0 + gA.z * gA.z) + gA.y * gA.y) / gA.w, eB = sqrt(gB.x * gB.x / (1.0 + gB.z * gB.z) + gB.y * gB.y) / gB.w;
-    vec2 past = vec2(eA, eB);
-    vec2 halo = (1.0 - smoothstep(vec2(1.0), vec2(1.6), past)) * smoothstep(vec2(0.8), vec2(1.0), past)
-      * smoothstep(vec2(-0.07), vec2(0.03), vec2(zA2.x + 0.35 * gA.w, zB2.x + 0.35 * gB.w) - h)
-      * clamp(1.3 * vec2(dot(vec2(oA.x * unfold, oA.y), light.xy) * inversesqrt(dot(oA, oA) + 1e-6), dot(vec2(oB.x * unfold, oB.y), light.xy) * inversesqrt(dot(oB, oB) + 1e-6)) - 0.1, 0.0, 1.0);
-    c += nap * min(halo.x + halo.y, 1.0) * 0.42 * mix(lit, 1.0, 0.5);
-  }
-
-  /* the exposure that gives each yarn back, on average, the colour it was
-     given (measured, grey by grey; TRIM is what the gauge adds to that;
-     the last term is for the nearly white, which cannot come back whole
-     and still have a shaded side, and are set a shade under themselves),
-     and a shoulder that rolls the highlights off instead of clipping them
-     and keeps most of the yarn's hue: so white wool keeps its relief and
-     cream stays cream */
-  float grey = dot(yarn, vec3(0.2126, 0.7152, 0.0722));
-  float g2 = grey * grey, g4 = g2 * g2;
-  c *= mix(1.0, REST.w, calm) * TRIM.x * (1.0 - TRIM.y * (0.03 + 0.10 * g2 * grey)) * (0.9052 + grey * (0.9734 + grey * (1.6477 * grey - 2.4214)) + 0.5806 * g4 * g4 * g2 - 0.2687 * smoothstep(0.9255, 1.0, grey));
-  vec3 peak = max(mix(vec3(max(max(c.r, c.g), c.b)), c, 0.45), 0.55);
-  c *= (1.0 - 0.45 * exp(-(peak - 0.55) / 0.45)) / peak;
-  o = vec4(mix(yarn, sqrt(max(c, 0.0)), GAUGE.w), 1.0);
 }`;
 
 /* ----------------------------------------------------------- the light */
@@ -1162,22 +998,103 @@ function webgl2(gl) {
   return !!gl && typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext && !gl.isContextLost();
 }
 
+/* ------------------------------------------------------------- the wool */
+/* What the light of a look is on it: [the key, the open sky, how high the
+   sun stands, which way it is], day and dusk */
+var SUNS = [
+  { key: [1.05, 1, 0.93], open: [0.93, 1, 1.1], up: 0.5, at: [-0.756, -0.655] },
+  { key: [1.09, 0.97, 0.97], open: [0.92, 0.97, 1.12], up: 0.418, at: [-0.920, -0.391] }
+];
+/* between the two, k of the way to the second */
+function sunny(k) {
+  function m(a, b) { return a.map ? a.map(function (v, i) { return v + (b[i] - v) * k; }) : a + (b - a) * k; }
+  var a = SUNS[0], b = SUNS[1], at = m(a.at, b.at), l = Math.hypot(at[0], at[1]);
+  return { key: m(a.key, b.key), open: m(a.open, b.open), up: m(a.up, b.up), at: [at[0] / l, at[1] / l] };
+}
+
+/* Lays wool on a context: w.ready(), w.failed, and w.draw(o), over the
+   viewport given:
+       o.col, o.hgt    textures, a texel to a stitch
+       o.way           one more, where the light comes from all over (ways)
+       o.at            [x, y]: the stitch their first texel stands for
+       o.frame         the corner of what is drawn, and a px, in stitches
+       o.h             its height, px
+       o.tile          the cloth (ground.js, Cloth.tile)
+       o.sun           sunny(k)
+   It leaves the textures 0 to 3 unbound, or to 4 */
+function wool(gl, ways) {
+  if (!webgl2(gl)) return null;
+  var PSC = gl.getExtension('KHR_parallel_shader_compile'), prog = program(gl, '#version 300 es\n' + (ways ? '#define WAYS\n' : '') + WOOL, ['COL', 'HGT', 'LIT', 'WHO', 'WAY', 'FRAME', 'SIZE', 'MEAN', 'AT', 'KEY', 'OPEN']), of = null, lit = null, who = null, up = false, w = { failed: !prog };
+  w.ready = function () {
+    if (w.failed || gl.isContextLost()) return false;
+    if (!up) { var s = linked(gl, PSC, [prog]); w.failed = s < 0; up = s > 0; }
+    return up;
+  };
+  function load(px, size, smooth) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_NEAREST : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
+    if (smooth) gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  w.draw = function (o) {
+    if (!w.ready()) return false;
+    var c = o.tile, u = prog.u;
+    if (of !== c) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.deleteTexture(lit);
+      gl.deleteTexture(who);
+      lit = load(c.lit, c.w, true);
+      who = load(c.who, c.w, false);
+      of = c;
+    }
+    gl.useProgram(prog.p);
+    [o.col, o.hgt, lit, who].concat(ways ? o.way : []).forEach(function (t, i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindSampler(i, null); gl.bindTexture(gl.TEXTURE_2D, t); });
+    gl.uniform1i(u.COL, 0);
+    gl.uniform1i(u.HGT, 1);
+    gl.uniform1i(u.LIT, 2);
+    gl.uniform1i(u.WHO, 3);
+    if (ways) gl.uniform1i(u.WAY, 4);
+    var at = ways ? swing() : o.sun.at;
+    gl.uniform2f(u.AT, at[0], at[1]);
+    gl.uniform4f(u.FRAME, o.frame[0], o.frame[1], o.frame[2], o.frame[3]);
+    gl.uniform4f(u.SIZE, o.h, o.at[0], o.at[1], Math.max(Math.round(Math.log(c.S * o.frame[2]) / Math.LN2), 0));
+    gl.uniform4f(u.MEAN, 1 / 0.85 / c.mean[0], 1 / 0.95 / c.mean[1], o.sun.up, Math.sqrt(1 - o.sun.up * o.sun.up));
+    gl.uniform3f(u.KEY, o.sun.key[0], o.sun.key[1], o.sun.key[2]);
+    gl.uniform3f(u.OPEN, o.sun.open[0], o.sun.open[1], o.sun.open[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    for (var i = ways ? 4 : 3; i >= 0; i--) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
+    return true;
+  };
+  w.free = function () {
+    if (gl.isContextLost()) return;
+    scrap(gl, PSC, [prog]);
+    gl.deleteTexture(lit);
+    gl.deleteTexture(who);
+  };
+  return w;
+}
+
 /* ------------------------------------------------------------ a pass */
 
 function pass(gl) {
-  if (!webgl2(gl)) return null;
+  /* how high wool lies is drawn into halves of a float */
+  if (!webgl2(gl) || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
 
   var PSC = gl.getExtension('KHR_parallel_shader_compile');
   var reduce = program(gl, REDUCE, ['PIC', 'BOX', 'FLAT', 'GROUND', 'OWN', 'FIRST', 'WRAP', 'FADE', 'YARNA', 'YARNB', 'MID', 'CRISP']);
-  var fabric = program(gl, FABRIC, ['MAP', 'BOX', 'CELL', 'FRAME', 'GAUGE', 'LIGHT', 'EYE', 'KEY', 'FILL', 'CALM', 'REST', 'LEVEL', 'WX', 'WY', 'TRIM', 'SETTLE']);
+  var rise = program(gl, RISE, ['PIC', 'MAP', 'BOX', 'SUN']), yarn = rise && wool(gl);
   var vao = gl.createVertexArray();
-  var same = program(gl, SAME, ['MAP', 'TILE', 'BOX', 'FRAME', 'SIZE']);
-  if (!reduce || !fabric || !same || !vao) {
-    scrap(gl, PSC, [reduce, fabric, same]);
+  if (!reduce || !yarn || !vao) {
+    scrap(gl, PSC, [reduce, rise]);
     gl.deleteVertexArray(vao);
     return null;
   }
-  var progs = [reduce, fabric, same];
+  var progs = [reduce, rise];
   var most = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
   var dead = false, lost = false, freed = false, ok = false, asked = false;
   var k = { failed: false };
@@ -1191,19 +1108,21 @@ function pass(gl) {
 
   /* the picture's target and the stitch map: a texture and its framebuffer each */
   var pic = { t: null, f: null, w: 0, h: 0 };
-  var map = { t: null, f: null, w: 0, h: 0 }, tile = { t: null, of: null };
+  var map = { t: null, f: null, w: 0, h: 0 };
+  /* and how high the cloth lies, one from the other by turns */
+  var lie = [{ t: null, f: null, w: 0, h: 0 }, { t: null, f: null, w: 0, h: 0 }], rose = false;
 
   /* sized, or sized again: a new texture of fixed storage hung on the
      framebuffer, and the 2D texture and the framebuffers that were bound
      put back as they were */
-  function size(s, w, h, filter) {
+  function size(s, w, h, filter, fmt) {
     var t0 = gl.getParameter(gl.TEXTURE_BINDING_2D);
     var d0 = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), r0 = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
     if (s.t) gl.deleteTexture(s.t);
     else s.f = gl.createFramebuffer();
     s.t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, s.t);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, fmt || gl.RGBA8, w, h);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -1221,8 +1140,8 @@ function pass(gl) {
     if (dead || k.failed || gl.isContextLost()) return false;
     if (!ok) {
       var state = linked(gl, PSC, progs);
-      k.failed = state < 0;
-      ok = state > 0;
+      k.failed = state < 0 || yarn.failed;
+      ok = state > 0 && yarn.ready();
     }
     return ok;
   };
@@ -1239,20 +1158,10 @@ function pass(gl) {
   k.draw = function (o) {
     o = o || {};
     var W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
-    if (!k.ready() || !(W > 0 && H > 0) || (!o.flat && !asked)) return false;
+    if (!k.ready() || !(W > 0 && H > 0) || (!o.flat && !asked) || !(o.cloth && o.cloth.lit)) return false;
     var cssW = o.cssW > 0 ? o.cssW : W, cssH = o.cssH > 0 ? o.cssH : H;
     var x = clamp(+o.x || 0, -1e6, 1e6), y = clamp(+o.y || 0, -1e6, 1e6);
     var kw = gauge().w, kh = gauge().h;
-    var still = !!o.still, lite = !!o.lite;
-    var sw = Math.max(W / cssW * kw, 1);
-    var pt = aimed(o);
-    var light = sun(pt, +o.time || 0, still);
-    /* the legs do not lie every way alike, so a light swung round them
-       finds a little more or less to light, and the cheaper fabric casts
-       a little less shade: that much is taken back out */
-    var worth = (1 + 0.0085 * pt[0] + 0.0380 * pt[1] + 0.0153 * pt[0] * pt[1] - 0.0187 * pt[0] * pt[0] + 0.0010 * pt[1] * pt[1]) * (lite ? 0.957 : 1);
-    var c = tints(o.look, worth);
-    var rest = sun([0, 0], 0, true);
 
     /* the stitches the canvas touches, and two more all round for the
        legs and the tilt that reach past its edge. A box with more stitches
@@ -1287,7 +1196,7 @@ function pass(gl) {
     var fade = edges.indexOf('b') < 0 ? 0 : clamp(+o.fade || 0, 0, cssH) / kh;
 
     /* what repeats, repeats in whole turns of every wave */
-    var wv = waves(o.tile), nx = wv.nx, ny = wv.ny, wx = wv.x, wy = wv.y;
+    var wv = waves(o.tile), nx = wv.nx, ny = wv.ny;
 
     gl.bindVertexArray(vao);
     gl.disable(gl.BLEND);
@@ -1315,7 +1224,7 @@ function pass(gl) {
     gl.useProgram(reduce.p);
     gl.bindTexture(gl.TEXTURE_2D, pic.t);
     gl.uniform1i(reduce.u.PIC, 0);
-    gl.uniform1f(reduce.u.CRISP, o.cloth ? clamp(0.72 + 0.034 * (W * kw / cssW - 7), 0.72, 0.96) : 0);
+    gl.uniform1f(reduce.u.CRISP, 1);
     gl.uniform4f(reduce.u.BOX, ((i0 - 2) * kw - x) / cssW, ((j0 - 2) * kh - y) / cssH, kw / cssW, kh / cssH);
     if (o.flat) gl.uniform4f(reduce.u.FLAT, clamp(+o.flat[0] || 0, 0, 1), clamp(+o.flat[1] || 0, 0, 1), clamp(+o.flat[2] || 0, 0, 1), 1);
     else gl.uniform4f(reduce.u.FLAT, 0, 0, 0, 0);
@@ -1333,65 +1242,35 @@ function pass(gl) {
     gl.uniform3i(reduce.u.MID, yoke ? Math.floor(clamp(+yoke.mid || 0, -1e6, 1e6) / kw) : 0, base, yoke && yoke.winter ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    /* the stitch map to the fabric */
+    var day = o.sun || sunny(clamp(+(o.look || [])[1] || 0, 0, 1)), was = map.t;
+    day = { key: day.key, open: day.open, up: day.up, at: swing(day.at) };
+    var keep = o.keep && rose;
+    lie.forEach(function (l) { if (l.w !== mw || l.h !== mh) { size(l, mw, mh, gl.LINEAR, gl.RGBA16F); keep = false; } });
+    rose = true;
+    gl.useProgram(rise.p);
+    gl.uniform1i(rise.u.PIC, 0);
+    gl.uniform1i(rise.u.MAP, 1);
+    gl.uniform4f(rise.u.BOX, ((i0 - 2) * kw - x) / cssW, ((j0 - 2) * kh - y) / cssH, kw / cssW, kh / cssH);
+    if (keep) was = lie[1].t;
+    else for (var n = 0; n < 4; n++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lie[n % 2].f);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, was);
+      gl.uniform4f(rise.u.SUN, day.at[0], day.at[1], Math.sqrt(1 - day.up * day.up) / day.up, n);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      was = lie[n % 2].t;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
-    if (o.cloth) {
-      if (tile.of !== o.cloth) {
-        if (!tile.t) tile.t = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tile.t);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, o.cloth.w, o.cloth.w, 0, gl.RGBA, gl.UNSIGNED_BYTE, o.cloth.px);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        tile.of = o.cloth;
-      }
-      gl.useProgram(same.p);
-      gl.bindTexture(gl.TEXTURE_2D, map.t);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, tile.t);
-      gl.uniform1i(same.u.MAP, 0);
-      gl.uniform1i(same.u.TILE, 1);
-      gl.uniform4i(same.u.BOX, i0 - 2, j0 - 2, mw - 1, mh - 1);
-      gl.uniform4f(same.u.FRAME, x / kw, y / kh, cssW / (W * kw), cssH / (H * kh));
-      gl.uniform2f(same.u.SIZE, H, Math.abs(W * kw / cssW - o.cloth.S) > 0.02 ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindVertexArray(null);
-      return true;
-    }
-    gl.useProgram(fabric.p);
-    gl.bindTexture(gl.TEXTURE_2D, map.t);
-    gl.uniform1i(fabric.u.MAP, 0);
-    gl.uniform4i(fabric.u.BOX, i0 - 2, j0 - 2, mw - 1, mh - 1);
-    gl.uniform2i(fabric.u.CELL, i0, j0);
-    gl.uniform4f(fabric.u.FRAME, x / kw - i0, y / kh - j0, cssW / (W * kw), cssH / (H * kh));
-    gl.uniform4f(fabric.u.GAUGE, H, sw, clamp(kh / kw, 0.5, 1.2), o.relief === undefined ? 1 : clamp(+o.relief || 0, 0, 1));
-    gl.uniform3f(fabric.u.LIGHT, light[0], light[1], light[2]);
-    /* the eye looks down a little from below and to the right, and leans with the pointer */
-    gl.uniform4f(fabric.u.EYE, 0.06 + 0.12 * pt[0], 0.14 + 0.12 * pt[1], lite ? 2 : 4, lite ? 0 : 1);
-    /* and the ground lies as with the pointer at rest, where the picture's own stitches end */
-    gl.uniform4f(fabric.u.CALM, own[0] > -FAR ? own[0] - i0 : -1e5, own[1] > -FAR ? own[1] - j0 : -1e5, own[2] < FAR ? own[2] + 1 - i0 : 1e5, own[3] < FAR ? own[3] + 1 - j0 : 1e5);
-    gl.uniform4f(fabric.u.REST, rest[0], rest[1], rest[2], 1 / worth);
-    gl.uniform2f(fabric.u.LEVEL, 0.06, 0.14);
-    gl.uniform3f(fabric.u.KEY, c.key[0], c.key[1], c.key[2]);
-    gl.uniform3f(fabric.u.FILL, c.fill[0], c.fill[1], c.fill[2]);
-    gl.uniform4f(fabric.u.WX, wx[0], wx[1], wx[2], wx[3]);
-    gl.uniform4f(fabric.u.WY, wy[0], wy[1], wy[2], wy[3]);
-    /* small stitches have their hollows eased, and come out lighter for it: measured, and taken back */
-    gl.uniform2f(fabric.u.TRIM, 1 - 0.175 * (1 - ramp(5.5, 15, sw)), 1 - 0.7 * ramp(8.5, 12, sw) - 0.3 * ramp(13, 20, sw));
-    /* the stitches worked in the ground lie as the ground does, the more of
-       them the nearer the ground, so where the canvas ends nothing moves */
-    gl.uniform1f(fabric.u.SETTLE, Math.max(0.9, fade));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    /* nobody sees what the ground covers (under) */
+    var seen = cover < 1e8 ? clamp(Math.ceil((cover - y) / cssH * H) + 2, 1, H) : H;
+    if (seen < H) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, H - seen, W, seen); }
+    var laid = yarn.draw({ col: map.t, hgt: was, at: [i0 - 2, j0 - 2], frame: [x / kw, y / kh, cssW / (W * kw), cssH / (H * kh)], h: H, tile: o.cloth, sun: day });
+    if (seen < H) gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
-    return true;
+    return laid;
   };
 
   k.free = function () {
@@ -1404,10 +1283,11 @@ function pass(gl) {
       gl.deleteFramebuffer(pic.f);
       gl.deleteTexture(map.t);
       gl.deleteFramebuffer(map.f);
-      gl.deleteTexture(tile.t);
+      lie.forEach(function (l) { gl.deleteTexture(l.t); gl.deleteFramebuffer(l.f); });
+      yarn.free();
       gl.deleteVertexArray(vao);
     }
-    pic.t = pic.f = map.t = map.f = tile.t = tile.of = null;
+    pic.t = pic.f = map.t = map.f = null;
     pic.w = pic.h = map.w = map.h = 0;
   };
 
@@ -2125,7 +2005,11 @@ window.Knit = {
   scene: scene,
   point: point,
   moving: moving,
+  lead: lead,
+  under: function (y) { cover = y; },
   pass: pass,
+  wool: wool,
+  sunny: sunny,
   reach: reach,
   ink: ink,
   thread: thread

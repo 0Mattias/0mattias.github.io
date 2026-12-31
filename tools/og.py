@@ -13,8 +13,8 @@ a card past 300 KB. It is written at the best quality from 85 down that
 comes in under 290 KB, which lands near 80 with the chroma halved, and
 side by side at twice the size it is not told from the capture.
 
-The loom is driven in WebKit on this machine's GPU, as tools/stills.py and
-tools/fabric.py drive it; --browser chrome drives Chrome (ANGLE) instead.
+The loom is driven in WebKit on this machine's GPU, as
+tools/stills.py drives it; --browser chrome drives Chrome (ANGLE) instead.
 The page's CSP is bypassed only so the dots can be hidden with a stylesheet
 the test sets.
 

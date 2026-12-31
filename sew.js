@@ -47,7 +47,7 @@ if (!Knit || !Knit.thread || !Knit.ink || !Knit.reach || !document.querySelector
 var reduced = matchMedia('(prefers-reduced-motion: reduce)');
 var forced = matchMedia('(forced-colors: active)');
 var LOOKS = { day: [1, 0, 0], dusk: [0, 1, 0] };
-/* the tile the page's cloth is laid with (cloth.js, sky.js) */
+/* the tile the page's cloth is laid with (style.css, sky.js) */
 var TILE = [24, 30];
 
 /* how long the page waits for its first stitches before it is worded
